@@ -1,0 +1,410 @@
+import json
+from datetime import datetime, timezone
+from typing import Any, Dict, List, Optional, Tuple
+
+import numpy as np
+import pandas as pd
+
+from .config_manager import RESULTS_DIR, ensure_dirs, load_config, load_stock_universe
+from .market_data import (
+    fetch_batch_ohlcv,
+    fetch_finviz_vcp_tickers,
+    generate_demo_ohlcv,
+)
+
+
+def _ret(series: pd.Series, periods: int) -> float:
+    if len(series) <= periods:
+        return 0.0
+    p0 = float(series.iloc[-1 - periods])
+    p1 = float(series.iloc[-1])
+    return ((p1 / p0) - 1.0) * 100.0 if p0 > 0 else 0.0
+
+
+def _compute_ibd_rs_raw(close: pd.Series) -> float:
+    """IBD-style weighted Relative Strength: 40% 3M + 20% 6M + 20% 9M + 20% 12M."""
+    n = len(close) - 1
+    r63 = _ret(close, min(63, n))
+    r126 = _ret(close, min(126, n))
+    r189 = _ret(close, min(189, n))
+    r252 = _ret(close, min(252, n))
+    return 0.40 * r63 + 0.20 * r126 + 0.20 * r189 + 0.20 * r252
+
+
+def _window_range_pct(df: pd.DataFrame, lookback: int) -> float:
+    sub = df.tail(lookback)
+    hi = float(sub["high"].max())
+    lo = float(sub["low"].min())
+    return ((hi - lo) / hi) * 100.0 if hi > 0 else 99.0
+
+
+def _compute_atr(df: pd.DataFrame, period: int = 14) -> pd.Series:
+    hi = df["high"]
+    lo = df["low"]
+    prev_c = df["close"].shift(1)
+    tr = pd.concat([(hi - lo), (hi - prev_c).abs(), (lo - prev_c).abs()], axis=1).max(axis=1)
+    return tr.rolling(period).mean()
+
+
+def _detect_vcp_and_wyckoff(df: pd.DataFrame) -> Dict[str, Any]:
+    """
+    Quantitative Minervini VCP + Wyckoff Volume Dry-Up Detector.
+    Evaluates progressive range contraction (60d -> 25d -> 10d -> 5d),
+    ATR squeeze, right-edge tightness, Wyckoff volume dry-up, and accumulation ratio.
+    """
+    close = df["close"]
+    high = df["high"]
+    low = df["low"]
+    vol = df["volume"]
+    last = float(close.iloc[-1])
+
+    # Progressive base contractions (T1 -> T2 -> T3 -> Tight Right Edge)
+    t1_60d = _window_range_pct(df.iloc[-65:-25] if len(df) >= 65 else df, 40)
+    t2_25d = _window_range_pct(df.iloc[-30:-10] if len(df) >= 30 else df, 20)
+    t3_10d = _window_range_pct(df, 10)
+    t4_5d = _window_range_pct(df, 5)
+
+    # Contraction score
+    contraction_steps = 0
+    if t1_60d > t2_25d:
+        contraction_steps += 1
+    if t2_25d > t3_10d:
+        contraction_steps += 1
+    if t3_10d >= t4_5d:
+        contraction_steps += 1
+
+    # ATR compression & ADR%
+    atr10 = float(_compute_atr(df, 10).iloc[-1])
+    atr50 = float(_compute_atr(df, 50).iloc[-1])
+    atr_ratio = (atr10 / atr50) if atr50 > 0 else 1.0
+    adr20_pct = float(((high - low) / close * 100.0).tail(20).mean())
+
+    # Wyckoff Volume Dry-Up & Accumulation Footprint
+    vol50 = float(vol.tail(50).mean())
+    vol10 = float(vol.tail(10).mean())
+    vol5 = float(vol.tail(5).mean())
+    today_vol = float(vol.iloc[-1])
+    vol_dryup_ratio = (vol5 / vol50) if vol50 > 0 else 1.0
+    today_rvol = (today_vol / vol50) if vol50 > 0 else 1.0
+
+    # Up-day vs Down-day volume ratio (past 20 sessions — institutional accumulation)
+    recent20 = df.tail(21).copy()
+    recent20["chg"] = recent20["close"].diff()
+    up_vol = float(recent20.loc[recent20["chg"] > 0, "volume"].sum())
+    dn_vol = float(recent20.loc[recent20["chg"] < 0, "volume"].sum())
+    up_down_vol_ratio = (up_vol / dn_vol) if dn_vol > 0 else 2.0
+
+    # Pocket of quietness: count of days in last 10 with vol < 70% of 50d avg
+    quiet_days_10d = int((vol.tail(10) < (vol50 * 0.70)).sum()) if vol50 > 0 else 0
+
+    # Pivot & Stop calculation (use 15d high excluding today if breaking out today, else 15d high)
+    prev_15_high = float(high.iloc[-16:-1].max()) if len(high) >= 16 else float(high.tail(15).max())
+    pivot_buy = round(prev_15_high * 1.001, 2)
+    dist_to_pivot_pct = ((last / pivot_buy) - 1.0) * 100.0 if pivot_buy > 0 else 0.0
+
+    tight_low = float(low.tail(10).min())
+    suggested_stop = round(tight_low * 0.995, 2)
+    stop_dist_pct = ((pivot_buy - suggested_stop) / pivot_buy) * 100.0 if pivot_buy > 0 else 8.0
+    # Cap display/actionable risk reference at 8% Minervini max stop rule
+    stop_within_8pct = stop_dist_pct <= 8.0
+
+    # Actionable status
+    if -0.5 <= dist_to_pivot_pct <= 4.5 and today_rvol >= 1.35 and float(close.iloc[-1]) > float(df["open"].iloc[-1]):
+        setup_status = "BREAKING_OUT (放量突破中)"
+    elif -5.0 <= dist_to_pivot_pct <= 1.5 and t3_10d <= 12.0:
+        setup_status = "NEAR_PIVOT (貼近樞紐待突破)"
+    elif dist_to_pivot_pct > 5.0:
+        setup_status = "EXTENDED (已延伸勿追)"
+    else:
+        setup_status = "BUILDING_BASE (右緣築底中)"
+
+    # VCP + Wyckoff Quality Score (0 - 70 before RS & Sector bonus)
+    vcp_pts = 0.0
+    # Tight right-edge range (max 22 pts)
+    if t3_10d <= 6.0:
+        vcp_pts += 22
+    elif t3_10d <= 9.0:
+        vcp_pts += 17
+    elif t3_10d <= 12.0:
+        vcp_pts += 11
+    elif t3_10d <= 16.0:
+        vcp_pts += 5
+
+    # Progressive contractions (max 15 pts)
+    vcp_pts += contraction_steps * 5.0
+
+    # ATR squeeze (max 10 pts)
+    if atr_ratio <= 0.72:
+        vcp_pts += 10
+    elif atr_ratio <= 0.85:
+        vcp_pts += 7
+    elif atr_ratio <= 0.95:
+        vcp_pts += 3
+
+    # Wyckoff volume dry-up OR breakout surge (max 15 pts)
+    if setup_status.startswith("BREAKING_OUT"):
+        vcp_pts += 15
+    elif vol_dryup_ratio <= 0.60:
+        vcp_pts += 15
+    elif vol_dryup_ratio <= 0.78:
+        vcp_pts += 10
+    elif quiet_days_10d >= 4:
+        vcp_pts += 7
+
+    # Institutional Up/Down volume footprint (max 8 pts)
+    if up_down_vol_ratio >= 1.4:
+        vcp_pts += 8
+    elif up_down_vol_ratio >= 1.1:
+        vcp_pts += 5
+
+    risk_per_share = max(0.01, pivot_buy - suggested_stop)
+    target_2r = round(pivot_buy + 2.0 * risk_per_share, 2)
+    target_3r = round(pivot_buy + 3.0 * risk_per_share, 2)
+
+    return {
+        "contractions": f"{round(t1_60d,1)}% → {round(t2_25d,1)}% → {round(t3_10d,1)}%",
+        "t1_range_pct": round(t1_60d, 1),
+        "t2_range_pct": round(t2_25d, 1),
+        "right_range_10d_pct": round(t3_10d, 1),
+        "right_range_5d_pct": round(t4_5d, 1),
+        "contraction_steps": contraction_steps,
+        "atr_squeeze_ratio": round(atr_ratio, 2),
+        "adr20_pct": round(adr20_pct, 2),
+        "vol_dryup_ratio": round(vol_dryup_ratio, 2),
+        "today_rvol": round(today_rvol, 2),
+        "up_down_vol_ratio": round(up_down_vol_ratio, 2),
+        "quiet_days_10d": quiet_days_10d,
+        "pivot_buy": pivot_buy,
+        "dist_to_pivot_pct": round(dist_to_pivot_pct, 2),
+        "suggested_stop": suggested_stop,
+        "stop_dist_pct": round(stop_dist_pct, 2),
+        "stop_within_8pct": stop_within_8pct,
+        "target_2r": target_2r,
+        "target_3r": target_3r,
+        "setup_status": setup_status,
+        "vcp_raw_pts": round(vcp_pts, 1),
+    }
+
+
+def _load_top_sectors_from_latest() -> List[str]:
+    p = RESULTS_DIR / "deemer_etf_latest.json"
+    if not p.exists():
+        return []
+    try:
+        with open(p, "r", encoding="utf-8") as f:
+            d = json.load(f)
+        return [x["symbol"] for x in d.get("top_sectors", [])]
+    except Exception:
+        return []
+
+
+def _load_demo_stocks(stocks: List[Dict[str, Any]]) -> Dict[str, Tuple[pd.DataFrame, Dict[str, Any]]]:
+    textbook = {"NVDA", "PLTR", "CRWD", "GEV", "CEG", "AXON", "APP", "ANET", "VRT", "ISRG", "AEM", "HOOD"}
+    breakouts = {"AVGO", "MU", "NET", "RKLB", "PWR", "IBKR"}
+    weak = {"SMCI", "SNOW", "NVO", "LEN"}
+    out = {}
+    for idx, item in enumerate(stocks):
+        sym = item["symbol"]
+        if sym in textbook:
+            prof = "vcp_textbook"
+        elif sym in breakouts:
+            prof = "vcp_breakout"
+        elif sym in weak:
+            prof = "downtrend"
+        else:
+            prof = "uptrend"
+        out[sym] = generate_demo_ohlcv(sym, profile=prof, days=260, seed=5000 + idx)
+    return out
+
+
+def run_minervini_vcp_scan(
+    expand_finviz: bool = False,
+    force_refresh: bool = False,
+    demo: bool = False,
+    custom_symbols: Optional[List[str]] = None,
+) -> Dict[str, Any]:
+    """
+    Engine 2: Mark Minervini Stage-2 Trend Template + Quantitative VCP & Wyckoff VPA Scanner.
+    Cross-references Engine 1 (Walter Deemer Top Sectors) for Top-Down alignment.
+    """
+    ensure_dirs()
+    cfg = load_config()
+    vcfg = cfg["scanners"]["minervini_vcp"]
+    base_universe = load_stock_universe()
+    meta_map: Dict[str, Dict[str, Any]] = {s["symbol"]: s for s in base_universe}
+
+    if custom_symbols:
+        for cs in custom_symbols:
+            s = cs.strip().upper()
+            if s and s not in meta_map:
+                meta_map[s] = {"symbol": s, "sector_etf": "CUSTOM", "broad_sector": "SPY", "theme": "Custom Watch"}
+    elif expand_finviz and not demo:
+        fv_rows = fetch_finviz_vcp_tickers(max_pages=3)
+        for row in fv_rows:
+            tk = row.get("Ticker", "").strip().upper()
+            if tk and tk not in meta_map:
+                meta_map[tk] = {
+                    "symbol": tk,
+                    "sector_etf": "FINVIZ",
+                    "broad_sector": row.get("Sector", "US"),
+                    "theme": row.get("Industry", "Finviz Stage 2"),
+                }
+
+    symbols = list(meta_map.keys())
+    if demo:
+        data_map = _load_demo_stocks(list(meta_map.values()))
+    else:
+        data_map = fetch_batch_ohlcv(symbols, range_str="1y", force_refresh=force_refresh)
+
+    top_sectors = set(_load_top_sectors_from_latest())
+
+    # Step 1: Compute IBD raw RS across all fetched stocks so percentile ranking is accurate
+    rs_raw_map: Dict[str, float] = {}
+    for sym, (df, _m) in data_map.items():
+        if len(df) >= 150:
+            rs_raw_map[sym] = _compute_ibd_rs_raw(df["close"])
+
+    rs_values = np.array(list(rs_raw_map.values()), dtype=float)
+    rs_rank_map: Dict[str, float] = {}
+    for sym, val in rs_raw_map.items():
+        pct = float((rs_values < val).mean() * 98.0 + 1.0) if len(rs_values) else 50.0
+        rs_rank_map[sym] = round(min(99.0, max(1.0, pct)), 1)
+
+    candidates: List[Dict[str, Any]] = []
+    min_price = float(vcfg.get("min_price", 10.0))
+    min_vol = float(vcfg.get("min_avg_volume_50d", 300000))
+    min_above_low = float(vcfg.get("min_above_52w_low_pct", 25.0))
+    max_below_high = float(vcfg.get("max_below_52w_high_pct", 25.0))
+    min_rs = float(vcfg.get("min_rs_rank", 70.0))
+
+    for sym, (df, _m) in data_map.items():
+        if len(df) < 200:
+            continue
+        close = df["close"]
+        high = df["high"]
+        low = df["low"]
+        vol = df["volume"]
+        last = float(close.iloc[-1])
+        avg_vol_50 = float(vol.tail(50).mean())
+
+        if last < min_price or avg_vol_50 < min_vol:
+            continue
+
+        sma50 = float(close.rolling(50).mean().iloc[-1])
+        sma150 = float(close.rolling(150).mean().iloc[-1])
+        sma200_series = close.rolling(200).mean()
+        sma200 = float(sma200_series.iloc[-1])
+        sma200_20d_ago = float(sma200_series.iloc[-21]) if len(sma200_series) >= 21 else sma200
+
+        hi_52w = float(high.tail(252).max())
+        lo_52w = float(low.tail(252).min())
+        above_52w_low_pct = ((last / lo_52w) - 1.0) * 100.0 if lo_52w > 0 else 0.0
+        below_52w_high_pct = ((hi_52w - last) / hi_52w) * 100.0 if hi_52w > 0 else 99.0
+        rs_rank = rs_rank_map.get(sym, 50.0)
+
+        # Minervini 8-Point Stage 2 Trend Template
+        checks = {
+            "price_gt_150_200": bool(last > sma150 and last > sma200),
+            "sma150_gt_200": bool(sma150 > sma200),
+            "sma200_trending_up": bool(sma200 > sma200_20d_ago),
+            "sma50_gt_150_200": bool(sma50 > sma150 and sma50 > sma200),
+            "price_gt_50": bool(last >= sma50 * 0.99),  # Allow 1% tolerance right on 50MA support
+            "above_52w_low": bool(above_52w_low_pct >= min_above_low),
+            "near_52w_high": bool(below_52w_high_pct <= max_below_high),
+            "rs_leader": bool(rs_rank >= min_rs),
+        }
+        template_passed = sum(1 for v in checks.values() if v)
+        if template_passed < 7:
+            continue  # Must pass at least 7/8 Stage-2 Trend Template criteria
+
+        vcp = _detect_vcp_and_wyckoff(df)
+        s_meta = meta_map[sym]
+        sector_etf = s_meta.get("sector_etf", "")
+        broad_sector = s_meta.get("broad_sector", "")
+        sector_aligned = bool(sector_etf in top_sectors or broad_sector in top_sectors)
+
+        # Total Score (0 - 100): VCP+Wyckoff (70) + RS Rank (15) + Trend Template 8/8 (7) + Deemer Top Sector Bonus (8)
+        rs_pts = round((rs_rank / 100.0) * 15.0, 1)
+        tt_pts = 7.0 if template_passed == 8 else 3.0
+        sec_pts = 8.0 if sector_aligned else 0.0
+        total_score = round(min(100.0, vcp["vcp_raw_pts"] + rs_pts + tt_pts + sec_pts), 1)
+
+        if total_score >= 82 and vcp["stop_within_8pct"] and not vcp["setup_status"].startswith("EXTENDED"):
+            grade = "A+ (黃金樞紐)"
+        elif total_score >= 70 and not vcp["setup_status"].startswith("EXTENDED"):
+            grade = "A (優質 VCP)"
+        elif total_score >= 58:
+            grade = "B (強勢觀察)"
+        else:
+            grade = "C (延伸/鬆散)"
+
+        candidates.append(
+            {
+                "symbol": sym,
+                "sector_etf": sector_etf,
+                "broad_sector": broad_sector,
+                "theme": s_meta.get("theme", ""),
+                "sector_aligned": sector_aligned,
+                "price": round(last, 2),
+                "ret_1d": round(_ret(close, 1), 2),
+                "ret_20d": round(_ret(close, 20), 2),
+                "rs_rank": rs_rank,
+                "template_score": f"{template_passed}/8",
+                "template_passed": template_passed,
+                "template_checks": checks,
+                "above_52w_low_pct": round(above_52w_low_pct, 1),
+                "below_52w_high_pct": round(below_52w_high_pct, 1),
+                "avg_vol_50d_k": round(avg_vol_50 / 1000.0, 0),
+                "vcp_score": total_score,
+                "grade": grade,
+                **vcp,
+            }
+        )
+
+    candidates.sort(key=lambda x: (x["vcp_score"], x["rs_rank"]), reverse=True)
+    actionable = [
+        c
+        for c in candidates
+        if c["setup_status"].startswith("NEAR_PIVOT") or c["setup_status"].startswith("BREAKING_OUT")
+    ]
+
+    output = {
+        "status": "ok",
+        "mode": "demo" if demo else "live",
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "total_scanned": len(data_map),
+        "stage2_passed": len(candidates),
+        "actionable_count": len(actionable),
+        "deemer_top_sectors_used": sorted(list(top_sectors)),
+        "candidates": candidates,
+    }
+
+    with open(RESULTS_DIR / "minervini_vcp_latest.json", "w", encoding="utf-8") as f:
+        json.dump(output, f, indent=2, ensure_ascii=False)
+
+    # Export TradingView Watchlist (Top 25)
+    tv_syms = ",".join([c["symbol"] for c in candidates[:25]])
+    with open(RESULTS_DIR / "vcp_watchlist_tradingview.txt", "w", encoding="utf-8") as f:
+        f.write(tv_syms)
+
+    # Export Markdown summary
+    md_lines = [
+        f"# Mark Minervini VCP ＋ 威科夫量價掃描報告",
+        f"- 模式：`{output['mode']}` ｜ 掃描總數：`{len(data_map)}` ｜ 通過 Stage 2：`{len(candidates)}` ｜ 貼近樞紐/突破中：`{len(actionable)}`",
+        f"- 連動 Deemer 強勢板塊：`{', '.join(sorted(list(top_sectors))) or '尚未執行 ETF 掃描'}`",
+        "",
+        "## 前 15 名高分 VCP 候選股",
+        "| 代號 | 評級 | 總分 | RS | 板塊ETF | 價位 | 狀態 | 波動收縮 | 5日/50日量比 | 樞紐買點 | 建議止損(距%) | 2R / 3R 目標 |",
+        "|---|---|---:|---:|---|---:|---|---|---:|---:|---|---|",
+    ]
+    for c in candidates[:15]:
+        sec_tag = f"{c['sector_etf']} ★" if c["sector_aligned"] else c["sector_etf"]
+        md_lines.append(
+            f"| **{c['symbol']}** | {c['grade']} | {c['vcp_score']} | {c['rs_rank']} | {sec_tag} | "
+            f"{c['price']} | {c['setup_status']} | {c['contractions']} | {c['vol_dryup_ratio']}x | "
+            f"{c['pivot_buy']} | {c['suggested_stop']} ({c['stop_dist_pct']}%) | {c['target_2r']} / {c['target_3r']} |"
+        )
+    with open(RESULTS_DIR / "minervini_vcp_latest.md", "w", encoding="utf-8") as f:
+        f.write("\n".join(md_lines))
+
+    return output

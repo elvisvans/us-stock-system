@@ -1,0 +1,452 @@
+{
+  "status": "ok",
+  "mode": "live",
+  "generated_at": "2026-12-03T16:43:34.317248+00:00",
+  "total_found": 6,
+  "movers": [
+    {
+      "symbol": "RGTI",
+      "company": "Rigetti Computing, Inc.",
+      "price": 11.97,
+      "change_pct": 15.59,
+      "volume": 33104124,
+      "avg_volume": 16841220,
+      "rvol": 1.97,
+      "market_cap_m": 4104.8,
+      "setup_type": "C2_EPISODIC_PIVOT (業績/催化跳空候選)",
+      "setup_action": "確認財報/重磅合約催化；5m ORB 進場、LOD 設止損，收強可轉短波段",
+      "readiness_score": 85,
+      "dilution": {
+        "symbol": "RGTI",
+        "risk_level": "LOW",
+        "label_zh": "近期無明顯稀釋申報 (過去1年無 S-3/424B5/S-1)",
+        "recent_offering_90d": false,
+        "active_shelf_365d": false,
+        "filings": [],
+        "edgar_url": "https://www.sec.gov/edgar/browse/?CIK=0001838359",
+        "cik": "0001838359"
+      },
+      "news": [
+        {
+          "title": "Why Rigetti Quantum Stock Popped Today",
+          "publisher": "Motley Fool",
+          "published": "2026-12-03 16:01 UTC",
+          "link": "https://finance.yahoo.com/markets/stocks/articles/why-rigetti-quantum-stock-popped-160124676.html"
+        },
+        {
+          "title": "IBM Jumps 7% on Encryption Jitters: Can IBM Stock Break Above $300 in December?",
+          "publisher": "24/7 Wall St.",
+          "published": "2026-12-03 15:54 UTC",
+          "link": "https://finance.yahoo.com/markets/stocks/articles/ibm-jumps-7-encryption-jitters-155449151.html"
+        },
+        {
+          "title": "IonQ Soars 13% as Encryption Warning Lifts Quantum Stocks: Cloudflare CEO Says “No Longer a Drill”",
+          "publisher": "TIKR",
+          "published": "2026-12-03 15:13 UTC",
+          "link": "https://finance.yahoo.com/markets/stocks/articles/ionq-soars-13-encryption-warning-151314363.html"
+        }
+      ],
+      "checklist_warnings": [
+        "相對成交量 RVOL 僅 1.97x（低於 3x 標準），動能延續性較弱。"
+      ]
+    },
+    {
+      "symbol": "SGHC",
+      "company": "Super Group (SGHC) Limited",
+      "price": 11.42,
+      "change_pct": 8.45,
+      "volume": 1715834,
+      "avg_volume": 2870012,
+      "rvol": 0.6,
+      "market_cap_m": 5802.2,
+      "setup_type": "C1_LOW_FLOAT_RUNNER (低流通盤催化爆升)",
+      "setup_action": "僅限開盤首 2 小時日內操作（5m ORB / 回踩 VWAP），+1.5R 減半，原則不過夜",
+      "readiness_score": 77,
+      "dilution": {
+        "symbol": "SGHC",
+        "risk_level": "LOW",
+        "label_zh": "近期無明顯稀釋申報 (過去1年無 S-3/424B5/S-1)",
+        "recent_offering_90d": false,
+        "active_shelf_365d": false,
+        "filings": [],
+        "edgar_url": "https://www.sec.gov/edgar/browse/?CIK=0001878057",
+        "cik": "0001878057"
+      },
+      "news": [
+        {
+          "title": "Wall Street Analysts Think Super Group (SGHC) (SGHC) Is a Good Investment: Is It?",
+          "publisher": "Zacks",
+          "published": "2026-12-03 13:30 UTC",
+          "link": "https://finance.yahoo.com/markets/stocks/articles/wall-street-analysts-think-super-133004582.html"
+        },
+        {
+          "title": "Super Group Increases Regular Dividend to $0.60 Annually, Expanding Recurring Capital Returns",
+          "publisher": "Business Wire",
+          "published": "2026-12-03 12:00 UTC",
+          "link": "https://finance.yahoo.com/markets/stocks/articles/super-group-increases-regular-dividend-120000975.html"
+        },
+        {
+          "title": "Wall Street Analysts Believe Super Group (SGHC) (SGHC) Could Rally 61.64%: Here's is How to Trade",
+          "publisher": "Zacks",
+          "published": "2026-11-26 13:55 UTC",
+          "link": "https://finance.yahoo.com/markets/stocks/articles/wall-street-analysts-believe-super-135503953.html"
+        }
+      ],
+      "checklist_warnings": [
+        "相對成交量 RVOL 僅 0.6x（低於 3x 標準），動能延續性較弱。"
+      ]
+    },
+    {
+      "symbol": "QBTS",
+      "company": "D-Wave Quantum Inc.",
+      "price": 10.67,
+      "change_pct": 13.75,
+      "volume": 32426959,
+      "avg_volume": 16342774,
+      "rvol": 1.98,
+      "market_cap_m": 4055.3,
+      "setup_type": "C2_EPISODIC_PIVOT (業績/催化跳空候選)",
+      "setup_action": "確認財報/重磅合約催化；5m ORB 進場、LOD 設止損，收強可轉短波段",
+      "readiness_score": 65,
+      "dilution": {
+        "symbol": "QBTS",
+        "risk_level": "MEDIUM",
+        "label_zh": "貨架註冊警戒 (1年內有 S-3/F-3/EFFECT — 拉高慎防盤中砸盤增發)",
+        "recent_offering_90d": false,
+        "active_shelf_365d": true,
+        "filings": [
+          {
+            "form": "S-3ASR",
+            "date": "2026-01-20",
+            "days_ago": 317,
+            "description": "S-3ASR",
+            "severity": "SHELF",
+            "url": "https://www.sec.gov/Archives/edgar/data/1907982/000162828026002629/"
+          }
+        ],
+        "edgar_url": "https://www.sec.gov/edgar/browse/?CIK=0001907982",
+        "cik": "0001907982"
+      },
+      "news": [
+        {
+          "title": "SailPoint Soars 13% as Cybersecurity Stocks Rally on Post-Quantum Push: Cloudflare CEO Says “It Is Urgent”",
+          "publisher": "TIKR",
+          "published": "2026-12-03 16:16 UTC",
+          "link": "https://finance.yahoo.com/markets/stocks/articles/sailpoint-soars-13-cybersecurity-stocks-161603478.html"
+        },
+        {
+          "title": "Why D-Wave Quantum Stock Popped Today",
+          "publisher": "Motley Fool",
+          "published": "2026-12-03 16:12 UTC",
+          "link": "https://finance.yahoo.com/technology/ai/articles/why-d-wave-quantum-stock-161220853.html"
+        },
+        {
+          "title": "IonQ Soars 13% as Encryption Warning Lifts Quantum Stocks: Cloudflare CEO Says “No Longer a Drill”",
+          "publisher": "TIKR",
+          "published": "2026-12-03 15:13 UTC",
+          "link": "https://finance.yahoo.com/markets/stocks/articles/ionq-soars-13-encryption-warning-151314363.html"
+        }
+      ],
+      "checklist_warnings": [
+        "存在有效 S-3/F-3 貨架註冊，拉高需提防突發增發，務必分批落袋。",
+        "相對成交量 RVOL 僅 1.98x（低於 3x 標準），動能延續性較弱。"
+      ]
+    },
+    {
+      "symbol": "NVTS",
+      "company": "Navitas Semiconductor Corporati",
+      "price": 8.94,
+      "change_pct": 8.36,
+      "volume": 4852072,
+      "avg_volume": 14504937,
+      "rvol": 0.33,
+      "market_cap_m": 2409.4,
+      "setup_type": "C1_LOW_FLOAT_RUNNER (低流通盤催化爆升)",
+      "setup_action": "僅限開盤首 2 小時日內操作（5m ORB / 回踩 VWAP），+1.5R 減半，原則不過夜",
+      "readiness_score": 57,
+      "dilution": {
+        "symbol": "NVTS",
+        "risk_level": "MEDIUM",
+        "label_zh": "貨架註冊警戒 (1年內有 S-3/F-3/EFFECT — 拉高慎防盤中砸盤增發)",
+        "recent_offering_90d": false,
+        "active_shelf_365d": true,
+        "filings": [
+          {
+            "form": "EFFECT",
+            "date": "2026-09-16",
+            "days_ago": 78,
+            "description": "EFFECT",
+            "severity": "SHELF",
+            "url": "https://www.sec.gov/Archives/edgar/data/1821769/999999999526002984/"
+          },
+          {
+            "form": "S-3ASR",
+            "date": "2026-06-08",
+            "days_ago": 178,
+            "description": "S-3ASR",
+            "severity": "SHELF",
+            "url": "https://www.sec.gov/Archives/edgar/data/1821769/000110465926071191/"
+          },
+          {
+            "form": "424B5",
+            "date": "2026-05-11",
+            "days_ago": 206,
+            "description": "424B5",
+            "severity": "HIGH",
+            "url": "https://www.sec.gov/Archives/edgar/data/1821769/000110465926058727/"
+          },
+          {
+            "form": "S-3ASR",
+            "date": "2026-05-11",
+            "days_ago": 206,
+            "description": "S-3ASR",
+            "severity": "SHELF",
+            "url": "https://www.sec.gov/Archives/edgar/data/1821769/000110465926058652/"
+          },
+          {
+            "form": "EFFECT",
+            "date": "2025-12-18",
+            "days_ago": 350,
+            "description": "EFFECT",
+            "severity": "SHELF",
+            "url": "https://www.sec.gov/Archives/edgar/data/1821769/999999999525003837/"
+          },
+          {
+            "form": "424B3",
+            "date": "2025-12-18",
+            "days_ago": 350,
+            "description": "424B3",
+            "severity": "HIGH",
+            "url": "https://www.sec.gov/Archives/edgar/data/1821769/000110465925122608/"
+          }
+        ],
+        "edgar_url": "https://www.sec.gov/edgar/browse/?CIK=0001821769",
+        "cik": "0001821769"
+      },
+      "news": [
+        {
+          "title": "Why Is Navitas Semiconductor (NVTS) Down 11.6% Since Last Earnings Report?",
+          "publisher": "Zacks",
+          "published": "2026-12-03 15:30 UTC",
+          "link": "https://finance.yahoo.com/markets/stocks/articles/why-navitas-semiconductor-nvts-down-153017957.html"
+        },
+        {
+          "title": "Navitas Semiconductor And 2 AI Infrastructure Stocks To Watch",
+          "publisher": "Simply Wall St.",
+          "published": "2026-12-03 11:10 UTC",
+          "link": "https://finance.yahoo.com/technology/ai/articles/navitas-semiconductor-2-ai-infrastructure-111019642.html"
+        },
+        {
+          "title": "Navitas Soars 28% in a Week With Chip Stocks, but It’s Still Down 76% From Its June High",
+          "publisher": "TIKR",
+          "published": "2026-12-02 06:42 UTC",
+          "link": "https://finance.yahoo.com/markets/stocks/articles/navitas-soars-28-week-chip-064233093.html"
+        }
+      ],
+      "checklist_warnings": [
+        "存在有效 S-3/F-3 貨架註冊，拉高需提防突發增發，務必分批落袋。",
+        "相對成交量 RVOL 僅 0.33x（低於 3x 標準），動能延續性較弱。"
+      ]
+    },
+    {
+      "symbol": "CHRN",
+      "company": "ChronoScale Holdings Corporatio",
+      "price": 12.46,
+      "change_pct": 8.92,
+      "volume": 137487,
+      "avg_volume": 170372,
+      "rvol": 0.81,
+      "market_cap_m": 2052.6,
+      "setup_type": "C1_LOW_FLOAT_RUNNER (低流通盤催化爆升)",
+      "setup_action": "僅限開盤首 2 小時日內操作（5m ORB / 回踩 VWAP），+1.5R 減半，原則不過夜",
+      "readiness_score": 57,
+      "dilution": {
+        "symbol": "CHRN",
+        "risk_level": "MEDIUM",
+        "label_zh": "貨架註冊警戒 (1年內有 S-3/F-3/EFFECT — 拉高慎防盤中砸盤增發)",
+        "recent_offering_90d": false,
+        "active_shelf_365d": true,
+        "filings": [
+          {
+            "form": "EFFECT",
+            "date": "2026-10-09",
+            "days_ago": 55,
+            "description": "EFFECT",
+            "severity": "SHELF",
+            "url": "https://www.sec.gov/Archives/edgar/data/1549084/999999999526003216/"
+          },
+          {
+            "form": "S-3",
+            "date": "2026-10-06",
+            "days_ago": 58,
+            "description": "S-3",
+            "severity": "SHELF",
+            "url": "https://www.sec.gov/Archives/edgar/data/1549084/000149315226045973/"
+          },
+          {
+            "form": "EFFECT",
+            "date": "2026-07-15",
+            "days_ago": 141,
+            "description": "EFFECT",
+            "severity": "SHELF",
+            "url": "https://www.sec.gov/Archives/edgar/data/1549084/999999999526002314/"
+          },
+          {
+            "form": "S-3/A",
+            "date": "2026-07-10",
+            "days_ago": 146,
+            "description": "S-3/A",
+            "severity": "SHELF",
+            "url": "https://www.sec.gov/Archives/edgar/data/1549084/000149315226032840/"
+          },
+          {
+            "form": "S-3",
+            "date": "2026-06-30",
+            "days_ago": 156,
+            "description": "S-3",
+            "severity": "SHELF",
+            "url": "https://www.sec.gov/Archives/edgar/data/1549084/000149315226031335/"
+          }
+        ],
+        "edgar_url": "https://www.sec.gov/edgar/browse/?CIK=0001549084",
+        "cik": "0001549084"
+      },
+      "news": [
+        {
+          "title": "Applied Digital Soars 10% as Lake Street Calls Its ChronoScale Spin-Off a “Rapidly Scaling Neocloud”",
+          "publisher": "TIKR",
+          "published": "2026-12-01 21:28 UTC",
+          "link": "https://finance.yahoo.com/markets/stocks/articles/applied-digital-soars-10-lake-212832438.html"
+        },
+        {
+          "title": "Why ChronoScale Stock Skyrocketed Today",
+          "publisher": "Motley Fool",
+          "published": "2026-12-01 20:48 UTC",
+          "link": "https://finance.yahoo.com/markets/stocks/articles/why-chronoscale-stock-skyrocketed-today-204849940.html"
+        },
+        {
+          "title": "Why Applied Digital Stock Skyrocketed Today",
+          "publisher": "Motley Fool",
+          "published": "2026-12-01 20:07 UTC",
+          "link": "https://finance.yahoo.com/markets/stocks/articles/why-applied-digital-stock-skyrocketed-200751169.html"
+        }
+      ],
+      "checklist_warnings": [
+        "存在有效 S-3/F-3 貨架註冊，拉高需提防突發增發，務必分批落袋。",
+        "相對成交量 RVOL 僅 0.81x（低於 3x 標準），動能延續性較弱。"
+      ]
+    },
+    {
+      "symbol": "INFQ",
+      "company": "Infleqtion, Inc.",
+      "price": 10.21,
+      "change_pct": 11.27,
+      "volume": 12505709,
+      "avg_volume": 7520483,
+      "rvol": 1.66,
+      "market_cap_m": 2311.1,
+      "setup_type": "DILUTION_TRAP_WARNING (高稀釋陷阱警戒)",
+      "setup_action": "建議跳過；若強勢博弈僅用半倉、+1.5R 速退、絕不留過夜",
+      "readiness_score": 40,
+      "dilution": {
+        "symbol": "INFQ",
+        "risk_level": "HIGH",
+        "label_zh": "高稀釋警報 (90天內有 424B5/S-1 增發或 ATM 申報 — 嚴禁留隔夜!)",
+        "recent_offering_90d": true,
+        "active_shelf_365d": true,
+        "filings": [
+          {
+            "form": "424B3",
+            "date": "2026-11-24",
+            "days_ago": 9,
+            "description": "424B3",
+            "severity": "HIGH",
+            "url": "https://www.sec.gov/Archives/edgar/data/2007825/000119312526476209/"
+          },
+          {
+            "form": "424B3",
+            "date": "2026-11-16",
+            "days_ago": 17,
+            "description": "424B3",
+            "severity": "HIGH",
+            "url": "https://www.sec.gov/Archives/edgar/data/2007825/000162828026074204/"
+          },
+          {
+            "form": "424B3",
+            "date": "2026-08-26",
+            "days_ago": 99,
+            "description": "424B3",
+            "severity": "HIGH",
+            "url": "https://www.sec.gov/Archives/edgar/data/2007825/000119312526368786/"
+          },
+          {
+            "form": "424B3",
+            "date": "2026-08-18",
+            "days_ago": 107,
+            "description": "424B3",
+            "severity": "HIGH",
+            "url": "https://www.sec.gov/Archives/edgar/data/2007825/000162828026057518/"
+          },
+          {
+            "form": "424B3",
+            "date": "2026-07-15",
+            "days_ago": 141,
+            "description": "424B3",
+            "severity": "HIGH",
+            "url": "https://www.sec.gov/Archives/edgar/data/2007825/000119312526303734/"
+          },
+          {
+            "form": "424B3",
+            "date": "2026-06-08",
+            "days_ago": 178,
+            "description": "424B3",
+            "severity": "HIGH",
+            "url": "https://www.sec.gov/Archives/edgar/data/2007825/000119312526260108/"
+          },
+          {
+            "form": "424B3",
+            "date": "2026-05-15",
+            "days_ago": 202,
+            "description": "424B3",
+            "severity": "HIGH",
+            "url": "https://www.sec.gov/Archives/edgar/data/2007825/000119312526227233/"
+          },
+          {
+            "form": "424B3",
+            "date": "2026-05-14",
+            "days_ago": 203,
+            "description": "424B3",
+            "severity": "HIGH",
+            "url": "https://www.sec.gov/Archives/edgar/data/2007825/000119312526222913/"
+          }
+        ],
+        "edgar_url": "https://www.sec.gov/edgar/browse/?CIK=0002007825",
+        "cik": "0002007825"
+      },
+      "news": [
+        {
+          "title": "Quantinuum Soars 11% as Big Tech Backs Post-Quantum Push After NSA Warns of “A Significant Threat”",
+          "publisher": "TIKR",
+          "published": "2026-12-03 14:56 UTC",
+          "link": "https://finance.yahoo.com/markets/stocks/articles/quantinuum-soars-11-big-tech-145612176.html"
+        },
+        {
+          "title": "CrowdStrike, Rigetti, IonQ and D-Wave Stocks Soar as Tech Companies Back New Cybersecurity Standards",
+          "publisher": "GuruFocus.com",
+          "published": "2026-12-03 11:09 UTC",
+          "link": "https://finance.yahoo.com/technology/articles/crowdstrike-rigetti-ionq-d-wave-110958242.html"
+        },
+        {
+          "title": "Infleqtion (INFQ) Just Delivered Something Investors Were Waiting For",
+          "publisher": "Insider Monkey",
+          "published": "2026-12-03 08:51 UTC",
+          "link": "https://finance.yahoo.com/technology/ai/articles/infleqtion-infq-just-delivered-something-085143614.html"
+        }
+      ],
+      "checklist_warnings": [
+        "SEC 90天內有 424B5/S-1 增發紀錄，慎防盤中 ATM 砸盤，絕不留隔夜！",
+        "相對成交量 RVOL 僅 1.66x（低於 3x 標準），動能延續性較弱。"
+      ]
+    }
+  ]
+}

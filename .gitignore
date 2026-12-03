@@ -1,0 +1,19 @@
+# 個人隱私交易日誌與本地快取（絕對不要上傳至 Git！）
+data/journal.db
+data/journal.db-*
+data/cache/
+data/scan_results/*.csv
+data/scan_results/*.xlsx
+
+# 靜態打包產物（由 GitHub Actions 自動建置）
+_site/
+
+# Python 與系統雜項
+__pycache__/
+*.py[cod]
+*.log
+.venv/
+venv/
+.env
+.DS_Store
+Thumbs.db
