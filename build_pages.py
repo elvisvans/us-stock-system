@@ -1,6 +1,8 @@
 import argparse
 import json
+import os
 import shutil
+from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -21,6 +23,7 @@ def build_pages(out_dir: Path) -> None:
         shutil.copy2(WEB_DIR / fname, out_dir / fname)
 
     # Copy latest scan JSON snapshots
+    copied = []
     for fname in [
         "deemer_etf_latest.json",
         "minervini_vcp_latest.json",
@@ -29,6 +32,7 @@ def build_pages(out_dir: Path) -> None:
         src = RESULTS_DIR / fname
         if src.exists():
             shutil.copy2(src, data_out / fname)
+            copied.append(fname)
 
     # Write sanitized default config (never expose personal equity balances publicly)
     with open(CONFIG_PATH, "r", encoding="utf-8") as f:
@@ -40,6 +44,19 @@ def build_pages(out_dir: Path) -> None:
     cfg["account"]["smallcap_equity_usd"] = 15000
     with open(data_out / "config.default.json", "w", encoding="utf-8") as f:
         json.dump(cfg, f, indent=2, ensure_ascii=False)
+
+    # Write deployment manifest with exact UTC timestamp & repository metadata
+    repo = os.environ.get("GITHUB_REPOSITORY", "elvisvans/us-stock-system")
+    manifest = {
+        "deployed_at": datetime.now(timezone.utc).isoformat(),
+        "github_repository": repo,
+        "workflow_file": "deploy_and_refresh.yml",
+        "github_event": os.environ.get("GITHUB_EVENT_NAME", "local_build"),
+        "github_run_id": os.environ.get("GITHUB_RUN_ID", ""),
+        "files": copied,
+    }
+    with open(data_out / "manifest.json", "w", encoding="utf-8") as f:
+        json.dump(manifest, f, indent=2, ensure_ascii=False)
 
     # Disable Jekyll on GitHub Pages
     (out_dir / ".nojekyll").write_text("", encoding="utf-8")

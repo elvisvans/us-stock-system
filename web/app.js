@@ -1,6 +1,11 @@
 let STATE = {
   mode: 'local', // 'local' (Python server) | 'cloud' (GitHub Pages static)
   config: null,
+  manifest: null,
+  cloudRepo: 'elvisvans/us-stock-system',
+  workflowFile: 'deploy_and_refresh.yml',
+  lastCheckedAt: null,
+  lastActionsRun: null,
   risk_status: null,
   analytics: null,
   etf_scan: null,
@@ -14,12 +19,14 @@ let STATE = {
 
 let REFRESH_TIMER = null;
 let REFRESH_REMAINING_SEC = 0;
+let CLOUD_POLL_TIMER = null;
 
 const LS_KEYS = {
   config: 'us_stock_sys_cloud_config_v1',
   trades: 'us_stock_sys_cloud_trades_v1',
   refreshMin: 'us_stock_sys_refresh_min_v1',
   refreshScope: 'us_stock_sys_refresh_scope_v1',
+  ghPat: 'us_stock_sys_gh_pat_v1',
 };
 
 const ENGINE_BUCKET_MAP = {
@@ -59,18 +66,79 @@ function fmtPct(v) {
   return `${num > 0 ? '+' : ''}${num.toFixed(2)}%`;
 }
 
-function fmtHktTime(isoStr) {
+function fmtHktTime(isoStr, withSeconds = false) {
   if (!isoStr) return '--';
   try {
     const d = new Date(isoStr);
-    return d.toLocaleString('zh-HK', {
+    const opts = {
       timeZone: 'Asia/Hong_Kong',
       year: 'numeric', month: '2-digit', day: '2-digit',
       hour: '2-digit', minute: '2-digit', hour12: false,
-    }) + ' HKT';
+    };
+    if (withSeconds) opts.second = '2-digit';
+    return d.toLocaleString('zh-HK', opts) + ' HKT';
   } catch {
     return isoStr;
   }
+}
+
+function fmtHktClock(dateObj) {
+  if (!dateObj) return '--';
+  return dateObj.toLocaleTimeString('zh-HK', {
+    timeZone: 'Asia/Hong_Kong',
+    hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,
+  }) + ' HKT';
+}
+
+function getLatestDataTimestamp() {
+  const candidates = [
+    STATE.manifest && STATE.manifest.deployed_at,
+    STATE.smallcap_scan && STATE.smallcap_scan.generated_at,
+    STATE.vcp_scan && STATE.vcp_scan.generated_at,
+    STATE.etf_scan && STATE.etf_scan.generated_at,
+  ].filter(Boolean);
+  if (!candidates.length) return null;
+  candidates.sort((a, b) => new Date(b).getTime() - new Date(a).getTime());
+  return candidates[0];
+}
+
+function computeAgeInfo(isoStr) {
+  if (!isoStr) return { text: '尚無數據', cls: 'stale' };
+  const diffSec = Math.max(0, Math.floor((Date.now() - new Date(isoStr).getTime()) / 1000));
+  if (diffSec < 120) return { text: '剛剛更新', cls: 'fresh' };
+  const mins = Math.floor(diffSec / 60);
+  if (mins < 45) return { text: `${mins} 分鐘前`, cls: 'fresh' };
+  const hrs = diffSec / 3600;
+  if (hrs < 4) return { text: `${hrs.toFixed(1)} 小時前`, cls: 'warm' };
+  if (hrs < 24) return { text: `${Math.round(hrs)} 小時前`, cls: 'stale' };
+  return { text: `${Math.floor(hrs / 24)} 天前`, cls: 'stale' };
+}
+
+function detectCloudRepoFromLocation() {
+  const host = window.location.hostname || '';
+  if (host.endsWith('.github.io')) {
+    const owner = host.replace('.github.io', '');
+    const seg = (window.location.pathname || '/').split('/').filter(Boolean)[0];
+    if (owner && seg) return `${owner}/${seg}`;
+  }
+  return STATE.cloudRepo || 'elvisvans/us-stock-system';
+}
+
+function showSyncBanner(text, stateClass = '', linkUrl = '') {
+  const b = document.getElementById('sync-banner');
+  b.className = `sync-banner ${stateClass}`.trim();
+  document.getElementById('sync-banner-text').textContent = text;
+  const lk = document.getElementById('sync-banner-link');
+  if (linkUrl) {
+    lk.href = linkUrl;
+    lk.classList.remove('hidden');
+  } else {
+    lk.classList.add('hidden');
+  }
+}
+
+function hideSyncBanner() {
+  document.getElementById('sync-banner').classList.add('hidden');
 }
 
 function switchTab(tabName) {
@@ -109,20 +177,31 @@ function applyModeUi() {
   const demoBtn = document.getElementById('btn-scan-demo');
   const scopeSel = document.getElementById('auto-refresh-scope');
   const excelBtn = document.getElementById('btn-export-excel');
+  const checkBtn = document.getElementById('btn-check-snapshot');
+  const tokBtn = document.getElementById('btn-cloud-token');
+  const cloudWrap = document.getElementById('cloud-status-wrap');
 
   if (STATE.mode === 'cloud') {
-    badge.textContent = 'GitHub 雲端模式 (自動排程更新)';
+    const hasPat = !!localStorage.getItem(LS_KEYS.ghPat);
+    badge.textContent = 'GitHub 雲端模式';
     badge.className = 'mode-tag cloud';
-    liveBtn.textContent = '拉取雲端最新數據';
+    liveBtn.textContent = hasPat ? '🚀 一鍵雲端更新' : '🚀 一鍵雲端更新 (首次設定)';
     demoBtn.classList.add('hidden');
     scopeSel.classList.add('hidden');
+    checkBtn.classList.remove('hidden');
+    tokBtn.classList.remove('hidden');
+    tokBtn.textContent = hasPat ? '🔑 已授權' : '🔑 雲端授權';
+    cloudWrap.classList.remove('hidden');
     if (excelBtn) excelBtn.classList.add('hidden');
   } else {
     badge.textContent = '本機即時模式';
     badge.className = 'mode-tag';
-    liveBtn.textContent = '一鍵即時全掃';
+    liveBtn.textContent = '🚀 一鍵即時全掃';
     demoBtn.classList.remove('hidden');
     scopeSel.classList.remove('hidden');
+    checkBtn.classList.add('hidden');
+    tokBtn.classList.add('hidden');
+    cloudWrap.classList.add('hidden');
     if (excelBtn) excelBtn.classList.remove('hidden');
   }
 }
@@ -488,7 +567,8 @@ async function loadOverview() {
         try { const r = await fetch(u + bust, { cache: 'no-store' }); return r.ok ? await r.json() : null; }
         catch { return null; }
       };
-      const [cfgDef, etf, vcp, sc] = await Promise.all([
+      const [manifest, cfgDef, etf, vcp, sc] = await Promise.all([
+        fetchOpt('./data/manifest.json'),
         fetchOpt('./data/config.default.json'),
         fetchOpt('./data/deemer_etf_latest.json'),
         fetchOpt('./data/minervini_vcp_latest.json'),
@@ -497,6 +577,10 @@ async function loadOverview() {
       const cfg = loadCloudConfig(cfgDef);
       const trades = loadCloudTrades();
       const regLv = (etf && etf.regime) ? etf.regime.recommended_exposure_level : 2;
+      STATE.manifest = manifest;
+      if (manifest && manifest.github_repository) STATE.cloudRepo = manifest.github_repository;
+      else STATE.cloudRepo = detectCloudRepoFromLocation();
+      if (manifest && manifest.workflow_file) STATE.workflowFile = manifest.workflow_file;
       STATE.config = cfg;
       STATE.etf_scan = etf;
       STATE.vcp_scan = vcp;
@@ -505,10 +589,253 @@ async function loadOverview() {
       STATE.risk_status = evaluateRiskClientSide(trades, cfg, regLv);
       STATE.analytics = computeAnalyticsClientSide(trades);
     }
+    STATE.lastCheckedAt = new Date();
     renderAll();
   } catch (err) {
     showToast('載入系統狀態失敗：' + err.message);
   }
+}
+
+// =========================================================================
+// GitHub Actions Live Status & True One-Click Cloud Scan Trigger
+// =========================================================================
+function getGhHeaders(includeAuth = true) {
+  const h = { Accept: 'application/vnd.github+json' };
+  const pat = localStorage.getItem(LS_KEYS.ghPat);
+  if (includeAuth && pat) h.Authorization = `Bearer ${pat}`;
+  return h;
+}
+
+async function fetchCloudActionsStatus() {
+  if (STATE.mode !== 'cloud') return null;
+  const repo = STATE.cloudRepo || detectCloudRepoFromLocation();
+  const wf = STATE.workflowFile || 'deploy_and_refresh.yml';
+  const url = `https://api.github.com/repos/${repo}/actions/workflows/${wf}/runs?per_page=3&_=${Date.now()}`;
+  const badge = document.getElementById('cloud-actions-badge');
+  try {
+    let res = await fetch(url, { headers: getGhHeaders(true), cache: 'no-store' });
+    if (res.status === 401) {
+      // Retry without auth for public repo read
+      res = await fetch(url, { headers: getGhHeaders(false), cache: 'no-store' });
+    }
+    if (!res.ok) {
+      badge.textContent = '雲端排程：API 限流 (可點擊查看)';
+      badge.href = `https://github.com/${repo}/actions`;
+      badge.className = 'actions-link';
+      return null;
+    }
+    const data = await res.json();
+    const run = (data.workflow_runs || [])[0] || null;
+    STATE.lastActionsRun = run;
+    renderCloudActionsBadge(run, repo);
+    if (run && (run.status === 'in_progress' || run.status === 'queued') && !CLOUD_POLL_TIMER) {
+      startCloudRunPolling(getLatestDataTimestamp(), run.id);
+    }
+    return run;
+  } catch {
+    badge.textContent = '雲端排程：無法連線 GitHub API';
+    badge.href = `https://github.com/${repo}/actions`;
+    badge.className = 'actions-link';
+    return null;
+  }
+}
+
+function renderCloudActionsBadge(run, repo) {
+  const badge = document.getElementById('cloud-actions-badge');
+  if (!badge) return;
+  if (!run) {
+    badge.textContent = '雲端排程：尚無執行紀錄';
+    badge.href = `https://github.com/${repo}/actions`;
+    badge.className = 'actions-link';
+    return;
+  }
+  badge.href = run.html_url || `https://github.com/${repo}/actions`;
+  if (run.status === 'in_progress' || run.status === 'queued') {
+    const sec = Math.max(0, Math.floor((Date.now() - new Date(run.created_at).getTime()) / 1000));
+    badge.textContent = run.status === 'queued'
+      ? `⏳ 雲端排隊中 (${sec}s)`
+      : `🔄 雲端掃描執行中 (${sec}s)...`;
+    badge.className = 'actions-link running';
+  } else if (run.conclusion === 'success') {
+    badge.textContent = `🟢 雲端上次執行：成功 (${fmtHktTime(run.updated_at).replace(' HKT', '')})`;
+    badge.className = 'actions-link ok';
+  } else {
+    badge.textContent = `🔴 雲端上次執行：${run.conclusion || run.status} (點擊查看)`;
+    badge.className = 'actions-link fail';
+  }
+}
+
+async function checkCloudNow(userInitiated = false) {
+  const prevTs = getLatestDataTimestamp();
+  const btn = document.getElementById('btn-check-snapshot');
+  if (btn && userInitiated) { btn.disabled = true; btn.textContent = '檢查中...'; }
+  try {
+    await loadOverview();
+    await fetchCloudActionsStatus();
+    const newTs = getLatestDataTimestamp();
+    if (userInitiated) {
+      if (newTs && newTs !== prevTs) {
+        showToast(`✅ 已載入最新雲端美股數據（${fmtHktTime(newTs)}）！`, 4500);
+      } else {
+        showToast(`已於 ${fmtHktClock(STATE.lastCheckedAt)} 檢查：目前仍是 ${fmtHktTime(newTs)} 快照，欲重抓即時行情請按「🚀 一鍵雲端更新」。`, 5000);
+      }
+    }
+  } finally {
+    if (btn && userInitiated) { btn.disabled = false; btn.textContent = '↻ 檢查快照'; }
+  }
+}
+
+function onPrimaryScanClick() {
+  if (STATE.mode === 'local') {
+    runAllScans(false);
+    return;
+  }
+  const pat = localStorage.getItem(LS_KEYS.ghPat);
+  if (pat) {
+    triggerGithubWorkflowDispatch();
+  } else {
+    openCloudSyncModal();
+  }
+}
+
+function openCloudSyncModal() {
+  const pat = localStorage.getItem(LS_KEYS.ghPat) || '';
+  document.getElementById('cloud-pat-input').value = pat;
+  document.getElementById('cloud-pat-status').textContent = pat
+    ? '✓ 目前已儲存 Token（僅存於本機瀏覽器），可直接按「儲存並立即雲端掃描」。'
+    : '尚未設定 Token。設定一次後，以後只要按「🚀 一鍵雲端更新」即可全自動重抓最新美股數據。';
+  document.getElementById('btn-clear-pat').classList.toggle('hidden', !pat);
+  document.getElementById('modal-cloud-sync').classList.remove('hidden');
+}
+
+function clearCloudPat() {
+  localStorage.removeItem(LS_KEYS.ghPat);
+  applyModeUi();
+  closeModal('modal-cloud-sync');
+  showToast('已從本機瀏覽器清除 GitHub Token。');
+}
+
+async function savePatAndTriggerScan() {
+  const val = (document.getElementById('cloud-pat-input').value || '').trim();
+  if (!val) {
+    showToast('請貼上 GitHub Fine-grained Token，或按左側「免 Token 手動觸發」按鈕。');
+    return;
+  }
+  localStorage.setItem(LS_KEYS.ghPat, val);
+  applyModeUi();
+  closeModal('modal-cloud-sync');
+  await triggerGithubWorkflowDispatch();
+}
+
+function openGithubActionsAndWatch() {
+  const repo = STATE.cloudRepo || detectCloudRepoFromLocation();
+  const wf = STATE.workflowFile || 'deploy_and_refresh.yml';
+  closeModal('modal-cloud-sync');
+  window.open(`https://github.com/${repo}/actions/workflows/${wf}`, '_blank');
+  const prevTs = getLatestDataTimestamp();
+  showSyncBanner('👀 已開啟 GitHub Actions 監聽模式：請在新分頁按「Run workflow」，此頁面將自動追蹤進度並在完成後自動更新數據...', '', `https://github.com/${repo}/actions/workflows/${wf}`);
+  startCloudRunPolling(prevTs, null, Date.now());
+}
+
+async function triggerGithubWorkflowDispatch() {
+  const pat = localStorage.getItem(LS_KEYS.ghPat);
+  if (!pat) { openCloudSyncModal(); return; }
+  const repo = STATE.cloudRepo || detectCloudRepoFromLocation();
+  const wf = STATE.workflowFile || 'deploy_and_refresh.yml';
+  const prevTs = getLatestDataTimestamp();
+  const btn = document.getElementById('btn-scan-live');
+  btn.disabled = true;
+  STATE.scanning = true;
+  showSyncBanner('🚀 正在向 GitHub 雲端送出三引擎掃描指令...', '', `https://github.com/${repo}/actions`);
+
+  try {
+    const res = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/${wf}/dispatches`, {
+      method: 'POST',
+      headers: {
+        ...getGhHeaders(true),
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ ref: 'main' }),
+    });
+    if (res.status === 204) {
+      showSyncBanner('⏳ 雲端掃描指令已送達！等待 GitHub Runner 啟動（通常 5–15 秒）...', '', `https://github.com/${repo}/actions`);
+      startCloudRunPolling(prevTs, null, Date.now());
+    } else if (res.status === 401 || res.status === 403) {
+      STATE.scanning = false;
+      btn.disabled = false;
+      showSyncBanner('❌ Token 驗證失敗或權限不足：請確認 Fine-grained Token 已勾選 us-stock-system 的 Actions: Read and write 權限。', 'error');
+      openCloudSyncModal();
+    } else {
+      const txt = await res.text();
+      STATE.scanning = false;
+      btn.disabled = false;
+      showSyncBanner(`❌ 觸發失敗 (HTTP ${res.status})：${txt.slice(0, 120)}`, 'error');
+    }
+  } catch (err) {
+    STATE.scanning = false;
+    btn.disabled = false;
+    showSyncBanner('❌ 無法連線 GitHub API：' + err.message, 'error');
+  }
+}
+
+function startCloudRunPolling(prevTs, knownRunId = null, triggeredAtMs = Date.now()) {
+  clearInterval(CLOUD_POLL_TIMER);
+  const repo = STATE.cloudRepo || detectCloudRepoFromLocation();
+  const btn = document.getElementById('btn-scan-live');
+  let phase = 'actions'; // 'actions' -> 'pages_wait'
+  let completedAtMs = 0;
+
+  CLOUD_POLL_TIMER = setInterval(async () => {
+    const elapsedSec = Math.max(1, Math.floor((Date.now() - triggeredAtMs) / 1000));
+    if (elapsedSec > 360) {
+      clearInterval(CLOUD_POLL_TIMER);
+      CLOUD_POLL_TIMER = null;
+      STATE.scanning = false;
+      if (btn) btn.disabled = false;
+      showSyncBanner('⏱ 監聽逾時，請直接點右側查看 GitHub Actions 執行進度。', 'error', `https://github.com/${repo}/actions`);
+      return;
+    }
+
+    if (phase === 'actions') {
+      const run = await fetchCloudActionsStatus();
+      if (!run) return;
+      const runCreatedMs = new Date(run.created_at).getTime();
+      const isTargetRun = (knownRunId && run.id === knownRunId) || (runCreatedMs >= triggeredAtMs - 15000);
+      if (!isTargetRun) {
+        showSyncBanner(`⏳ 等待 GitHub 接收新掃描任務 (${elapsedSec}s)...`, '', `https://github.com/${repo}/actions`);
+        return;
+      }
+      if (run.status === 'queued') {
+        showSyncBanner(`⏳ 雲端排隊啟動中 (${elapsedSec}s)...`, '', run.html_url);
+      } else if (run.status === 'in_progress') {
+        showSyncBanner(`⚙️ GitHub 雲端正在掃描 Deemer ETF ＋ Minervini VCP ＋ 小盤雷達 (${elapsedSec}s)...`, '', run.html_url);
+      } else if (run.status === 'completed') {
+        if (run.conclusion === 'success') {
+          phase = 'pages_wait';
+          completedAtMs = Date.now();
+          showSyncBanner(`📦 掃描與部署完成！正在等待 GitHub Pages CDN 更新最新數據 (${elapsedSec}s)...`, '', run.html_url);
+        } else {
+          clearInterval(CLOUD_POLL_TIMER);
+          CLOUD_POLL_TIMER = null;
+          STATE.scanning = false;
+          if (btn) btn.disabled = false;
+          showSyncBanner(`❌ 雲端掃描失敗 (${run.conclusion})，請點右側查看錯誤日誌。`, 'error', run.html_url);
+        }
+      }
+    } else if (phase === 'pages_wait') {
+      await loadOverview();
+      const curTs = getLatestDataTimestamp();
+      const waitedCdn = Math.floor((Date.now() - completedAtMs) / 1000);
+      if ((curTs && curTs !== prevTs) || waitedCdn > 45) {
+        clearInterval(CLOUD_POLL_TIMER);
+        CLOUD_POLL_TIMER = null;
+        STATE.scanning = false;
+        if (btn) btn.disabled = false;
+        showSyncBanner(`✅ 雲端掃描更新完成！最新數據時間：${fmtHktTime(curTs)}`, 'done');
+        showToast(`✅ 已自動更新至最新美股掃描數據（${fmtHktTime(curTs)}）！`, 5000);
+      }
+    }
+  }, 5000);
 }
 
 // =========================================================================
@@ -566,28 +893,29 @@ function updateCountdownLabel() {
 async function triggerAutoRefreshTick() {
   if (STATE.scanning) return;
   if (STATE.mode === 'cloud') {
-    const prevTs = STATE.etf_scan && STATE.etf_scan.generated_at;
+    const prevTs = getLatestDataTimestamp();
     await loadOverview();
-    const newTs = STATE.etf_scan && STATE.etf_scan.generated_at;
+    await fetchCloudActionsStatus();
+    const newTs = getLatestDataTimestamp();
     if (newTs && newTs !== prevTs) {
-      showToast('已自動拉取到雲端最新美股掃描數據！', 4000);
+      showToast(`✅ 自動刷新已拉取到最新雲端數據（${fmtHktTime(newTs)}）！`, 4500);
     }
     return;
   }
   const scope = document.getElementById('auto-refresh-scope').value;
   STATE.scanning = true;
+  showSyncBanner(scope === 'smallcap' ? '🔄 自動刷新中：更新小盤爆升雷達...' : '🔄 自動刷新中：重新掃描三引擎最新美股行情...');
   try {
     if (scope === 'smallcap') {
-      showToast('自動刷新中：更新小盤爆升雷達...', 5000);
       await apiJson('./api/scan/smallcap', { method: 'POST', body: JSON.stringify({ demo: false }) });
     } else {
-      showToast('自動刷新中：更新三引擎最新美股行情...', 12000);
       await apiJson('./api/scan/all', { method: 'POST', body: JSON.stringify({ demo: false, force_refresh: true }) });
     }
     await loadOverview();
+    showSyncBanner(`✅ 自動刷新完成！最新數據時間：${fmtHktTime(getLatestDataTimestamp())}`, 'done');
     showToast('自動刷新完成！');
   } catch (e) {
-    showToast('自動刷新暫時失敗（將於下週期重試）');
+    showSyncBanner('⚠️ 自動刷新暫時失敗，將於下個週期重試。', 'error');
   } finally {
     STATE.scanning = false;
   }
@@ -607,10 +935,14 @@ function renderAll() {
 }
 
 function renderTopBar() {
-  const latestIso = (STATE.smallcap_scan && STATE.smallcap_scan.generated_at)
-    || (STATE.vcp_scan && STATE.vcp_scan.generated_at)
-    || (STATE.etf_scan && STATE.etf_scan.generated_at);
-  document.getElementById('last-updated-text').textContent = `更新時間：${fmtHktTime(latestIso)}`;
+  const latestIso = getLatestDataTimestamp();
+  const dataDate = (STATE.etf_scan && STATE.etf_scan.data_as_of) ? ` (美股日線 ${STATE.etf_scan.data_as_of})` : '';
+  document.getElementById('last-updated-text').textContent = `數據掃描：${fmtHktTime(latestIso)}${dataDate}`;
+  const age = computeAgeInfo(latestIso);
+  const ageEl = document.getElementById('data-age-badge');
+  ageEl.textContent = age.text;
+  ageEl.className = `age-pill ${age.cls}`;
+  document.getElementById('last-checked-text').textContent = `上次檢查：${fmtHktClock(STATE.lastCheckedAt)}`;
 
   const reg = STATE.etf_scan && STATE.etf_scan.regime;
   const pillReg = document.getElementById('pill-regime');
@@ -1186,22 +1518,21 @@ function exportJournalCsvAction() {
 // =========================================================================
 async function runAllScans(demo) {
   if (STATE.mode === 'cloud') {
-    showToast('正在向 GitHub 雲端拉取最新排程掃描數據...');
-    await loadOverview();
-    showToast('已更新至最新雲端快照！（雲端由 GitHub Actions 美股時段自動排程刷新）');
+    onPrimaryScanClick();
     return;
   }
   const b1 = document.getElementById('btn-scan-live');
   const b2 = document.getElementById('btn-scan-demo');
   b1.disabled = b2.disabled = true;
   STATE.scanning = true;
-  showToast(demo ? '正在產生三引擎示範數據...' : '正在執行三引擎即時掃描（約 15–30 秒，請稍候）...', 15000);
+  showSyncBanner(demo ? '⚙️ 正在產生三引擎示範數據...' : '🚀 正在即時掃描 Deemer ETF ＋ Minervini VCP ＋ 小盤雷達（約 15–30 秒）...');
   try {
     const res = await apiJson('./api/scan/all', { method: 'POST', body: JSON.stringify({ demo, force_refresh: !demo }) });
     await loadOverview();
     if (res.etf && res.etf.status !== 'ok') {
-      showToast('注意：即時行情連線失敗，可先用「示範掃描」預覽系統。', 5000);
+      showSyncBanner('⚠️ 即時行情連線失敗，可先用「示範掃描」預覽系統。', 'error');
     } else {
+      showSyncBanner(`✅ ${demo ? '示範數據' : '三引擎即時掃描'}完成！最新時間：${fmtHktTime(getLatestDataTimestamp())}`, 'done');
       showToast(demo ? '示範數據掃描完成！' : '三引擎即時掃描全部完成！');
     }
   } finally {
@@ -1337,4 +1668,16 @@ document.addEventListener('DOMContentLoaded', async () => {
   applyModeUi();
   initAutoRefresh();
   await loadOverview();
+  if (STATE.mode === 'cloud') {
+    await fetchCloudActionsStatus();
+  }
+  // Keep relative data-age badge fresh every 15 seconds
+  setInterval(() => {
+    const age = computeAgeInfo(getLatestDataTimestamp());
+    const ageEl = document.getElementById('data-age-badge');
+    if (ageEl) {
+      ageEl.textContent = age.text;
+      ageEl.className = `age-pill ${age.cls}`;
+    }
+  }, 15000);
 });
