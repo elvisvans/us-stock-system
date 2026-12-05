@@ -2,6 +2,8 @@
 data/journal.db
 data/journal.db-*
 data/cache/
+data/hourly_push.log
+data/last_push_ts.json
 data/scan_results/*.csv
 data/scan_results/*.xlsx
 

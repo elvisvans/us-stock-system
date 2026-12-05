@@ -1,12 +1,12 @@
 {
   "status": "ok",
   "mode": "live",
-  "generated_at": "2026-12-05T18:54:31.847616+00:00",
+  "generated_at": "2026-12-05T19:14:09.219149+00:00",
   "market_session": {
     "session": "CLOSED",
     "label_zh": "美股週末休市",
-    "et_time": "2026-12-05 13:54 ET",
-    "hkt_time": "2026-12-06 02:54 HKT",
+    "et_time": "2026-12-05 14:14 ET",
+    "hkt_time": "2026-12-06 03:14 HKT",
     "is_dst": false,
     "minutes_elapsed_regular": 0,
     "volume_pace_multiplier": 1.0

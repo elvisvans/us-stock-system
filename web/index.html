@@ -4,530 +4,599 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%230b0f17' stroke='%2310b981' stroke-width='3'/%3E%3Cpath d='M8 20l5-6 4 3 7-9' fill='none' stroke='%233b82f6' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
-  <title>美股三引擎投機指揮中心 | 即時掃描與買入機會</title>
-  <link rel="stylesheet" href="./styles.css?v=4" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23433E3C'/%3E%3Crect x='6' y='6' width='20' height='20' rx='5' fill='%23F0E7E4'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%2356D270'/%3E%3C/svg%3E" />
+  <title>US Equity System — 三引擎投機指揮中心</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,400&family=Noto+Serif+TC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css?v=5" />
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <div class="logo-dot" id="brand-dot"></div>
-      <div>
-        <h1>
-          美股三引擎投機指揮中心
-          <span id="mode-badge" class="mode-tag">偵測中...</span>
-          <span id="market-session-badge" class="session-tag">計算美股時段...</span>
-        </h1>
-        <p class="subtitle">
+  <div class="page-shell">
+    <!-- SYNC PROGRESS BANNER (sticky when active) -->
+    <div id="sync-banner" class="sync-banner hidden">
+      <div class="sync-spinner"></div>
+      <div id="sync-banner-text">正在執行掃描...</div>
+      <a id="sync-banner-link" class="btn btn-sm btn-outline-light hidden" target="_blank" href="#">LOG ↗</a>
+      <button class="btn btn-sm btn-outline-light" onclick="hideSyncBanner()">HIDE</button>
+    </div>
+
+    <!-- EDITORIAL MASTHEAD CARD (inspired by july.fund hero sheet) -->
+    <header class="masthead">
+      <div class="masthead-top-row">
+        <div class="masthead-meta-left">
+          <span class="tag tag-mint" id="mode-badge">CLOUD</span>
+          <span class="tag tag-white" id="market-session-badge">NEW YORK · --</span>
+          <span class="tag tag-neutral" id="data-age-badge">--</span>
+        </div>
+        <div class="masthead-meta-right">
+          <span id="pill-regime" class="status-text">大盤：--</span>
+          <span class="meta-sep">/</span>
+          <span id="pill-elder" class="status-text">Elder 6%：0%</span>
+          <span class="meta-sep">/</span>
+          <span id="pill-smallcap" class="status-text">小盤：0R</span>
+        </div>
+      </div>
+
+      <div class="masthead-center">
+        <h1 class="wordmark">Meridian Desk</h1>
+        <p class="wordmark-sub">美股三引擎投機指揮中心 — Deemer ETF · Minervini VCP · Small-Cap Catalyst</p>
+      </div>
+
+      <div class="masthead-footer">
+        <div class="masthead-timestamps">
           <span id="last-updated-text">數據掃描：--</span>
-          <span id="data-age-badge" class="age-pill">--</span>
-          ｜ <span id="last-checked-text">上次檢查：--</span>
-          <span id="live-quote-status" class="hidden"> ｜ <span class="live-dot"></span><span id="live-quote-text">即時跳價：待命</span></span>
-          <span id="cloud-status-wrap" class="hidden"> ｜ <a id="cloud-actions-badge" class="actions-link" target="_blank" href="#">雲端排程：檢查中...</a></span>
-        </p>
+          <span class="meta-sep">·</span>
+          <span id="last-checked-text">上次檢查：--</span>
+          <span id="live-quote-status" class="hidden">
+            <span class="meta-sep">·</span>
+            <span class="live-dot"></span><span id="live-quote-text">即時跳價：待命</span>
+          </span>
+          <span id="cloud-status-wrap" class="hidden">
+            <span class="meta-sep">·</span>
+            <a id="cloud-actions-badge" class="actions-link" target="_blank" href="#">雲端排程：檢查中</a>
+          </span>
+        </div>
+
+        <div class="masthead-controls">
+          <div class="refresh-box" title="設定前端自動刷新間隔">
+            <span class="refresh-label">AUTO</span>
+            <select id="auto-refresh-select" onchange="onAutoRefreshChange()">
+              <option value="0">OFF</option>
+              <option value="2">2M</option>
+              <option value="5" selected>5M</option>
+              <option value="15">15M</option>
+              <option value="30">30M</option>
+              <option value="60">60M</option>
+            </select>
+            <select id="auto-refresh-scope" onchange="onAutoRefreshScopeChange()" title="本機模式刷新範圍">
+              <option value="smallcap">小盤+報價</option>
+              <option value="all" selected>全三引擎</option>
+            </select>
+            <span id="refresh-countdown" class="countdown-pill">--:--</span>
+          </div>
+          <button class="btn btn-outline" onclick="openSettingsModal()">帳戶設定</button>
+          <button class="btn btn-outline hidden" id="btn-check-snapshot" onclick="checkCloudNow(true)">檢查快照</button>
+          <button class="btn btn-outline hidden" id="btn-cloud-token" onclick="openCloudSyncModal()">即時設定</button>
+          <button class="btn btn-outline" id="btn-scan-demo" onclick="runAllScans(true)">示範掃描</button>
+          <button class="btn btn-solid" id="btn-scan-live" onclick="onPrimaryScanClick()">立即掃描</button>
+        </div>
       </div>
-    </div>
-    <div class="top-actions">
-      <span id="pill-regime" class="pill pill-neutral">大盤：--</span>
-      <span id="pill-elder" class="pill pill-neutral">Elder 6%：0%</span>
-      <span id="pill-smallcap" class="pill pill-neutral">小盤：0R</span>
-      <div class="refresh-box" title="設定前端自動拉取最新掃描間隔">
-        <span class="refresh-label">自動刷新</span>
-        <select id="auto-refresh-select" onchange="onAutoRefreshChange()">
-          <option value="0">關閉</option>
-          <option value="2">每 2 分鐘</option>
-          <option value="5" selected>每 5 分鐘</option>
-          <option value="15">每 15 分鐘</option>
-          <option value="30">每 30 分鐘</option>
-          <option value="60">每 60 分鐘</option>
-        </select>
-        <select id="auto-refresh-scope" onchange="onAutoRefreshScopeChange()" title="本機模式刷新範圍">
-          <option value="smallcap">僅小盤+報價</option>
-          <option value="all" selected>全三引擎</option>
-        </select>
-        <span id="refresh-countdown" class="countdown-pill">--:--</span>
+    </header>
+
+    <!-- SLEEK FLOATING TRADINGVIEW TICKER TAPE -->
+    <div id="tv-tape-wrap" class="tv-tape-wrap">
+      <div class="tradingview-widget-container" id="tv-ticker-container">
+        <div class="tradingview-widget-container__widget"></div>
       </div>
-      <button class="btn btn-secondary" onclick="openSettingsModal()">帳戶設定</button>
-      <button class="btn btn-outline hidden" id="btn-check-snapshot" onclick="checkCloudNow(true)">↻ 檢查快照</button>
-      <button class="btn btn-outline hidden" id="btn-cloud-token" onclick="openCloudSyncModal()" title="設定即時報價 API、一鍵掃描 Token 與零延遲排程">⚡ 即時&amp;排程設定</button>
-      <button class="btn btn-outline" id="btn-scan-demo" onclick="runAllScans(true)">示範掃描</button>
-      <button class="btn btn-primary" id="btn-scan-live" onclick="onPrimaryScanClick()">🚀 一鍵立即掃描</button>
+      <button class="tape-toggle" onclick="toggleTickerTape()" title="隱藏跑馬燈">✕</button>
     </div>
-  </header>
 
-  <!-- Live Real-Time TradingView Ticker Tape (Zero API key required!) -->
-  <div id="tv-tape-wrap" class="tv-tape-wrap">
-    <div class="tradingview-widget-container" id="tv-ticker-container">
-      <div class="tradingview-widget-container__widget"></div>
-    </div>
-    <button class="tape-toggle" onclick="toggleTickerTape()" title="隱藏/顯示即時跑馬燈">✕</button>
-  </div>
+    <!-- EDITORIAL FLOATING PILL NAVIGATION -->
+    <nav class="tabs" aria-label="主導覽">
+      <button class="tab active" data-tab="overview" onclick="switchTab('overview')">01 · 買入機會與總覽</button>
+      <button class="tab" data-tab="deemer" onclick="switchTab('deemer')">02 · Deemer ETF</button>
+      <button class="tab" data-tab="vcp" onclick="switchTab('vcp')">03 · Minervini VCP</button>
+      <button class="tab" data-tab="smallcap" onclick="switchTab('smallcap')">04 · 小體量爆升與 SEC</button>
+      <button class="tab" data-tab="journal" onclick="switchTab('journal')">05 · 算倉、日誌與期望值</button>
+    </nav>
 
-  <div id="sync-banner" class="sync-banner hidden">
-    <div class="sync-spinner"></div>
-    <div id="sync-banner-text">正在執行掃描...</div>
-    <a id="sync-banner-link" class="btn btn-sm btn-outline hidden" target="_blank" href="#">查看執行日誌 ↗</a>
-    <button class="btn btn-sm btn-outline" onclick="hideSyncBanner()">隱藏</button>
-  </div>
+    <div id="toast" class="toast hidden"></div>
 
-  <nav class="tabs">
-    <button class="tab active" data-tab="overview" onclick="switchTab('overview')">1. 🎯 買入機會與總覽</button>
-    <button class="tab" data-tab="deemer" onclick="switchTab('deemer')">2. 引擎一：Deemer ETF</button>
-    <button class="tab" data-tab="vcp" onclick="switchTab('vcp')">3. 引擎二：Minervini VCP</button>
-    <button class="tab" data-tab="smallcap" onclick="switchTab('smallcap')">4. 引擎三：小體量爆升＋SEC</button>
-    <button class="tab" data-tab="journal" onclick="switchTab('journal')">5. 倉位計算器、日誌與期望值</button>
-  </nav>
-
-  <div id="toast" class="toast hidden"></div>
-
-  <main class="container">
-    <!-- TAB 1: BUY OPPORTUNITIES & OVERVIEW -->
-    <section id="tab-overview" class="tab-panel active">
-      <!-- HERO: ACTIONABLE BUY OPPORTUNITIES BOARD -->
-      <div class="card hero-card">
-        <div class="posture-header">
-          <div>
-            <div class="posture-title-row">
-              <h2 id="op-posture-title">🎯 每小時全市場買入機會推薦</h2>
-              <span id="op-count-badge" class="badge badge-blue">載入中...</span>
+    <main class="container">
+      <!-- TAB 1: BUY OPPORTUNITIES & OVERVIEW -->
+      <section id="tab-overview" class="tab-panel active">
+        <!-- MARKET POSTURE EDITORIAL STRIP -->
+        <div class="sheet sheet-obsidian posture-sheet">
+          <div class="posture-top">
+            <span class="tag tag-mint" id="op-count-badge">LOADING</span>
+            <div class="posture-actions">
+              <button class="btn btn-sm btn-outline-light" onclick="copyTvList('picks')">COPY TRADINGVIEW LIST</button>
+              <button class="btn btn-sm btn-outline-light hidden" id="btn-live-quote-now" onclick="refreshLiveQuotes(true)">LIVE QUOTES</button>
             </div>
-            <p class="muted" id="op-posture-summary">正在整合 Deemer 板塊動能 ＋ Minervini VCP 樞紐 ＋ 小體量催化／EP 跳空 ＋ SEC 稀釋掃雷...</p>
           </div>
-          <div class="posture-actions">
-            <button class="btn btn-sm btn-outline" onclick="copyTvList('picks')">複製 Top 清單 (TradingView)</button>
-            <button class="btn btn-sm btn-secondary hidden" id="btn-live-quote-now" onclick="refreshLiveQuotes(true)">⚡ 立即拉即時價</button>
+          <div class="posture-split">
+            <h2 class="serif-title light" id="op-posture-title">每小時全市場買入機會</h2>
+            <p class="posture-lead" id="op-posture-summary">正在整合 Walter Deemer 板塊相對強弱、Mark Minervini Stage-2 VCP 樞紐與小體量催化／SEC 稀釋掃雷...</p>
+          </div>
+          <div class="filter-bar posture-filters">
+            <button class="chip-btn active" data-op-filter="TOP" onclick="setOpFilter('TOP', this)">綜合推薦 <span id="cnt-top"></span></button>
+            <button class="chip-btn" data-op-filter="VCP" onclick="setOpFilter('VCP', this)">VCP 樞紐 · IBKR <span id="cnt-vcp"></span></button>
+            <button class="chip-btn" data-op-filter="ETF" onclick="setOpFilter('ETF', this)">強勢 ETF · IBKR <span id="cnt-etf"></span></button>
+            <button class="chip-btn" data-op-filter="SC" onclick="setOpFilter('SC', this)">小盤／EP · 富途 <span id="cnt-sc"></span></button>
+            <button class="chip-btn chip-danger" data-op-filter="AVOID" onclick="setOpFilter('AVOID', this)">避雷警示 <span id="cnt-avoid"></span></button>
+            <span class="sizing-caption" id="op-sizing-note">依實際資金與漸進敞口換算</span>
           </div>
         </div>
 
-        <div class="filter-bar" style="margin-top:12px">
-          <button class="chip-btn active" data-op-filter="TOP" onclick="setOpFilter('TOP', this)">⭐ 綜合 Top 推薦 <span id="cnt-top"></span></button>
-          <button class="chip-btn" data-op-filter="VCP" onclick="setOpFilter('VCP', this)">🟢 VCP 突破／樞紐 (IBKR) <span id="cnt-vcp"></span></button>
-          <button class="chip-btn" data-op-filter="ETF" onclick="setOpFilter('ETF', this)">🔵 Deemer 強勢 ETF (IBKR) <span id="cnt-etf"></span></button>
-          <button class="chip-btn" data-op-filter="SC" onclick="setOpFilter('SC', this)">🔥 小盤催化／EP (富途) <span id="cnt-sc"></span></button>
-          <button class="chip-btn chip-danger" data-op-filter="AVOID" onclick="setOpFilter('AVOID', this)">⛔ 避雷警示 <span id="cnt-avoid"></span></button>
-          <span class="small-note" id="op-sizing-note" style="margin-left:auto">股數已依你的實際資金與漸進敞口即時換算</span>
-        </div>
-
+        <!-- 3-COLUMN BUY OPPORTUNITY EDITORIAL CARDS -->
         <div id="opportunities-grid" class="op-grid"></div>
-        <p class="disclaimer-line" id="op-disclaimer">以上買入候選均依 Walter Deemer / Mark Minervini / 威科夫 / Elder / SEC EDGAR 量化規則自動篩出，僅供個人交易研究，下單前請看圖確認並嚴格掛好止損單。</p>
-      </div>
+        <p class="disclaimer-line" id="op-disclaimer">以上候選標的均依 Walter Deemer / Mark Minervini / 威科夫量價 / Elder / SEC EDGAR 量化規則自動篩出，僅供個人交易研究，下單前請看圖確認並嚴格掛好止損單。</p>
 
-      <!-- MACRO & RISK FIREWALL CARDS -->
-      <div class="grid-3">
-        <div class="card">
-          <div class="card-header">
-            <h3>宏觀市場燈號 (Deemer 廣度)</h3>
-            <span id="ov-regime-badge" class="badge badge-neutral">--</span>
-          </div>
-          <div class="big-metric" id="ov-regime-score">-- / 100</div>
-          <p class="muted" id="ov-regime-guidance">尚未取得大盤燈號。</p>
-          <div id="ov-regime-signals" class="signal-grid"></div>
-        </div>
-
-        <div class="card">
-          <div class="card-header">
-            <h3>主帳戶防火牆 (<span id="ov-core-broker">IBKR</span> 85%)</h3>
-            <span id="ov-pe-badge" class="badge badge-blue">Level 2</span>
-          </div>
-          <div class="kv-row"><span>帳戶規模</span><strong id="ov-core-equity">$85,000</strong></div>
-          <div class="kv-row"><span>已投入倉位 / 允許上限</span><strong id="ov-core-invested">0% / 75%</strong></div>
-          <div class="kv-row"><span>未保護開放風險 (Open Risk)</span><strong id="ov-core-open-risk">$0</strong></div>
-          <div class="kv-row"><span>本月已實現損益</span><strong id="ov-core-month-pnl">$0</strong></div>
-          <div class="progress-block">
-            <div class="kv-row">
-              <span>Elder 6% 月度熔斷熱度</span>
-              <strong id="ov-elder-pct">0.0% / 6.0%</strong>
+        <!-- 3-COLUMN BENTO: CREAM + TAUPE + PUTTY (direct homage to july.fund card trio) -->
+        <div class="bento-3">
+          <!-- Card 1: Cream Paper — Macro Regime -->
+          <div class="sheet sheet-paper">
+            <div class="sheet-badge-row">
+              <span class="tag tag-mint" id="ov-regime-badge">MACRO</span>
+              <span class="micro-label">DEEMER BREADTH</span>
             </div>
-            <div class="progress-bar"><div id="ov-elder-bar" class="progress-fill green" style="width:0%"></div></div>
-            <p class="small-note" id="ov-elder-msg">安全 — 月度風控額度充足</p>
-          </div>
-          <p class="warn-banner hidden" id="ov-pe-override"></p>
-        </div>
-
-        <div class="card">
-          <div class="card-header">
-            <h3>小盤投機專桶 (<span id="ov-sc-broker">FUTU</span> 15%)</h3>
-            <span id="ov-sc-status-badge" class="badge badge-green">可操作</span>
-          </div>
-          <div class="kv-row"><span>專桶規模（實體隔離）</span><strong id="ov-sc-equity">$15,000</strong></div>
-          <div class="kv-row"><span>開倉數 / 上限</span><strong id="ov-sc-pos">0 / 2</strong></div>
-          <div class="kv-row"><span>今日損益 (上限 -2R)</span><strong id="ov-sc-daily-r">0.0R</strong></div>
-          <div class="kv-row"><span>本週損益 (上限 -5R)</span><strong id="ov-sc-weekly-r">0.0R</strong></div>
-          <div class="kv-row"><span>本月已實現損益</span><strong id="ov-sc-month-pnl">$0</strong></div>
-          <div class="iron-rules">
-            <strong>小盤專桶鐵律：</strong>
-            <ul>
-              <li>嚴禁攤平虧損；僅操作開盤首 2 小時</li>
-              <li>下單前必查 SEC EDGAR 424B5/S-3 稀釋雷</li>
-              <li>單日觸及 -2R 立即停手，絕不從 IBKR 補血</li>
-            </ul>
-          </div>
-        </div>
-      </div>
-
-      <div class="grid-2">
-        <!-- Top 5 Sectors -->
-        <div class="card">
-          <div class="card-header">
-            <h3>今日最強前 5 板塊 / 主題 ETF（主攻獵場）</h3>
-            <button class="btn btn-sm btn-secondary" onclick="switchTab('deemer')">完整榜單 →</button>
-          </div>
-          <div id="ov-top-sectors" class="mini-list">
-            <p class="muted">尚未掃描 ETF 數據。</p>
-          </div>
-        </div>
-
-        <!-- Daily UTC+8 Checklist -->
-        <div class="card">
-          <div class="card-header">
-            <h3>UTC+8 每日 2–3 小時作戰檢查表</h3>
-            <button class="btn btn-sm btn-outline" onclick="resetChecklist()">重置勾選</button>
-          </div>
-          <div id="daily-checklist" class="checklist"></div>
-        </div>
-      </div>
-
-      <!-- HOURLY SCAN HEARTBEAT LOG -->
-      <div class="card">
-        <div class="card-header">
-          <h3>⏱ 每小時全市場掃描心跳紀錄（近 24 次自動執行證據）</h3>
-          <span class="small-note" id="history-source-note">資料源：GitHub live-data 零快取分支</span>
-        </div>
-        <div class="table-wrap">
-          <table class="data-table compact">
-            <thead>
-              <tr>
-                <th>掃描時間 (HKT)</th>
-                <th>觸發來源</th>
-                <th>美股時段</th>
-                <th>SPY 價格</th>
-                <th>大盤燈號</th>
-                <th>掃描股數</th>
-                <th>買入機會數</th>
-                <th>最強前3板塊</th>
-                <th>Top 推薦標的</th>
-              </tr>
-            </thead>
-            <tbody id="history-tbody">
-              <tr><td colspan="9" class="muted">等待第一次 live-data 掃描紀錄...</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 2: DEEMER ETF -->
-    <section id="tab-deemer" class="tab-panel">
-      <div class="toolbar">
-        <div class="toolbar-left">
-          <button class="btn btn-primary" onclick="runEtfScan(false, false)">即時掃描 ETF</button>
-          <button class="btn btn-secondary" onclick="runEtfScan(true, false)">強制重抓行情</button>
-          <select id="etf-cat-filter" onchange="renderEtfTable()">
-            <option value="ALL">全部類別（不含槓桿）</option>
-            <option value="US Sector">US Sector (11大板塊)</option>
-            <option value="Industry Theme">Industry Theme (細分主題)</option>
-            <option value="Broad Index">Broad Index (大盤與廣度)</option>
-            <option value="International">International (國家/地區)</option>
-            <option value="Commodity & Macro">Commodity & Macro (商品/加密)</option>
-            <option value="Fixed Income & FX">Fixed Income & FX (債匯)</option>
-            <option value="Tactical Leveraged">Tactical Leveraged (僅戰術槓桿)</option>
-          </select>
-          <input type="text" id="etf-search" placeholder="搜尋代號或名稱..." oninput="renderEtfTable()" />
-        </div>
-        <div class="toolbar-right">
-          <button class="btn btn-outline" onclick="copyTvList('etf')">複製 TradingView Top20</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-header">
-          <h3>Walter Deemer 大盤下跌日最抗跌 Top 8（真機構吸籌訊號）</h3>
-          <span class="muted" id="etf-asof">--</span>
-        </div>
-        <div id="etf-downday-cards" class="chip-row"></div>
-      </div>
-
-      <div class="card">
-        <div class="card-header">
-          <h3>ETF 相對強弱綜合排行榜（Deemer 多週期 ROC ＋ SCTR ＋ 雙動能）</h3>
-        </div>
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>代號</th>
-                <th>名稱</th>
-                <th>類別</th>
-                <th>價位</th>
-                <th>Deemer分</th>
-                <th>SCTR</th>
-                <th>1D%</th>
-                <th>20D%</th>
-                <th>40D%</th>
-                <th>80D%</th>
-                <th>120D%</th>
-                <th>下跌日RS</th>
-                <th>RS近60高</th>
-                <th>雙動能</th>
-                <th>趨勢狀態</th>
-                <th>圖表</th>
-              </tr>
-            </thead>
-            <tbody id="etf-tbody"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 3: MINERVINI VCP -->
-    <section id="tab-vcp" class="tab-panel">
-      <div class="toolbar">
-        <div class="toolbar-left">
-          <button class="btn btn-primary" onclick="runVcpScan(false)">即時掃描 VCP</button>
-          <label class="checkbox-inline">
-            <input type="checkbox" id="vcp-expand-finviz" checked />
-            啟用全市場 5 大篩選器動態發現 (220–280+ 檔)
-          </label>
-          <input type="text" id="vcp-custom-syms" placeholder="額外掃描代號 (例: RKLB,HIMS,ALAB)" />
-        </div>
-        <div class="toolbar-right">
-          <button class="btn btn-outline" onclick="copyTvList('vcp')">複製 TradingView Watchlist</button>
-        </div>
-      </div>
-
-      <div class="filter-bar">
-        <button class="chip-btn active" data-vcp-filter="ALL" onclick="setVcpFilter('ALL', this)">全部 Stage-2 通過</button>
-        <button class="chip-btn" data-vcp-filter="ACTIONABLE" onclick="setVcpFilter('ACTIONABLE', this)">貼近樞紐 / 突破中</button>
-        <button class="chip-btn" data-vcp-filter="SECTOR" onclick="setVcpFilter('SECTOR', this)">★ Deemer 強勢板塊共振</button>
-        <button class="chip-btn" data-vcp-filter="TIGHT8" onclick="setVcpFilter('TIGHT8', this)">止損 ≤ 8% 且量縮</button>
-        <span class="muted" id="vcp-summary-text"></span>
-      </div>
-
-      <div class="card">
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>代號</th>
-                <th>評級</th>
-                <th>總分</th>
-                <th>RS</th>
-                <th>Stage2</th>
-                <th>板塊ETF</th>
-                <th>現價 / 1D%</th>
-                <th>狀態</th>
-                <th>波動收縮 (T1→T2→T3)</th>
-                <th>量縮 / 預估量</th>
-                <th>樞紐買點</th>
-                <th>建議止損 (距%)</th>
-                <th>2R / 3R</th>
-                <th>操作</th>
-              </tr>
-            </thead>
-            <tbody id="vcp-tbody"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 4: SMALL-CAP RADAR + SEC DILUTION SHIELD -->
-    <section id="tab-smallcap" class="tab-panel">
-      <div class="grid-2">
-        <div class="card">
-          <div class="card-header">
-            <h3>小體量爆升 / EP 跳空雷達（富途 15% 專桶，已剔除大型權值股）</h3>
-          </div>
-          <div class="inline-form">
-            <button class="btn btn-primary" onclick="runSmallCapScan(false)">自動掃描爆量小盤股</button>
-            <input type="text" id="sc-custom-syms" placeholder="輸入富途熱門代號深查 (例: SOUN,BBAI,RGTI)" />
-            <button class="btn btn-secondary" onclick="runSmallCapCustom()">深查指定代號</button>
-          </div>
-          <p class="small-note">嚴格過濾小盤股（市值 ≤ \$3B）或強勢 EP 跳空（漲幅 ≥ 10%，市值 ≤ \$15B），並自動跑 SEC EDGAR 424B5/S-3 稀釋排雷。</p>
-        </div>
-
-        <div class="card">
-          <div class="card-header">
-            <h3>SEC EDGAR 稀釋地雷速查器（《財務騙術》防線）</h3>
-          </div>
-          <div class="inline-form">
-            <input type="text" id="sec-ticker-input" placeholder="輸入任意美股代號 (例: MULN, AMC, SOUN)" />
-            <button class="btn btn-danger" onclick="runSingleSecCheck()">立即查 424B5 / S-3</button>
-          </div>
-          <div id="sec-single-result" class="sec-result-box hidden"></div>
-        </div>
-      </div>
-
-      <div id="smallcap-cards" class="cards-grid"></div>
-    </section>
-
-    <!-- TAB 5: RISK CALCULATOR, TRADING JOURNAL & PENFOLD EXPECTANCY -->
-    <section id="tab-journal" class="tab-panel">
-      <div class="grid-2">
-        <div class="card">
-          <div class="card-header">
-            <h3>互動式倉位計算器與掛單生成器</h3>
-            <span id="calc-status-badge" class="badge badge-neutral">輸入價格自動試算</span>
-          </div>
-          <div class="form-grid">
-            <label>代號
-              <input type="text" id="calc-symbol" placeholder="例: NVDA" oninput="runRiskCalc()" />
-            </label>
-            <label>策略引擎
-              <select id="calc-engine" onchange="runRiskCalc()">
-                <option value="VCP_SWING">VCP_SWING (IBKR 85% 主帳戶)</option>
-                <option value="ETF_DEEMER">ETF_DEEMER (IBKR 85% 主帳戶)</option>
-                <option value="EP_GAP">EP_GAP (富途 15% 專桶)</option>
-                <option value="SMALLCAP_INTRA">SMALLCAP_INTRA (富途 15% 專桶)</option>
-              </select>
-            </label>
-            <label>進場價 ($)
-              <input type="number" step="0.01" id="calc-entry" placeholder="125.50" oninput="runRiskCalc()" />
-            </label>
-            <label>止損價 ($)
-              <input type="number" step="0.01" id="calc-stop" placeholder="119.00" oninput="runRiskCalc()" />
-            </label>
-            <label>漸進敞口檔位 (Minervini)
-              <select id="calc-level" onchange="runRiskCalc()">
-                <option value="0">Level 0 — 防守現金 (0.5x)</option>
-                <option value="1">Level 1 — 試探倉 Pilot (0.5x)</option>
-                <option value="2" selected>Level 2 — 標準進攻 (1.0x)</option>
-                <option value="3">Level 3 — 全速複利 (1.25x)</option>
-              </select>
-            </label>
-            <label>單筆風險 % (留空用預設)
-              <input type="number" step="0.1" id="calc-risk-pct" placeholder="預設 1.0% / 2.0%" oninput="runRiskCalc()" />
-            </label>
+            <h3 class="serif-card-title">宏觀市場燈號</h3>
+            <div class="serif-big-metric" id="ov-regime-score">-- / 100</div>
+            <p class="body-muted" id="ov-regime-guidance">尚未取得大盤燈號。</p>
+            <div id="ov-regime-signals" class="signal-grid"></div>
           </div>
 
-          <div id="calc-output" class="calc-output hidden">
-            <div class="calc-kpis">
-              <div><span>建議買入股數</span><strong id="out-shares">--</strong></div>
-              <div><span>倉位金額 / 佔桶%</span><strong id="out-pos">--</strong></div>
-              <div><span>實質風險 ($)</span><strong id="out-risk">--</strong></div>
-              <div><span>止損距離 (%)</span><strong id="out-stop-pct">--</strong></div>
+          <!-- Card 2: Warm Taupe — IBKR Core Swing Firewall -->
+          <div class="sheet sheet-taupe">
+            <div class="sheet-badge-row">
+              <span class="tag tag-mint">CORE SWING · 85%</span>
+              <span class="tag tag-white" id="ov-pe-badge">Level 2</span>
             </div>
-            <div id="calc-warnings"></div>
-            <div class="order-box">
-              <div class="order-box-header">
-                <strong id="out-broker-title">券商掛單參數</strong>
-                <button class="btn btn-sm btn-outline" onclick="copyOrderTicket()">複製掛單</button>
+            <h3 class="serif-card-title light"><span id="ov-core-broker">IBKR</span> 主帳戶防火牆</h3>
+            <div class="kv-list light">
+              <div class="kv-row"><span>帳戶規模</span><strong class="num" id="ov-core-equity">$85,000</strong></div>
+              <div class="kv-row"><span>已投入 / 允許上限</span><strong class="num" id="ov-core-invested">0% / 75%</strong></div>
+              <div class="kv-row"><span>未保護開放風險</span><strong class="num" id="ov-core-open-risk">$0</strong></div>
+              <div class="kv-row"><span>本月已實現損益</span><strong class="num" id="ov-core-month-pnl">$0</strong></div>
+            </div>
+            <div class="progress-block">
+              <div class="kv-row no-border light">
+                <span>Elder 6% 月度熱度</span>
+                <strong class="num" id="ov-elder-pct">0.0% / 6.0%</strong>
               </div>
-              <pre id="out-ticket-text"></pre>
+              <div class="progress-bar dark"><div id="ov-elder-bar" class="progress-fill green" style="width:0%"></div></div>
+              <p class="small-note light" id="ov-elder-msg">安全 — 月度風控額度充足</p>
             </div>
-            <table class="data-table compact">
-              <thead><tr><th>階段</th><th>價格</th><th>幅度</th><th>股數</th><th>執行動作</th></tr></thead>
-              <tbody id="out-ladder-tbody"></tbody>
-            </table>
-            <div class="calc-actions">
-              <select id="calc-grade">
-                <option value="A+">Setup 評級: A+</option>
-                <option value="A" selected>Setup 評級: A</option>
-                <option value="B">Setup 評級: B</option>
-                <option value="FOMO">違紀 / FOMO</option>
-              </select>
-              <input type="text" id="calc-notes" placeholder="進場理由 / 催化劑 / 圖形備註..." />
-              <button class="btn btn-primary" onclick="logTradeFromCalc()">一鍵寫入開倉日誌</button>
+            <p class="warn-banner hidden" id="ov-pe-override"></p>
+          </div>
+
+          <!-- Card 3: Warm Putty — Live New York Clock + FUTU Small-Cap Bucket -->
+          <div class="sheet sheet-putty">
+            <div class="nyc-clock-block">
+              <span class="tag tag-white">NEW YORK CITY</span>
+              <div class="serif-clock" id="nyc-date-display">--</div>
+              <div class="serif-clock-time" id="nyc-time-display">--:--</div>
             </div>
+            <div class="putty-divider"></div>
+            <div class="sheet-badge-row">
+              <span class="tag tag-butter"><span id="ov-sc-broker">FUTU</span> · 15% 專桶</span>
+              <span class="tag tag-mint" id="ov-sc-status-badge">可操作</span>
+            </div>
+            <div class="kv-list">
+              <div class="kv-row"><span>專桶規模（實體隔離）</span><strong class="num" id="ov-sc-equity">$15,000</strong></div>
+              <div class="kv-row"><span>開倉數 / 上限</span><strong class="num" id="ov-sc-pos">0 / 2</strong></div>
+              <div class="kv-row"><span>今日損益 (上限 -2R)</span><strong class="num" id="ov-sc-daily-r">0.0R</strong></div>
+              <div class="kv-row"><span>本週損益 (上限 -5R)</span><strong class="num" id="ov-sc-weekly-r">0.0R</strong></div>
+              <div class="kv-row"><span>本月已實現損益</span><strong class="num" id="ov-sc-month-pnl">$0</strong></div>
+            </div>
+            <p class="small-note" style="margin-top:10px">鐵律：嚴禁攤平 · 僅首 2 小時 · 必查 SEC 424B5 · 觸 -2R 停手</p>
           </div>
         </div>
 
-        <div class="card">
-          <div class="card-header">
-            <h3>Penfold 期望值與分引擎覆盤</h3>
+        <!-- 2-COLUMN BENTO: TOP SECTORS + CHECKLIST -->
+        <div class="bento-2">
+          <div class="sheet sheet-paper">
+            <div class="sheet-header">
+              <div>
+                <span class="tag tag-lavender">ROTATION</span>
+                <h3 class="serif-card-title" style="margin-top:8px">最強前 5 板塊 ETF</h3>
+              </div>
+              <button class="btn btn-sm btn-outline" onclick="switchTab('deemer')">VIEW ALL →</button>
+            </div>
+            <div id="ov-top-sectors" class="mini-list">
+              <p class="body-muted">尚未掃描 ETF 數據。</p>
+            </div>
+          </div>
+
+          <div class="sheet sheet-paper">
+            <div class="sheet-header">
+              <div>
+                <span class="tag tag-butter">DAILY ROUTINE · UTC+8</span>
+                <h3 class="serif-card-title" style="margin-top:8px">開盤 2–3 小時作戰清單</h3>
+              </div>
+              <button class="btn btn-sm btn-outline" onclick="resetChecklist()">RESET</button>
+            </div>
+            <div id="daily-checklist" class="checklist"></div>
+          </div>
+        </div>
+
+        <!-- HOURLY SCAN HEARTBEAT LOG -->
+        <div class="sheet sheet-paper">
+          <div class="sheet-header">
             <div>
-              <button class="btn btn-sm btn-outline" onclick="exportJournalCsvAction()">匯出 CSV</button>
-              <a id="btn-export-excel" class="btn btn-sm btn-secondary" href="./api/export/excel">匯出 Excel</a>
+              <span class="tag tag-mint">HEARTBEAT LOG</span>
+              <h3 class="serif-card-title" style="margin-top:8px">每小時全市場掃描紀錄</h3>
+            </div>
+            <span class="micro-label" id="history-source-note">資料源：GitHub live-data</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table compact">
+              <thead>
+                <tr>
+                  <th>掃描時間 (HKT)</th>
+                  <th>觸發來源</th>
+                  <th>美股時段</th>
+                  <th>SPY 價格</th>
+                  <th>大盤燈號</th>
+                  <th>掃描股數</th>
+                  <th>買入機會</th>
+                  <th>最強前3板塊</th>
+                  <th>Top 推薦標的</th>
+                </tr>
+              </thead>
+              <tbody id="history-tbody">
+                <tr><td colspan="9" class="body-muted">等待掃描紀錄...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: DEEMER ETF -->
+      <section id="tab-deemer" class="tab-panel">
+        <div class="sheet sheet-paper">
+          <div class="sheet-header">
+            <div>
+              <span class="tag tag-lavender">ENGINE 01 · TOP-DOWN</span>
+              <h2 class="serif-title" style="margin-top:8px">Walter Deemer ETF 相對強弱</h2>
+            </div>
+            <span class="micro-label" id="etf-asof">--</span>
+          </div>
+
+          <div class="toolbar">
+            <div class="toolbar-left">
+              <button class="btn btn-solid" onclick="runEtfScan(false, false)">即時掃描 ETF</button>
+              <button class="btn btn-outline" onclick="runEtfScan(true, false)">強制重抓</button>
+              <select id="etf-cat-filter" onchange="renderEtfTable()">
+                <option value="ALL">全部類別（不含槓桿）</option>
+                <option value="US Sector">US Sector (11大板塊)</option>
+                <option value="Industry Theme">Industry Theme (細分主題)</option>
+                <option value="Broad Index">Broad Index (大盤與廣度)</option>
+                <option value="International">International (國家/地區)</option>
+                <option value="Commodity & Macro">Commodity & Macro (商品/加密)</option>
+                <option value="Fixed Income & FX">Fixed Income & FX (債匯)</option>
+                <option value="Tactical Leveraged">Tactical Leveraged (僅戰術槓桿)</option>
+              </select>
+              <input type="text" id="etf-search" placeholder="搜尋代號或名稱..." oninput="renderEtfTable()" />
+            </div>
+            <div class="toolbar-right">
+              <button class="btn btn-outline" onclick="copyTvList('etf')">COPY TOP 20</button>
             </div>
           </div>
-          <div class="calc-kpis">
-            <div><span>總已平倉筆數</span><strong id="an-count">0</strong></div>
-            <div><span>總勝率</span><strong id="an-wr">0%</strong></div>
-            <div><span>Penfold 期望值</span><strong id="an-exp">0.00R</strong></div>
-            <div><span>累積總盈虧</span><strong id="an-pnl">$0</strong></div>
-          </div>
-          <div class="curve-box">
-            <div class="small-note">累積 R 倍數曲線（正斜率代表正期望值系統）</div>
-            <svg id="equity-curve-svg" viewBox="0 0 560 150" preserveAspectRatio="none"></svg>
-          </div>
-          <table class="data-table compact">
-            <thead>
-              <tr>
-                <th>引擎</th>
-                <th>筆數</th>
-                <th>勝率</th>
-                <th>均贏R</th>
-                <th>均虧R</th>
-                <th>期望值R</th>
-                <th>總盈虧</th>
-                <th>紀律率</th>
-              </tr>
-            </thead>
-            <tbody id="an-engine-tbody"></tbody>
-          </table>
-        </div>
-      </div>
 
-      <div class="card">
-        <div class="card-header">
-          <h3>現有持倉監控（Open Positions — 移至保本可即時釋放 Elder 6% 熱度）</h3>
-        </div>
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>代號</th>
-                <th>引擎</th>
-                <th>券商</th>
-                <th>進場日</th>
-                <th>股數</th>
-                <th>進場價</th>
-                <th>初始止損</th>
-                <th>目前止損</th>
-                <th>未保護風險 ($)</th>
-                <th>評級 / 備註</th>
-                <th>管理操作</th>
-              </tr>
-            </thead>
-            <tbody id="open-trades-tbody"></tbody>
-          </table>
-        </div>
-      </div>
+          <div class="sub-block">
+            <div class="micro-label" style="margin-bottom:10px">DOWN-DAY RESILIENCE · 大盤下跌日最抗跌 TOP 8（點擊看圖）</div>
+            <div id="etf-downday-cards" class="chip-row"></div>
+          </div>
 
-      <div class="card">
-        <div class="card-header">
-          <h3>歷史平倉日誌（Closed Trades）</h3>
+          <div class="table-wrap" style="margin-top:18px">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>代號</th>
+                  <th>名稱</th>
+                  <th>類別</th>
+                  <th>價位</th>
+                  <th>Deemer</th>
+                  <th>SCTR</th>
+                  <th>1D%</th>
+                  <th>20D%</th>
+                  <th>40D%</th>
+                  <th>80D%</th>
+                  <th>120D%</th>
+                  <th>下跌日RS</th>
+                  <th>RS 60H</th>
+                  <th>雙動能</th>
+                  <th>趨勢狀態</th>
+                  <th>圖表</th>
+                </tr>
+              </thead>
+              <tbody id="etf-tbody"></tbody>
+            </table>
+          </div>
         </div>
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>代號</th>
-                <th>引擎</th>
-                <th>進/出場日</th>
-                <th>進場 → 出場</th>
-                <th>股數</th>
-                <th>盈虧 ($)</th>
-                <th>報酬 (%)</th>
-                <th>R 倍數</th>
-                <th>評級</th>
-                <th>紀律</th>
-                <th>備註 / 檢討</th>
-                <th>刪除</th>
-              </tr>
-            </thead>
-            <tbody id="closed-trades-tbody"></tbody>
-          </table>
+      </section>
+
+      <!-- TAB 3: MINERVINI VCP -->
+      <section id="tab-vcp" class="tab-panel">
+        <div class="sheet sheet-paper">
+          <div class="sheet-header">
+            <div>
+              <span class="tag tag-mint">ENGINE 02 · SEPA / WYCKOFF</span>
+              <h2 class="serif-title" style="margin-top:8px">Mark Minervini VCP 波段候選池</h2>
+            </div>
+            <span class="micro-label" id="vcp-summary-text">--</span>
+          </div>
+
+          <div class="toolbar">
+            <div class="toolbar-left">
+              <button class="btn btn-solid" onclick="runVcpScan(false)">即時掃描 VCP</button>
+              <label class="checkbox-inline">
+                <input type="checkbox" id="vcp-expand-finviz" checked />
+                全市場 5 大篩選器動態發現 (220–280+ 檔)
+              </label>
+              <input type="text" id="vcp-custom-syms" placeholder="額外代號 (例: RKLB,HIMS)" />
+            </div>
+            <div class="toolbar-right">
+              <button class="btn btn-outline" onclick="copyTvList('vcp')">COPY WATCHLIST</button>
+            </div>
+          </div>
+
+          <div class="filter-bar light-filters">
+            <button class="chip-btn-light active" data-vcp-filter="ALL" onclick="setVcpFilter('ALL', this)">全部 Stage-2 通過</button>
+            <button class="chip-btn-light" data-vcp-filter="ACTIONABLE" onclick="setVcpFilter('ACTIONABLE', this)">貼近樞紐 / 突破中</button>
+            <button class="chip-btn-light" data-vcp-filter="SECTOR" onclick="setVcpFilter('SECTOR', this)">★ 強勢板塊共振</button>
+            <button class="chip-btn-light" data-vcp-filter="TIGHT8" onclick="setVcpFilter('TIGHT8', this)">止損 ≤ 8% 且量縮</button>
+          </div>
+
+          <div class="table-wrap" style="margin-top:12px">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>代號</th>
+                  <th>評級</th>
+                  <th>總分</th>
+                  <th>RS</th>
+                  <th>Stage2</th>
+                  <th>板塊</th>
+                  <th>現價 / 1D%</th>
+                  <th>狀態</th>
+                  <th>波動收縮</th>
+                  <th>量縮 / 預估量</th>
+                  <th>樞紐買點</th>
+                  <th>建議止損</th>
+                  <th>2R / 3R</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="vcp-tbody"></tbody>
+            </table>
+          </div>
         </div>
-      </div>
-    </section>
-  </main>
+      </section>
+
+      <!-- TAB 4: SMALL-CAP RADAR + SEC DILUTION SHIELD -->
+      <section id="tab-smallcap" class="tab-panel">
+        <div class="bento-2">
+          <div class="sheet sheet-paper">
+            <span class="tag tag-butter">ENGINE 03 · FUTU 15%</span>
+            <h3 class="serif-card-title" style="margin-top:8px">小體量爆升與 EP 跳空雷達</h3>
+            <p class="small-note" style="margin-bottom:12px">嚴格過濾小盤股（市值 ≤ $3B）或 EP 催化跳空（漲幅 ≥ 10%，≤ $15B），已自動剔除大型權值股。</p>
+            <div class="inline-form">
+              <button class="btn btn-solid" onclick="runSmallCapScan(false)">自動掃描</button>
+              <input type="text" id="sc-custom-syms" placeholder="輸入熱門代號 (例: SOUN,BBAI,RGTI)" />
+              <button class="btn btn-outline" onclick="runSmallCapCustom()">深查</button>
+            </div>
+          </div>
+
+          <div class="sheet sheet-obsidian">
+            <span class="tag tag-terracotta">SEC EDGAR SHIELD</span>
+            <h3 class="serif-card-title light" style="margin-top:8px">增發稀釋地雷速查</h3>
+            <p class="small-note light" style="margin-bottom:12px">檢查過去 365 天是否有 424B5 (ATM 增發)、S-3 貨架註冊或 S-1 申報。</p>
+            <div class="inline-form">
+              <input type="text" id="sec-ticker-input" class="input-dark" placeholder="輸入任意美股代號 (例: MULN, AMC)" />
+              <button class="btn btn-outline-light" onclick="runSingleSecCheck()">查詢 424B5 / S-3</button>
+            </div>
+            <div id="sec-single-result" class="sec-result-box hidden"></div>
+          </div>
+        </div>
+
+        <div id="smallcap-cards" class="cards-grid"></div>
+      </section>
+
+      <!-- TAB 5: RISK CALCULATOR, TRADING JOURNAL & PENFOLD EXPECTANCY -->
+      <section id="tab-journal" class="tab-panel">
+        <div class="bento-2">
+          <div class="sheet sheet-paper">
+            <div class="sheet-header">
+              <div>
+                <span class="tag tag-mint">POSITION SIZING</span>
+                <h3 class="serif-card-title" style="margin-top:8px">倉位計算器與掛單生成</h3>
+              </div>
+              <span id="calc-status-badge" class="badge badge-neutral">輸入價格自動試算</span>
+            </div>
+            <div class="form-grid">
+              <label>代號
+                <input type="text" id="calc-symbol" placeholder="例: NVDA" oninput="runRiskCalc()" />
+              </label>
+              <label>策略引擎
+                <select id="calc-engine" onchange="runRiskCalc()">
+                  <option value="VCP_SWING">VCP_SWING (IBKR 85%)</option>
+                  <option value="ETF_DEEMER">ETF_DEEMER (IBKR 85%)</option>
+                  <option value="EP_GAP">EP_GAP (富途 15%)</option>
+                  <option value="SMALLCAP_INTRA">SMALLCAP_INTRA (富途 15%)</option>
+                </select>
+              </label>
+              <label>進場價 ($)
+                <input type="number" step="0.01" id="calc-entry" placeholder="125.50" oninput="runRiskCalc()" />
+              </label>
+              <label>止損價 ($)
+                <input type="number" step="0.01" id="calc-stop" placeholder="119.00" oninput="runRiskCalc()" />
+              </label>
+              <label>漸進敞口檔位 (Minervini)
+                <select id="calc-level" onchange="runRiskCalc()">
+                  <option value="0">Level 0 — 防守現金 (0.5x)</option>
+                  <option value="1">Level 1 — 試探倉 (0.5x)</option>
+                  <option value="2" selected>Level 2 — 標準進攻 (1.0x)</option>
+                  <option value="3">Level 3 — 全速複利 (1.25x)</option>
+                </select>
+              </label>
+              <label>單筆風險 % (留空用預設)
+                <input type="number" step="0.1" id="calc-risk-pct" placeholder="預設 1.0% / 2.0%" oninput="runRiskCalc()" />
+              </label>
+            </div>
+
+            <div id="calc-output" class="calc-output hidden">
+              <div class="calc-kpis">
+                <div><span>建議股數</span><strong class="num" id="out-shares">--</strong></div>
+                <div><span>倉位 / 佔桶%</span><strong class="num" id="out-pos">--</strong></div>
+                <div><span>實質風險 ($)</span><strong class="num" id="out-risk">--</strong></div>
+                <div><span>止損距離</span><strong class="num" id="out-stop-pct">--</strong></div>
+              </div>
+              <div id="calc-warnings"></div>
+              <div class="order-box">
+                <div class="order-box-header">
+                  <strong id="out-broker-title">券商掛單參數</strong>
+                  <button class="btn btn-sm btn-outline-light" onclick="copyOrderTicket()">COPY</button>
+                </div>
+                <pre id="out-ticket-text"></pre>
+              </div>
+              <table class="data-table compact">
+                <thead><tr><th>階段</th><th>價格</th><th>幅度</th><th>股數</th><th>執行動作</th></tr></thead>
+                <tbody id="out-ladder-tbody"></tbody>
+              </table>
+              <div class="calc-actions">
+                <select id="calc-grade">
+                  <option value="A+">評級: A+</option>
+                  <option value="A" selected>評級: A</option>
+                  <option value="B">評級: B</option>
+                  <option value="FOMO">違紀 / FOMO</option>
+                </select>
+                <input type="text" id="calc-notes" placeholder="進場理由 / 催化劑備註..." />
+                <button class="btn btn-solid" onclick="logTradeFromCalc()">寫入開倉日誌</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="sheet sheet-paper">
+            <div class="sheet-header">
+              <div>
+                <span class="tag tag-lavender">BRENT PENFOLD</span>
+                <h3 class="serif-card-title" style="margin-top:8px">期望值與分引擎覆盤</h3>
+              </div>
+              <div style="display:flex;gap:6px">
+                <button class="btn btn-sm btn-outline" onclick="exportJournalCsvAction()">CSV</button>
+                <a id="btn-export-excel" class="btn btn-sm btn-solid" href="./api/export/excel">EXCEL</a>
+              </div>
+            </div>
+            <div class="calc-kpis">
+              <div><span>已平倉筆數</span><strong class="num" id="an-count">0</strong></div>
+              <div><span>總勝率</span><strong class="num" id="an-wr">0%</strong></div>
+              <div><span>Penfold 期望值</span><strong class="num" id="an-exp">0.00R</strong></div>
+              <div><span>累積總盈虧</span><strong class="num" id="an-pnl">$0</strong></div>
+            </div>
+            <div class="curve-box">
+              <div class="micro-label" style="margin-bottom:4px">CUMULATIVE R-MULTIPLE CURVE</div>
+              <svg id="equity-curve-svg" viewBox="0 0 560 150" preserveAspectRatio="none"></svg>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table compact">
+                <thead>
+                  <tr>
+                    <th>引擎</th>
+                    <th>筆數</th>
+                    <th>勝率</th>
+                    <th>均贏R</th>
+                    <th>均虧R</th>
+                    <th>期望值</th>
+                    <th>總盈虧</th>
+                    <th>紀律率</th>
+                  </tr>
+                </thead>
+                <tbody id="an-engine-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="sheet sheet-paper">
+          <div class="sheet-header">
+            <div>
+              <span class="tag tag-mint">ACTIVE RISK</span>
+              <h3 class="serif-card-title" style="margin-top:8px">現有持倉監控</h3>
+            </div>
+            <span class="micro-label">移至保本即時釋放 Elder 6% 熱度</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>代號</th>
+                  <th>引擎</th>
+                  <th>券商</th>
+                  <th>進場日</th>
+                  <th>股數</th>
+                  <th>進場價</th>
+                  <th>初始止損</th>
+                  <th>目前止損</th>
+                  <th>未保護風險</th>
+                  <th>評級 / 備註</th>
+                  <th>管理</th>
+                </tr>
+              </thead>
+              <tbody id="open-trades-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="sheet sheet-paper">
+          <div class="sheet-header">
+            <div>
+              <span class="tag tag-neutral">ARCHIVE</span>
+              <h3 class="serif-card-title" style="margin-top:8px">歷史平倉日誌</h3>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>代號</th>
+                  <th>引擎</th>
+                  <th>進/出場日</th>
+                  <th>進場 → 出場</th>
+                  <th>股數</th>
+                  <th>盈虧 ($)</th>
+                  <th>報酬 (%)</th>
+                  <th>R 倍數</th>
+                  <th>評級</th>
+                  <th>紀律</th>
+                  <th>備註 / 檢討</th>
+                  <th>刪</th>
+                </tr>
+              </thead>
+              <tbody id="closed-trades-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="editorial-footer">
+      <span>Meridian Desk · Personal US Equity System</span>
+      <span>Walter Deemer · Mark Minervini · Wyckoff VPA · Elder 2%/6% · Brent Penfold</span>
+    </footer>
+  </div>
 
   <!-- Settings Modal -->
   <div id="modal-settings" class="modal hidden">
-    <div class="modal-content">
-      <div class="card-header">
-        <h3>帳戶規模與風控參數設定</h3>
+    <div class="modal-content sheet-paper">
+      <div class="sheet-header">
+        <div>
+          <span class="tag tag-mint">ACCOUNT</span>
+          <h3 class="serif-card-title" style="margin-top:6px">帳戶規模與風控參數</h3>
+        </div>
         <button class="btn btn-sm btn-outline" onclick="closeModal('modal-settings')">✕</button>
       </div>
       <div class="form-grid">
@@ -551,17 +620,20 @@
         </label>
       </div>
       <div class="modal-actions">
-        <button class="btn btn-secondary" onclick="closeModal('modal-settings')">取消</button>
-        <button class="btn btn-primary" onclick="saveSettings()">儲存並重新計算</button>
+        <button class="btn btn-outline" onclick="closeModal('modal-settings')">CANCEL</button>
+        <button class="btn btn-solid" onclick="saveSettings()">SAVE &amp; RECALCULATE</button>
       </div>
     </div>
   </div>
 
   <!-- Close Trade Modal -->
   <div id="modal-close-trade" class="modal hidden">
-    <div class="modal-content">
-      <div class="card-header">
-        <h3 id="close-modal-title">平倉結算</h3>
+    <div class="modal-content sheet-paper">
+      <div class="sheet-header">
+        <div>
+          <span class="tag tag-lavender">SETTLE</span>
+          <h3 class="serif-card-title" id="close-modal-title" style="margin-top:6px">平倉結算</h3>
+        </div>
         <button class="btn btn-sm btn-outline" onclick="closeModal('modal-close-trade')">✕</button>
       </div>
       <input type="hidden" id="close-trade-id" />
@@ -586,56 +658,57 @@
         <textarea id="close-notes" rows="3" placeholder="記錄本次成交的優點與下次改進點..."></textarea>
       </label>
       <div class="modal-actions">
-        <button class="btn btn-secondary" onclick="closeModal('modal-close-trade')">取消</button>
-        <button class="btn btn-primary" onclick="confirmCloseTrade()">確認平倉並更新期望值</button>
+        <button class="btn btn-outline" onclick="closeModal('modal-close-trade')">CANCEL</button>
+        <button class="btn btn-solid" onclick="confirmCloseTrade()">CONFIRM CLOSE</button>
       </div>
     </div>
   </div>
 
   <!-- Live Quotes, Cloud One-Click Scan & Zero-Delay Hourly Cron Modal -->
   <div id="modal-cloud-sync" class="modal hidden">
-    <div class="modal-content modal-lg">
-      <div class="card-header">
-        <h3>⚡ 即時報價、一鍵掃描與「零延遲每小時排程」設定</h3>
+    <div class="modal-content modal-lg sheet-paper">
+      <div class="sheet-header">
+        <div>
+          <span class="tag tag-butter">ADVANCED · OPTIONAL</span>
+          <h3 class="serif-card-title" style="margin-top:6px">即時報價與雲端排程設定</h3>
+        </div>
         <button class="btn btn-sm btn-outline" onclick="closeModal('modal-cloud-sync')">✕</button>
       </div>
+      <p class="small-note" style="margin-bottom:14px">一般情況無需填寫（系統已啟用本機靜默排程與 GitHub Actions 雙重自動更新）。所有金鑰僅存於你自己的瀏覽器，絕不上傳。</p>
 
       <div class="config-section">
-        <h4>1. 🚀 一鍵雲端立即掃描（約 30–40 秒更新 <code>live-data</code>，免重建 Pages）</h4>
+        <h4>1. 手機／外部一鍵雲端掃描（~30 秒更新 live-data）</h4>
         <p class="small-note">
-          前往 <a href="https://github.com/settings/personal-access-tokens/new" target="_blank">GitHub Fine-grained Token 產生頁 ↗</a>：
-          僅選 <code>us-stock-system</code>，權限只需 <strong>Actions: Read and write</strong>（僅存於你自己的瀏覽器，絕不上傳）。
+          前往 <a href="https://github.com/settings/personal-access-tokens/new" target="_blank">GitHub Fine-grained Token ↗</a>：
+          僅選 <code>us-stock-system</code>，權限只需 <strong>Actions: Read and write</strong>。
         </p>
-        <label class="full-width" style="margin-top:6px">GitHub Fine-grained PAT
+        <label class="full-width" style="margin-top:8px">GitHub Fine-grained PAT
           <input type="password" id="cloud-pat-input" placeholder="github_pat_..." autocomplete="off" />
         </label>
       </div>
 
       <div class="config-section">
-        <h4>2. ⚡ 網頁 15 秒即時跳價（選填，二選一 — 讓所有推薦卡片與表格即時更新！）</h4>
-        <div class="form-grid" style="margin-top:6px;margin-bottom:0">
-          <label>選項 A：免費 Finnhub API Key（<a href="https://finnhub.io/register" target="_blank">免費註冊 ↗</a>，60次/分）
-            <input type="password" id="finnhub-key-input" placeholder="貼上 Finnhub API Key..." autocomplete="off" />
+        <h4>2. 網頁 25 秒即時跳價（選填，二選一）</h4>
+        <div class="form-grid" style="margin-top:8px;margin-bottom:0">
+          <label>Finnhub 免費 API Key（<a href="https://finnhub.io/register" target="_blank">註冊 ↗</a>）
+            <input type="password" id="finnhub-key-input" placeholder="Finnhub API Key..." autocomplete="off" />
           </label>
-          <label>選項 B：自建 Cloudflare Worker 網址（見專案 <code>cloudflare_worker/worker.js</code>）
+          <label>Cloudflare Worker 網址
             <input type="text" id="worker-url-input" placeholder="https://xxx.workers.dev" />
           </label>
         </div>
       </div>
 
       <div class="config-section">
-        <h4>3. ⏰ 零延遲精準每小時排程（解決 GitHub 免費 cron 延遲 5–8 小時！）</h4>
-        <p class="small-note">
-          本專案已內建 GitHub 每小時排程（<code>cron: 7 * * * *</code>），但 GitHub 免費排程尖峰會延遲數小時。若要<strong>每小時準時誤差 &lt;5 秒</strong>，到免費的 <a href="https://cron-job.org" target="_blank">cron-job.org ↗</a> 建一個每小時 POST 任務即可：
-        </p>
-        <div class="order-box" style="margin:6px 0 0">
+        <h4>3. 免費外部精準排程參考（cron-job.org）</h4>
+        <div class="order-box" style="margin:8px 0 0">
           <div class="order-box-header">
-            <span class="small-note" style="margin:0"><strong>POST URL / Headers / Body</strong></span>
-            <button class="btn btn-sm btn-outline" onclick="copyCronConfig()">複製設定</button>
+            <span class="micro-label" style="color:#c7beba">POST CONFIG</span>
+            <button class="btn btn-sm btn-outline-light" onclick="copyCronConfig()">COPY</button>
           </div>
           <pre id="cron-guide-pre">URL:    https://api.github.com/repos/elvisvans/us-stock-system/actions/workflows/hourly_scan.yml/dispatches
 Method: POST
-Header: Authorization: Bearer &lt;你的 GitHub PAT&gt;
+Header: Authorization: Bearer &lt;GitHub PAT&gt;
 Header: Accept: application/vnd.github+json
 Header: Content-Type: application/json
 Body:   {"ref":"main"}</pre>
@@ -643,32 +716,32 @@ Body:   {"ref":"main"}</pre>
       </div>
 
       <div class="modal-actions" style="justify-content:space-between;flex-wrap:wrap">
-        <button class="btn btn-outline" onclick="openGithubActionsAndWatch()">免 Token：開 GitHub 觸發＋自動監聽 ↗</button>
-        <div style="display:flex;gap:8px">
-          <button class="btn btn-danger btn-sm" id="btn-clear-pat" onclick="clearCloudSettings()">清除金鑰</button>
-          <button class="btn btn-secondary" onclick="saveCloudSettingsOnly()">僅儲存設定</button>
-          <button class="btn btn-primary" onclick="savePatAndTriggerScan()">儲存並立即雲端掃描</button>
+        <button class="btn btn-outline" onclick="openGithubActionsAndWatch()">免 TOKEN：開 GITHUB 手動觸發 ↗</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-danger btn-sm" id="btn-clear-pat" onclick="clearCloudSettings()">清除</button>
+          <button class="btn btn-outline" onclick="saveCloudSettingsOnly()">僅儲存</button>
+          <button class="btn btn-solid" onclick="savePatAndTriggerScan()">儲存並立即掃描</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- TradingView Interactive Real-Time Chart Modal -->
+  <!-- TradingView Interactive Real-Time Chart Modal (sleek obsidian frame like july.fund) -->
   <div id="modal-tv-chart" class="modal hidden">
-    <div class="modal-content modal-chart">
-      <div class="card-header">
+    <div class="modal-content modal-chart sheet-obsidian">
+      <div class="sheet-header">
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-          <h3 id="tv-chart-title">📈 即時 K 線圖</h3>
-          <a id="tv-link-finviz" class="btn btn-sm btn-outline" target="_blank" href="#">Finviz ↗</a>
-          <a id="tv-link-sec" class="btn btn-sm btn-outline" target="_blank" href="#">SEC EDGAR ↗</a>
-          <a id="tv-link-tv" class="btn btn-sm btn-outline" target="_blank" href="#">TradingView ↗</a>
+          <h3 class="serif-card-title light" id="tv-chart-title">即時 K 線圖</h3>
+          <a id="tv-link-finviz" class="btn btn-sm btn-outline-light" target="_blank" href="#">FINVIZ ↗</a>
+          <a id="tv-link-sec" class="btn btn-sm btn-outline-light" target="_blank" href="#">SEC ↗</a>
+          <a id="tv-link-tv" class="btn btn-sm btn-outline-light" target="_blank" href="#">TRADINGVIEW ↗</a>
         </div>
-        <button class="btn btn-sm btn-outline" onclick="closeChartModal()">✕ 關閉</button>
+        <button class="btn btn-sm btn-outline-light" onclick="closeChartModal()">CLOSE ✕</button>
       </div>
       <div id="tv-chart-body" class="tv-chart-body"></div>
     </div>
   </div>
 
-  <script src="./app.js?v=4"></script>
+  <script src="./app.js?v=5"></script>
 </body>
 </html>

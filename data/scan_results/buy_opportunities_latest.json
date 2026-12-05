@@ -1,12 +1,12 @@
 {
   "status": "ok",
-  "generated_at": "2026-12-05T18:55:27.203996+00:00",
+  "generated_at": "2026-12-05T19:14:09.227521+00:00",
   "data_as_of": "2026-12-04",
   "market_session": {
     "session": "CLOSED",
     "label_zh": "美股週末休市",
-    "et_time": "2026-12-05 13:55 ET",
-    "hkt_time": "2026-12-06 02:55 HKT",
+    "et_time": "2026-12-05 14:14 ET",
+    "hkt_time": "2026-12-06 03:14 HKT",
     "is_dst": false,
     "minutes_elapsed_regular": 0,
     "volume_pace_multiplier": 1.0
@@ -34,8 +34,8 @@
     "vcp_buys": 4,
     "etf_buys": 5,
     "smallcap_buys": 12,
-    "avoid_traps": 15,
-    "stocks_scanned": 264
+    "avoid_traps": 14,
+    "stocks_scanned": 263
   },
   "top_picks": [
     {
@@ -230,7 +230,7 @@
       "horizon": "波段 3 天 – 1 個月",
       "action_code": "WATCH_ONLY",
       "action_zh": "紅燈觀察 (待大盤轉強)",
-      "confidence": 44.3,
+      "confidence": 44.4,
       "grade": "B (強勢觀察)",
       "price": 115.25,
       "ret_1d": -0.65,
@@ -244,9 +244,9 @@
       "target_3r": 130.55,
       "suggested_shares_default": 105,
       "order_hint": "IBKR Buy Stop-Limit 觸發 $118.52 / 上限 $119.47，止損 $114.51",
-      "metrics_summary": "RS 82 | 量縮 1.20x | 預估量 0.86x | 距樞紐 -2.8%",
+      "metrics_summary": "RS 83 | 量縮 1.20x | 預估量 0.86x | 距樞紐 -2.8%",
       "reasons": [
-        "Stage-2 趨勢模板 7/8，RS 相對強度 82（跑贏 82% 股票）",
+        "Stage-2 趨勢模板 7/8，RS 相對強度 83（跑贏 83% 股票）",
         "波動逐級收斂：27.8% → 2.6% → 2.2%（最緊 10 日振幅 2.2%）",
         "極緊風控優勢：止損距離僅 3.4%（理想 ≤5%，盈虧比極佳）"
       ],
@@ -292,7 +292,7 @@
       "horizon": "波段 3 天 – 1 個月",
       "action_code": "WATCH_ONLY",
       "action_zh": "紅燈觀察 (待大盤轉強)",
-      "confidence": 44.3,
+      "confidence": 44.4,
       "grade": "B (強勢觀察)",
       "price": 115.25,
       "ret_1d": -0.65,
@@ -306,9 +306,9 @@
       "target_3r": 130.55,
       "suggested_shares_default": 105,
       "order_hint": "IBKR Buy Stop-Limit 觸發 $118.52 / 上限 $119.47，止損 $114.51",
-      "metrics_summary": "RS 82 | 量縮 1.20x | 預估量 0.86x | 距樞紐 -2.8%",
+      "metrics_summary": "RS 83 | 量縮 1.20x | 預估量 0.86x | 距樞紐 -2.8%",
       "reasons": [
-        "Stage-2 趨勢模板 7/8，RS 相對強度 82（跑贏 82% 股票）",
+        "Stage-2 趨勢模板 7/8，RS 相對強度 83（跑贏 83% 股票）",
         "波動逐級收斂：27.8% → 2.6% → 2.2%（最緊 10 日振幅 2.2%）",
         "極緊風控優勢：止損距離僅 3.4%（理想 ≤5%，盈虧比極佳）"
       ],
@@ -352,7 +352,7 @@
       "horizon": "波段 3 天 – 1 個月",
       "action_code": "WATCH_ONLY",
       "action_zh": "紅燈觀察 (待大盤轉強)",
-      "confidence": 41.0,
+      "confidence": 41.1,
       "grade": "B (強勢觀察)",
       "price": 212.31,
       "ret_1d": -0.01,
@@ -806,6 +806,130 @@
         "盤後延伸報價：$9.37 (-0.3%)"
       ],
       "caution": "嚴禁攤平虧損！小盤單日達 -2R 立即關機停手。 存在 S-3 貨架註冊，見好就收。"
+    },
+    {
+      "symbol": "CABO",
+      "name": "Cable One, Inc.",
+      "engine_type": "SMALLCAP_INTRA",
+      "broker": "FUTU",
+      "horizon": "日內首 2 小時（不過夜）",
+      "action_code": "INTRADAY_ORB",
+      "action_zh": "🔥 5m ORB / 回踩 VWAP",
+      "confidence": 75.0,
+      "grade": "C1 小盤",
+      "price": 2.15,
+      "ret_1d": 18.78,
+      "sector_tag": "SEC:LOW",
+      "entry_price": 2.15,
+      "max_chase_limit": 2.18,
+      "stop_price": 1.98,
+      "stop_dist_pct": 8.0,
+      "target_1r": 2.32,
+      "target_2r": 2.4,
+      "target_3r": 2.66,
+      "suggested_shares_default": 1764,
+      "order_hint": "富途 15% 專桶：等 5m ORB 或回踩 VWAP 進場，止損 $1.98，+1.5R 先出一半",
+      "metrics_summary": "漲幅 +18.8% | 預估RVOL 1.8x | SEC LOW",
+      "reasons": [
+        "今日動能 +18.8% ｜ 預估相對量 RVOL 1.8x ｜ 市值 $12.2M",
+        "SEC 稀釋掃雷：LOW（近期無明顯稀釋申報 (過去1年無 S-3/424B5/S-1)）",
+        "催化新聞：Is Charter Stock Worth The Wait?",
+        "盤後延伸報價：$2.27 (+5.6%)"
+      ],
+      "caution": "嚴禁攤平虧損！小盤單日達 -2R 立即關機停手。"
+    },
+    {
+      "symbol": "FLWS",
+      "name": "1-800-FLOWERS.COM, Inc.",
+      "engine_type": "SMALLCAP_INTRA",
+      "broker": "FUTU",
+      "horizon": "日內首 2 小時（不過夜）",
+      "action_code": "INTRADAY_ORB",
+      "action_zh": "🔥 5m ORB / 回踩 VWAP",
+      "confidence": 75.0,
+      "grade": "C1 小盤",
+      "price": 1.66,
+      "ret_1d": 12.93,
+      "sector_tag": "SEC:LOW",
+      "entry_price": 1.66,
+      "max_chase_limit": 1.68,
+      "stop_price": 1.53,
+      "stop_dist_pct": 8.0,
+      "target_1r": 1.79,
+      "target_2r": 1.85,
+      "target_3r": 2.05,
+      "suggested_shares_default": 2307,
+      "order_hint": "富途 15% 專桶：等 5m ORB 或回踩 VWAP 進場，止損 $1.53，+1.5R 先出一半",
+      "metrics_summary": "漲幅 +12.9% | 預估RVOL 1.3x | SEC LOW",
+      "reasons": [
+        "今日動能 +12.9% ｜ 預估相對量 RVOL 1.3x ｜ 市值 $106.6M",
+        "SEC 稀釋掃雷：LOW（近期無明顯稀釋申報 (過去1年無 S-3/424B5/S-1)）",
+        "催化新聞：Do Options Traders Know Something About FLWS Stock We Don't?",
+        "盤後延伸報價：$1.51 (-9.0%)"
+      ],
+      "caution": "嚴禁攤平虧損！小盤單日達 -2R 立即關機停手。"
+    },
+    {
+      "symbol": "BYND",
+      "name": "Beyond Meat, Inc.",
+      "engine_type": "SMALLCAP_INTRA",
+      "broker": "FUTU",
+      "horizon": "日內首 2 小時（不過夜）",
+      "action_code": "INTRADAY_ORB",
+      "action_zh": "🔥 5m ORB / 回踩 VWAP",
+      "confidence": 70.0,
+      "grade": "C1 小盤",
+      "price": 7.95,
+      "ret_1d": 22.31,
+      "sector_tag": "SEC:MEDIUM",
+      "entry_price": 7.95,
+      "max_chase_limit": 8.07,
+      "stop_price": 7.31,
+      "stop_dist_pct": 8.0,
+      "target_1r": 8.59,
+      "target_2r": 8.91,
+      "target_3r": 9.87,
+      "suggested_shares_default": 468,
+      "order_hint": "富途 15% 專桶：等 5m ORB 或回踩 VWAP 進場，止損 $7.31，+1.5R 先出一半",
+      "metrics_summary": "漲幅 +22.3% | 預估RVOL 4.9x | SEC MEDIUM",
+      "reasons": [
+        "今日動能 +22.3% ｜ 預估相對量 RVOL 4.9x ｜ 市值 $149.1M",
+        "SEC 稀釋掃雷：MEDIUM（貨架註冊警戒 (1年內有 S-3/F-3/EFFECT — 拉高慎防盤中砸盤增發)）",
+        "催化新聞：Beyond Meat (BYND) Crossed Above the 50-Day Moving Average: What That Means for Investors",
+        "盤後延伸報價：$7.79 (-2.0%)"
+      ],
+      "caution": "嚴禁攤平虧損！小盤單日達 -2R 立即關機停手。 存在 S-3 貨架註冊，見好就收。"
+    },
+    {
+      "symbol": "MOBI",
+      "name": "Mobia Medical, Inc.",
+      "engine_type": "EP_GAP",
+      "broker": "FUTU",
+      "horizon": "短波段 3 天–3 週 (EP)",
+      "action_code": "EP_BREAKOUT",
+      "action_zh": "🔥 EP 催化跳空買點",
+      "confidence": 70.0,
+      "grade": "C2 EP",
+      "price": 18.18,
+      "ret_1d": 11.47,
+      "sector_tag": "SEC:MEDIUM",
+      "entry_price": 18.18,
+      "max_chase_limit": 18.45,
+      "stop_price": 16.73,
+      "stop_dist_pct": 8.0,
+      "target_1r": 19.63,
+      "target_2r": 20.35,
+      "target_3r": 22.53,
+      "suggested_shares_default": 206,
+      "order_hint": "富途 15% 專桶：等 5m ORB 或回踩 VWAP 進場，止損 $16.73，+1.5R 先出一半",
+      "metrics_summary": "漲幅 +11.5% | 預估RVOL 3.5x | SEC MEDIUM",
+      "reasons": [
+        "今日動能 +11.5% ｜ 預估相對量 RVOL 3.5x ｜ 市值 $605.9M",
+        "SEC 稀釋掃雷：MEDIUM（貨架註冊警戒 (1年內有 S-3/F-3/EFFECT — 拉高慎防盤中砸盤增發)）",
+        "催化新聞：Mobia Medical (MOBI) Stock Is Up 11.1% Today Without Company News",
+        "盤後延伸報價：$18.07 (-0.6%)"
+      ],
+      "caution": "嚴禁攤平虧損！小盤單日達 -2R 立即關機停手。 存在 S-3 貨架註冊，見好就收。"
     }
   ],
   "avoid_traps": [
@@ -828,13 +952,6 @@
       "source": "VCP_SWING",
       "price": 23.0,
       "trap_type": "📏 止損過寬 (8.6% > 8%)",
-      "reason": "右緣波動尚未收斂緊緻，止損超過 Minervini 8% 硬上限，等待更緊收縮再出手。"
-    },
-    {
-      "symbol": "FLYW",
-      "source": "VCP_SWING",
-      "price": 24.24,
-      "trap_type": "📏 止損過寬 (14.4% > 8%)",
       "reason": "右緣波動尚未收斂緊緻，止損超過 Minervini 8% 硬上限，等待更緊收縮再出手。"
     },
     {
@@ -892,6 +1009,27 @@
       "price": 102.49,
       "trap_type": "📏 止損過寬 (19.1% > 8%)",
       "reason": "右緣波動尚未收斂緊緻，止損超過 Minervini 8% 硬上限，等待更緊收縮再出手。"
+    },
+    {
+      "symbol": "VRTX",
+      "source": "VCP_SWING",
+      "price": 547.34,
+      "trap_type": "📏 止損過寬 (12.6% > 8%)",
+      "reason": "右緣波動尚未收斂緊緻，止損超過 Minervini 8% 硬上限，等待更緊收縮再出手。"
+    },
+    {
+      "symbol": "ANVS",
+      "source": "SMALLCAP",
+      "price": 1.61,
+      "trap_type": "☢️ SEC 高稀釋增發雷 (+18.4%)",
+      "reason": "高稀釋警報 (90天內有 424B5/S-1 增發或 ATM 申報 — 嚴禁留隔夜!)"
+    },
+    {
+      "symbol": "ASPE",
+      "source": "SMALLCAP",
+      "price": 15.02,
+      "trap_type": "☢️ SEC 高稀釋增發雷 (+15.4%)",
+      "reason": "高稀釋警報 (90天內有 424B5/S-1 增發或 ATM 申報 — 嚴禁留隔夜!)"
     }
   ],
   "disclaimer": "以上買入候選均依 Walter Deemer / Mark Minervini / 威科夫 / Elder / SEC EDGAR 量化規則自動篩出，僅供個人交易研究與作戰規劃，下單前請務必看圖確認型態、新聞與嚴格掛好止損單。"

@@ -150,19 +150,19 @@ function computeUsMarketSession() {
     const etClock = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')} ET`;
 
     if (wd === 'Sat' || wd === 'Sun') {
-      return { code: 'CLOSED', label: `⚪ 美股週末休市 (${etClock})`, cls: '' };
+      return { code: 'CLOSED', label: `WEEKEND CLOSED · ${etClock}`, cls: '' };
     }
     if (mins >= 570 && mins < 960) {
-      return { code: 'REGULAR', label: `🟢 美股盤中 LIVE (${etClock})`, cls: 'live' };
+      return { code: 'REGULAR', label: `MARKET LIVE · ${etClock}`, cls: 'live' };
     }
     if (mins >= 240 && mins < 570) {
       const rem = 570 - mins;
-      return { code: 'PRE', label: `🟡 盤前交易 · 距開盤 ${Math.floor(rem / 60)}h${rem % 60}m`, cls: 'pre' };
+      return { code: 'PRE', label: `PRE-MARKET · OPEN IN ${Math.floor(rem / 60)}H${rem % 60}M`, cls: 'pre' };
     }
     if (mins >= 960 && mins < 1200) {
-      return { code: 'POST', label: `🟣 盤後交易 (${etClock})`, cls: 'post' };
+      return { code: 'POST', label: `AFTER-HOURS · ${etClock}`, cls: 'post' };
     }
-    return { code: 'CLOSED', label: `⚪ 美股夜間休市 (${etClock})`, cls: '' };
+    return { code: 'CLOSED', label: `CLOSED · ${etClock}`, cls: '' };
   } catch {
     return { code: 'UNKNOWN', label: '美股時段', cls: '' };
   }
@@ -173,7 +173,21 @@ function updateMarketSessionBadge() {
   const el = document.getElementById('market-session-badge');
   if (el) {
     el.textContent = s.label;
-    el.className = `session-tag ${s.cls}`.trim();
+    el.className = `tag tag-white session-tag ${s.cls}`.trim();
+  }
+  // Update editorial NYC serif clock card (july.fund homage)
+  const dEl = document.getElementById('nyc-date-display');
+  const tEl = document.getElementById('nyc-time-display');
+  if (dEl && tEl) {
+    try {
+      const now = new Date();
+      dEl.textContent = now.toLocaleDateString('en-US', {
+        timeZone: 'America/New_York', month: 'short', day: 'numeric', year: 'numeric',
+      });
+      tEl.textContent = now.toLocaleTimeString('en-US', {
+        timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit', hour12: false,
+      }) + ' ET';
+    } catch {}
   }
 }
 
@@ -255,22 +269,22 @@ function applyModeUi() {
   if (STATE.mode === 'cloud') {
     const hasPat = !!localStorage.getItem(LS_KEYS.ghPat);
     const hasLq = hasLiveQuoteProvider();
-    badge.textContent = hasLq ? '雲端即時跳價模式' : 'GitHub 雲端每小時模式';
-    badge.className = 'mode-tag cloud';
-    liveBtn.textContent = hasPat ? '🚀 一鍵雲端掃描 (~35s)' : '🚀 一鍵雲端掃描';
+    badge.textContent = hasLq ? 'CLOUD · STREAMING' : 'CLOUD · AUTO';
+    badge.className = 'tag tag-mint mode-tag cloud';
+    liveBtn.textContent = hasPat ? '雲端掃描' : '立即掃描';
     demoBtn.classList.add('hidden');
     scopeSel.classList.add('hidden');
     checkBtn.classList.remove('hidden');
     tokBtn.classList.remove('hidden');
-    tokBtn.textContent = (hasPat || hasLq) ? '⚡ 已設定即時/授權' : '⚡ 即時&排程設定';
+    tokBtn.textContent = (hasPat || hasLq) ? '已授權' : '進階設定';
     cloudWrap.classList.remove('hidden');
     if (excelBtn) excelBtn.classList.add('hidden');
     lqStatus.classList.toggle('hidden', !hasLq);
     lqBtn.classList.toggle('hidden', !hasLq);
   } else {
-    badge.textContent = '本機即時模式';
-    badge.className = 'mode-tag';
-    liveBtn.textContent = '🚀 一鍵即時全掃';
+    badge.textContent = 'LOCAL · LIVE';
+    badge.className = 'tag tag-lavender mode-tag';
+    liveBtn.textContent = '即時全掃';
     demoBtn.classList.remove('hidden');
     scopeSel.classList.remove('hidden');
     checkBtn.classList.add('hidden');
@@ -329,7 +343,7 @@ function toggleTickerTape() {
 function openLiveChart(symbol) {
   const sym = String(symbol || '').trim().toUpperCase();
   if (!sym) return;
-  document.getElementById('tv-chart-title').textContent = `📈 ${sym} 即時互動 K 線圖（含 50 / 150 / 200 MA 與成交量）`;
+  document.getElementById('tv-chart-title').textContent = `${sym} — 即時互動 K 線圖`;
   document.getElementById('tv-link-finviz').href = `https://finviz.com/quote.ashx?t=${encodeURIComponent(sym)}`;
   document.getElementById('tv-link-sec').href = `https://www.sec.gov/edgar/browse/?CIK=${encodeURIComponent(sym)}`;
   document.getElementById('tv-link-tv').href = `https://www.tradingview.com/chart/?symbol=${encodeURIComponent(sym)}`;
@@ -361,7 +375,7 @@ function openLiveChart(symbol) {
     allow_symbol_change: true,
     calendar: false,
     hide_side_toolbar: false,
-    studies: ['MASimple@tv-basicstudies', 'Volume@tv-basicstudies'],
+    studies: ['MASimple@tv-basicstudies'],
     support_host: 'https://www.tradingview.com',
   });
   wrap.appendChild(script);
@@ -976,7 +990,7 @@ async function checkCloudNow(userInitiated = false) {
       }
     }
   } finally {
-    if (btn && userInitiated) { btn.disabled = false; btn.textContent = '↻ 檢查快照'; }
+    if (btn && userInitiated) { btn.disabled = false; btn.textContent = '檢查快照'; }
   }
 }
 
@@ -1249,23 +1263,23 @@ function renderTopBar() {
   const reg = STATE.etf_scan && STATE.etf_scan.regime;
   const pillReg = document.getElementById('pill-regime');
   if (reg) {
-    pillReg.textContent = `大盤：${reg.light === 'GREEN' ? '綠燈' : reg.light === 'YELLOW' ? '黃燈' : '紅燈'} (${reg.score})`;
-    pillReg.className = `pill ${reg.light === 'GREEN' ? 'pill-green' : reg.light === 'YELLOW' ? 'pill-amber' : 'pill-red'}`;
+    pillReg.textContent = `大盤：${reg.light === 'GREEN' ? '綠燈' : reg.light === 'YELLOW' ? '黃燈' : '紅燈'} ${reg.score}`;
+    pillReg.className = `status-text ${reg.light === 'GREEN' ? 'ok' : reg.light === 'YELLOW' ? 'warn' : 'danger'}`;
   }
 
   const cs = STATE.risk_status && STATE.risk_status.core_swing;
   const sc = STATE.risk_status && STATE.risk_status.smallcap;
   if (cs) {
     const pe = document.getElementById('pill-elder');
-    pe.textContent = `Elder 6%：${cs.elder_heat_pct}%`;
-    pe.className = `pill ${cs.elder_status === 'OK' ? 'pill-green' : cs.elder_status === 'WARNING' ? 'pill-amber' : 'pill-red'}`;
+    pe.textContent = `ELDER 6%：${cs.elder_heat_pct}%`;
+    pe.className = `status-text ${cs.elder_status === 'OK' ? 'ok' : cs.elder_status === 'WARNING' ? 'warn' : 'danger'}`;
     const lvlSel = document.getElementById('calc-level');
     if (lvlSel && !window._userChangedLevel) lvlSel.value = String(cs.effective_exposure_level);
   }
   if (sc) {
     const ps = document.getElementById('pill-smallcap');
     ps.textContent = `小盤：${sc.daily_r > 0 ? '+' : ''}${sc.daily_r}R`;
-    ps.className = `pill ${sc.status === 'OK' ? 'pill-green' : 'pill-red'}`;
+    ps.className = `status-text ${sc.status === 'OK' ? 'ok' : 'danger'}`;
   }
 }
 
@@ -1318,7 +1332,7 @@ function renderOpportunitiesBoard() {
         <div class="small-note" style="color:#fca5a5">${t.reason}</div>
         <div class="op-footer">
           <span class="muted">參考價 $${Number(t.price || 0).toFixed(2)}</span>
-          <button class="btn btn-sm btn-outline" onclick="openLiveChart('${t.symbol}')">📈 看圖確認</button>
+          <button class="btn btn-sm btn-outline" onclick="openLiveChart('${t.symbol}')">CHART</button>
         </div>
       </div>
     `).join('') || '<div class="muted" style="padding:12px">目前無高風險避雷標的。</div>';
@@ -1367,14 +1381,16 @@ function renderOpportunitiesBoard() {
       <div class="op-card ${cardCls}">
         <div class="op-top">
           <div>
-            <span class="op-sym">${p.symbol}</span>
-            <span class="badge badge-neutral" style="margin-left:5px">${p.broker} · ${p.grade}</span>
-            <span class="badge badge-neutral" style="margin-left:3px">${p.sector_tag || ''}</span>
-            <div class="small-note" style="margin-top:2px">${p.name || ''} · ${p.horizon || ''}</div>
+            <div class="op-sym">${p.symbol}</div>
+            <div class="op-tags-inline">
+              <span class="badge badge-neutral">${p.broker} · ${p.grade}</span>
+              ${p.sector_tag ? `<span class="badge badge-neutral">${p.sector_tag}</span>` : ''}
+            </div>
+            <div class="small-note" style="margin-top:5px">${p.name || ''} · ${p.horizon || ''}</div>
           </div>
           <div style="text-align:right">
             <span class="badge ${actBadge}">${actText}</span>
-            <div class="small-note" style="margin-top:3px">信心分 <strong>${p.confidence}</strong></div>
+            <div class="micro-label" style="margin-top:6px">SCORE ${p.confidence}</div>
           </div>
         </div>
 
@@ -1382,24 +1398,24 @@ function renderOpportunitiesBoard() {
           <span class="op-price">$${dispPx.toFixed(2)}</span>
           <span class="${dispChg >= 0 ? 'pos' : 'neg'}">${fmtPct(dispChg)}</span>
           ${lq ? '<span class="live-pill">LIVE</span>' : ''}
-          <span class="small-note" style="margin:0">${p.metrics_summary || ''}</span>
+          <span class="small-note" style="margin:0;width:100%">${p.metrics_summary || ''}</span>
         </div>
 
         <div class="op-levels">
-          <div><span>建議進場 (上限)</span><strong>$${Number(p.entry_price).toFixed(2)}</strong><span style="font-size:10px">≤ $${Number(p.max_chase_limit).toFixed(2)}</span></div>
-          <div><span>硬止損 (距%)</span><strong class="neg">$${Number(p.stop_price).toFixed(2)}</strong><span class="neg" style="font-size:10px">-${Number(p.stop_dist_pct).toFixed(1)}%</span></div>
-          <div><span>+2R 減碼</span><strong class="pos">$${Number(p.target_2r).toFixed(2)}</strong><span style="font-size:10px">+1R $${Number(p.target_1r).toFixed(2)}</span></div>
-          <div><span>+3R 追蹤</span><strong class="pos">$${Number(p.target_3r).toFixed(2)}</strong><span style="font-size:10px">建議 ${sh}股</span></div>
+          <div><span>進場 (上限)</span><strong>$${Number(p.entry_price).toFixed(2)}</strong><span>≤ $${Number(p.max_chase_limit).toFixed(2)}</span></div>
+          <div><span>硬止損</span><strong class="neg">$${Number(p.stop_price).toFixed(2)}</strong><span class="neg">-${Number(p.stop_dist_pct).toFixed(1)}%</span></div>
+          <div><span>+2R 減碼</span><strong class="pos">$${Number(p.target_2r).toFixed(2)}</strong><span>+1R $${Number(p.target_1r).toFixed(2)}</span></div>
+          <div><span>+3R 追蹤</span><strong class="pos">$${Number(p.target_3r).toFixed(2)}</strong><span>${sh} 股</span></div>
         </div>
 
         <ul class="op-reasons">${reasonsHtml}</ul>
-        <div class="op-hint">📋 ${p.order_hint} ${riskDollar ? `（建議 ${sh} 股 / 風險 ${riskDollar}）` : ''}</div>
+        <div class="op-hint">${p.order_hint} ${riskDollar ? `（建議 ${sh} 股 · 風險 ${riskDollar}）` : ''}</div>
 
         <div class="op-footer">
-          <span class="small-note" style="margin:0;max-width:58%">${p.caution || ''}</span>
+          <span class="small-note" style="margin:0;max-width:54%">${p.caution || ''}</span>
           <div style="display:flex;gap:6px;flex-shrink:0">
-            <button class="btn btn-sm btn-outline" onclick="openLiveChart('${p.symbol}')">📈 即時K線</button>
-            <button class="btn btn-sm btn-primary" onclick="sendToCalc('${p.symbol}', '${p.engine_type}', ${p.entry_price}, ${p.stop_price})">算倉下單 →</button>
+            <button class="btn btn-sm btn-outline" onclick="openLiveChart('${p.symbol}')">CHART</button>
+            <button class="btn btn-sm btn-solid" onclick="sendToCalc('${p.symbol}', '${p.engine_type}', ${p.entry_price}, ${p.stop_price})">算倉 →</button>
           </div>
         </div>
       </div>
@@ -1623,7 +1639,7 @@ function renderVcpTable() {
     const alignLabel = c.sector_aligned
       ? (c.aligned_via && c.aligned_via !== c.sector_etf ? `<span class="badge badge-green">★${c.aligned_via}</span>` : '<span class="badge badge-green">★強勢</span>')
       : '';
-    const earnTag = c.earnings_warning ? `<div class="small-note" style="color:#f87171">⏰ ${c.days_to_earnings}天後財報</div>` : '';
+    const earnTag = c.earnings_warning ? `<div class="small-note" style="color:#A9342C">⏰ ${c.days_to_earnings}天後財報</div>` : '';
     const pRvol = c.projected_rvol != null ? c.projected_rvol : c.today_rvol;
 
     return `
@@ -1687,7 +1703,7 @@ function renderSmallCapCards() {
         <div style="margin-bottom:8px">
           <span class="badge ${dCls}">SEC 稀釋防線：${dil.risk_level || 'UNKNOWN'}</span>
           <div class="small-note">${dil.label_zh || ''} ${dil.edgar_url ? `<a href="${dil.edgar_url}" target="_blank">查看 EDGAR ↗</a>` : ''}</div>
-          ${filingsHtml ? `<div class="small-note" style="color:#fca5a5">${filingsHtml}</div>` : ''}
+          ${filingsHtml ? `<div class="small-note" style="color:#A9342C">${filingsHtml}</div>` : ''}
         </div>
         <div class="small-note"><strong>操作建議：</strong>${m.setup_action}</div>
         ${newsHtml ? `<ul class="sc-news">${newsHtml}</ul>` : ''}
@@ -1754,9 +1770,9 @@ async function runRiskCalc() {
   document.getElementById('out-stop-pct').textContent = `${res.stop_dist_pct}%`;
 
   document.getElementById('calc-warnings').innerHTML = (res.warnings || []).map(w => {
-    const bg = w.level === 'red' ? 'var(--red-bg)' : w.level === 'amber' ? 'var(--amber-bg)' : 'var(--blue-bg)';
-    const col = w.level === 'red' ? '#fca5a5' : w.level === 'amber' ? '#fcd34d' : '#93c5fd';
-    return `<div style="padding:7px 10px;margin:6px 0;border-radius:6px;background:${bg};color:${col};font-size:12px">• ${w.text}</div>`;
+    const bg = w.level === 'red' ? 'rgba(185,83,74,0.16)' : w.level === 'amber' ? 'rgba(253,228,64,0.35)' : 'rgba(198,191,250,0.4)';
+    const col = w.level === 'red' ? '#7C231D' : w.level === 'amber' ? '#2E2909' : '#322B66';
+    return `<div style="padding:8px 11px;margin:6px 0;border-radius:8px;background:${bg};color:${col};font-size:12px;font-weight:500">• ${w.text}</div>`;
   }).join('');
 
   const tk = res.order_ticket;
@@ -1890,7 +1906,7 @@ function renderJournalAndAnalytics() {
 function renderEquityCurve(points) {
   const svg = document.getElementById('equity-curve-svg');
   if (!points.length) {
-    svg.innerHTML = `<text x="280" y="80" text-anchor="middle" fill="#64748b" font-size="13">完成第一筆平倉後，自動繪製累積 R 資金曲線</text>`;
+    svg.innerHTML = `<text x="280" y="80" text-anchor="middle" fill="#766F6C" font-size="12.5">完成第一筆平倉後，自動繪製累積 R 資金曲線</text>`;
     return;
   }
   const vals = [0, ...points.map(p => p.cum_r)];
@@ -1906,12 +1922,12 @@ function renderEquityCurve(points) {
   const zeroY = H - pad - ((0 - minV) / span) * (H - 2 * pad);
   const pathD = coords.map((p, i) => `${i === 0 ? 'M' : 'L'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
   const lastVal = vals[vals.length - 1];
-  const strokeCol = lastVal >= 0 ? '#10b981' : '#ef4444';
+  const strokeCol = lastVal >= 0 ? '#156930' : '#A9342C';
 
   svg.innerHTML = `
-    <line x1="${pad}" y1="${zeroY.toFixed(1)}" x2="${W - pad}" y2="${zeroY.toFixed(1)}" stroke="#334155" stroke-dasharray="4 4" stroke-width="1" />
-    <path d="${pathD}" fill="none" stroke="${strokeCol}" stroke-width="2.5" />
-    ${coords.slice(1).map((p, idx) => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3" fill="${strokeCol}"><title>${points[idx].symbol}: ${points[idx].r_multiple}R</title></circle>`).join('')}
+    <line x1="${pad}" y1="${zeroY.toFixed(1)}" x2="${W - pad}" y2="${zeroY.toFixed(1)}" stroke="#9E9590" stroke-dasharray="4 4" stroke-width="1" />
+    <path d="${pathD}" fill="none" stroke="${strokeCol}" stroke-width="2.2" />
+    ${coords.slice(1).map((p, idx) => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.2" fill="${strokeCol}"><title>${points[idx].symbol}: ${points[idx].r_multiple}R</title></circle>`).join('')}
     <text x="${W - pad}" y="16" text-anchor="end" fill="${strokeCol}" font-size="12" font-weight="700">累積 ${lastVal >= 0 ? '+' : ''}${lastVal.toFixed(2)}R</text>
   `;
 }
