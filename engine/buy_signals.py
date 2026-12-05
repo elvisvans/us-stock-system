@@ -424,6 +424,11 @@ def generate_buy_opportunities(
     qqq_row = next((r for r in etf_res.get("rankings", []) if r["symbol"] == "QQQ"), None)
     top_sec_names = [s["symbol"] for s in etf_res.get("top_sectors", [])[:5]]
 
+    vcp_shown = vcp_buys[:12]
+    etf_shown = etf_buys[:7]
+    sc_shown = smallcap_buys[:12]
+    traps_shown = avoid_traps[:16]
+
     output = {
         "status": "ok",
         "generated_at": datetime.now(timezone.utc).isoformat(),
@@ -442,18 +447,18 @@ def generate_buy_opportunities(
             "top_sectors": top_sec_names,
         },
         "counts": {
-            "total_buy_ideas": len(vcp_buys) + len(etf_buys) + len(smallcap_buys),
-            "vcp_buys": len(vcp_buys),
-            "etf_buys": len(etf_buys),
-            "smallcap_buys": len(smallcap_buys),
-            "avoid_traps": len(avoid_traps),
+            "total_buy_ideas": len(vcp_shown) + len(etf_shown) + len(sc_shown),
+            "vcp_buys": len(vcp_shown),
+            "etf_buys": len(etf_shown),
+            "smallcap_buys": len(sc_shown),
+            "avoid_traps": len(traps_shown),
             "stocks_scanned": vcp_res.get("total_scanned", 0),
         },
         "top_picks": top_picks,
-        "vcp_buys": vcp_buys[:12],
-        "etf_buys": etf_buys[:7],
-        "smallcap_buys": smallcap_buys[:8],
-        "avoid_traps": avoid_traps[:12],
+        "vcp_buys": vcp_shown,
+        "etf_buys": etf_shown,
+        "smallcap_buys": sc_shown,
+        "avoid_traps": traps_shown,
         "disclaimer": "以上買入候選均依 Walter Deemer / Mark Minervini / 威科夫 / Elder / SEC EDGAR 量化規則自動篩出，僅供個人交易研究與作戰規劃，下單前請務必看圖確認型態、新聞與嚴格掛好止損單。",
     }
 

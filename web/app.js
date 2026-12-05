@@ -215,6 +215,12 @@ async function apiJson(url, opts = {}) {
 }
 
 async function detectMode() {
+  const host = (window.location.hostname || '').toLowerCase();
+  if (host.endsWith('.github.io')) {
+    STATE.mode = 'cloud';
+    STATE.cloudRepo = detectCloudRepoFromLocation();
+    return;
+  }
   try {
     const res = await fetch('./api/health', { cache: 'no-store' });
     if (res.ok) {
@@ -303,7 +309,7 @@ function initTickerTape() {
       { proName: 'AMEX:GLD', title: 'GLD 黃金' },
       { proName: 'NASDAQ:IBIT', title: 'IBIT 比特幣' },
       { proName: 'NASDAQ:TLT', title: 'TLT 美債' },
-      { proName: 'TVC:VIX', title: 'VIX 恐慌' },
+      { proName: 'AMEX:VIXY', title: 'VIXY 波動率' },
     ],
     showSymbolLogo: false,
     isTransparent: true,
@@ -723,6 +729,21 @@ async function fetchJsonOpt(url) {
   }
 }
 
+async function resolveLiveDataRef(repo) {
+  // Resolve exact latest commit SHA of live-data branch to bypass raw.githubusercontent.com 5-min branch cache!
+  try {
+    const url = `https://api.github.com/repos/${repo}/git/ref/heads/live-data?_=${Date.now()}`;
+    let r = await fetch(url, { headers: getGhHeaders(true), cache: 'no-store' });
+    if (r.status === 401) r = await fetch(url, { headers: getGhHeaders(false), cache: 'no-store' });
+    if (r.ok) {
+      const j = await r.json();
+      const sha = j && j.object && j.object.sha;
+      if (sha && /^[0-9a-f]{40}$/i.test(sha)) return sha;
+    }
+  } catch {}
+  return 'live-data';
+}
+
 async function loadOverview() {
   try {
     if (STATE.mode === 'local') {
@@ -731,17 +752,20 @@ async function loadOverview() {
     } else {
       const bust = `?t=${Date.now()}`;
       const repo = detectCloudRepoFromLocation();
-      const rawBase = `https://raw.githubusercontent.com/${repo}/live-data/`;
+      const refOrSha = await resolveLiveDataRef(repo);
+      const isSha = refOrSha !== 'live-data';
+      const rawBase = `https://raw.githubusercontent.com/${repo}/${refOrSha}/`;
       const localBase = './data/';
 
       // Compare live-data manifest vs local Pages manifest, use whichever is NEWER!
       const [rawMan, locMan] = await Promise.all([
-        fetchJsonOpt(rawBase + 'manifest.json' + bust),
+        fetchJsonOpt(rawBase + 'manifest.json' + (isSha ? '' : bust)),
         fetchJsonOpt(localBase + 'manifest.json' + bust),
       ]);
 
       let base = localBase;
       let chosenMan = locMan;
+      let qSuffix = bust;
       STATE.dataSourceLabel = 'GitHub Pages 備援快照';
       if (rawMan && rawMan.deployed_at) {
         const rawT = new Date(rawMan.deployed_at).getTime();
@@ -749,17 +773,20 @@ async function loadOverview() {
         if (rawT >= locT) {
           base = rawBase;
           chosenMan = rawMan;
-          STATE.dataSourceLabel = 'GitHub live-data 零快取分支';
+          qSuffix = isSha ? '' : bust;
+          STATE.dataSourceLabel = isSha
+            ? `GitHub live-data 零快取 (${refOrSha.slice(0, 7)})`
+            : 'GitHub live-data 分支';
         }
       }
 
       const [cfgDef, etf, vcp, sc, buyOps, hist] = await Promise.all([
-        fetchJsonOpt(base + 'config.default.json' + bust),
-        fetchJsonOpt(base + 'deemer_etf_latest.json' + bust),
-        fetchJsonOpt(base + 'minervini_vcp_latest.json' + bust),
-        fetchJsonOpt(base + 'smallcap_radar_latest.json' + bust),
-        fetchJsonOpt(base + 'buy_opportunities_latest.json' + bust),
-        fetchJsonOpt(base + 'scan_history.json' + bust),
+        fetchJsonOpt(base + 'config.default.json' + qSuffix),
+        fetchJsonOpt(base + 'deemer_etf_latest.json' + qSuffix),
+        fetchJsonOpt(base + 'minervini_vcp_latest.json' + qSuffix),
+        fetchJsonOpt(base + 'smallcap_radar_latest.json' + qSuffix),
+        fetchJsonOpt(base + 'buy_opportunities_latest.json' + qSuffix),
+        fetchJsonOpt(base + 'scan_history.json' + qSuffix),
       ]);
 
       const cfg = loadCloudConfig(cfgDef);

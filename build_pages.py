@@ -115,6 +115,11 @@ def _write_data_bundle(
     elif prev_history_path and prev_history_path.exists():
         shutil.copy2(prev_history_path, data_out / "scan_history.json")
         copied.append("scan_history.json")
+    else:
+        (data_out / "scan_history.json").write_text(
+            json.dumps({"updated_at": now_iso, "runs": []}, indent=2), encoding="utf-8"
+        )
+        copied.append("scan_history.json")
 
     repo = os.environ.get("GITHUB_REPOSITORY", "elvisvans/us-stock-system")
     manifest = {

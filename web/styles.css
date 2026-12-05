@@ -280,6 +280,7 @@ body {
   border-radius: 999px;
   font-size: 11.5px;
   font-weight: 700;
+  white-space: nowrap;
 }
 .badge-neutral { background: var(--surface-2); color: var(--muted); }
 .badge-green { background: var(--green-bg); color: #34d399; }
@@ -521,7 +522,8 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
   position: relative;
   background: #0d1320;
   border-bottom: 1px solid var(--border);
-  min-height: 44px;
+  min-height: 46px;
+  padding-right: 34px;
   overflow: hidden;
 }
 .tape-toggle {
