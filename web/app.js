@@ -1,9 +1,11 @@
 let STATE = {
-  mode: 'local', // 'local' (Python server) | 'cloud' (GitHub Pages static)
+  mode: 'local', // 'local' (Python server) | 'cloud' (GitHub Pages static + live-data branch)
+  dataSourceLabel: '',
   config: null,
   manifest: null,
   cloudRepo: 'elvisvans/us-stock-system',
-  workflowFile: 'deploy_and_refresh.yml',
+  workflowFile: 'hourly_scan.yml',
+  dataBranch: 'live-data',
   lastCheckedAt: null,
   lastActionsRun: null,
   risk_status: null,
@@ -11,7 +13,11 @@ let STATE = {
   etf_scan: null,
   vcp_scan: null,
   smallcap_scan: null,
+  buy_opportunities: null,
+  scan_history: [],
   trades: [],
+  liveQuotes: {}, // { SYM: { price, change_pct, ts } }
+  opFilter: 'TOP',
   vcpFilter: 'ALL',
   lastCalc: null,
   scanning: false,
@@ -20,13 +26,17 @@ let STATE = {
 let REFRESH_TIMER = null;
 let REFRESH_REMAINING_SEC = 0;
 let CLOUD_POLL_TIMER = null;
+let LIVE_QUOTE_TIMER = null;
 
 const LS_KEYS = {
   config: 'us_stock_sys_cloud_config_v1',
   trades: 'us_stock_sys_cloud_trades_v1',
-  refreshMin: 'us_stock_sys_refresh_min_v1',
+  refreshMin: 'us_stock_sys_refresh_min_v2',
   refreshScope: 'us_stock_sys_refresh_scope_v1',
   ghPat: 'us_stock_sys_gh_pat_v1',
+  finnhubKey: 'us_stock_sys_finnhub_key_v1',
+  workerUrl: 'us_stock_sys_worker_url_v1',
+  hideTape: 'us_stock_sys_hide_tape_v1',
 };
 
 const ENGINE_BUCKET_MAP = {
@@ -37,17 +47,17 @@ const ENGINE_BUCKET_MAP = {
 };
 
 const DAILY_CHECKLIST_ITEMS = [
-  'T-60m (盤前1小時)：按「一鍵即時全掃」或確認自動刷新，核對大盤燈號 (綠/黃/紅) 與 Elder 6% 剩餘額度',
-  'T-45m：複製 VCP Watchlist 到 TradingView / 富途快速看圖，精選今日 3–5 檔 Focus List',
-  'T-30m：檢查今日 Focus List 未來 5 個交易日內無財報地雷 (Earnings Whispers)',
-  'T-20m：在倉位計算器算好股數，於 IBKR 預掛 Buy Stop-Limit ＋ Hard Stop 條件單',
-  'T-15m：若有看中小體量爆升股，務必先查 SEC EDGAR 稀釋掃雷 (424B5/S-3)',
-  'T+0~T+90m (黃金戰區)：VCP 確認量價共振突破；小盤僅做 5m ORB / 回踩 VWAP，觸及 -2R 立刻停手',
+  'T-60m (盤前1小時)：查看頂部「🎯 買入機會推薦」與大盤燈號 (綠/黃/紅) 及 Elder 6% 剩餘額度',
+  'T-45m：點各推薦卡的「📈 即時 K 線」或複製清單到 TradingView，精選今日 3–5 檔 Focus List',
+  'T-30m：確認今日 Focus List 無 5–6 日內財報地雷（已自動標記於避雷區，仍建議雙重核對）',
+  'T-20m：點「算倉下單 →」算好股數，於 IBKR 預掛 Buy Stop-Limit ＋ GTC Hard Stop 條件單',
+  'T-15m：若有看中小體量爆升股，確認 SEC EDGAR 424B5/S-3 非高稀釋紅牌',
+  'T+0~T+90m (黃金戰區)：VCP 確認預估量步速 ≥1.5x；小盤僅做 5m ORB / 回踩 VWAP，觸及 -2R 立刻停手',
   'T+120m (收尾)：日內小盤倉 (C1) 原則清倉不過夜；獲利達 +1R 之波段倉將止損移至保本 (BE)',
   'T+150m (睡前防線)：確認 IBKR 所有過夜倉皆有 GTC Hard Stop 保護，填寫交易日誌後關機休息',
 ];
 
-function showToast(msg, ms = 3200) {
+function showToast(msg, ms = 3400) {
   const el = document.getElementById('toast');
   el.textContent = msg;
   el.classList.remove('hidden');
@@ -66,17 +76,27 @@ function fmtPct(v) {
   return `${num > 0 ? '+' : ''}${num.toFixed(2)}%`;
 }
 
-function fmtHktTime(isoStr, withSeconds = false) {
+function fmtHktTime(isoStr) {
   if (!isoStr) return '--';
   try {
-    const d = new Date(isoStr);
-    const opts = {
+    return new Date(isoStr).toLocaleString('zh-HK', {
       timeZone: 'Asia/Hong_Kong',
       year: 'numeric', month: '2-digit', day: '2-digit',
       hour: '2-digit', minute: '2-digit', hour12: false,
-    };
-    if (withSeconds) opts.second = '2-digit';
-    return d.toLocaleString('zh-HK', opts) + ' HKT';
+    }) + ' HKT';
+  } catch {
+    return isoStr;
+  }
+}
+
+function fmtHktShort(isoStr) {
+  if (!isoStr) return '--';
+  try {
+    return new Date(isoStr).toLocaleString('zh-HK', {
+      timeZone: 'Asia/Hong_Kong',
+      month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', hour12: false,
+    });
   } catch {
     return isoStr;
   }
@@ -93,6 +113,7 @@ function fmtHktClock(dateObj) {
 function getLatestDataTimestamp() {
   const candidates = [
     STATE.manifest && STATE.manifest.deployed_at,
+    STATE.buy_opportunities && STATE.buy_opportunities.generated_at,
     STATE.smallcap_scan && STATE.smallcap_scan.generated_at,
     STATE.vcp_scan && STATE.vcp_scan.generated_at,
     STATE.etf_scan && STATE.etf_scan.generated_at,
@@ -107,11 +128,53 @@ function computeAgeInfo(isoStr) {
   const diffSec = Math.max(0, Math.floor((Date.now() - new Date(isoStr).getTime()) / 1000));
   if (diffSec < 120) return { text: '剛剛更新', cls: 'fresh' };
   const mins = Math.floor(diffSec / 60);
-  if (mins < 45) return { text: `${mins} 分鐘前`, cls: 'fresh' };
+  if (mins < 75) return { text: `${mins} 分鐘前`, cls: 'fresh' };
   const hrs = diffSec / 3600;
-  if (hrs < 4) return { text: `${hrs.toFixed(1)} 小時前`, cls: 'warm' };
+  if (hrs < 3) return { text: `${hrs.toFixed(1)} 小時前`, cls: 'warm' };
   if (hrs < 24) return { text: `${Math.round(hrs)} 小時前`, cls: 'stale' };
   return { text: `${Math.floor(hrs / 24)} 天前`, cls: 'stale' };
+}
+
+function computeUsMarketSession() {
+  try {
+    const now = new Date();
+    const parts = {};
+    new Intl.DateTimeFormat('en-US', {
+      timeZone: 'America/New_York',
+      weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false,
+    }).formatToParts(now).forEach(p => { parts[p.type] = p.value; });
+    const wd = parts.weekday;
+    const h = parseInt(parts.hour, 10) % 24;
+    const m = parseInt(parts.minute, 10);
+    const mins = h * 60 + m;
+    const etClock = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')} ET`;
+
+    if (wd === 'Sat' || wd === 'Sun') {
+      return { code: 'CLOSED', label: `⚪ 美股週末休市 (${etClock})`, cls: '' };
+    }
+    if (mins >= 570 && mins < 960) {
+      return { code: 'REGULAR', label: `🟢 美股盤中 LIVE (${etClock})`, cls: 'live' };
+    }
+    if (mins >= 240 && mins < 570) {
+      const rem = 570 - mins;
+      return { code: 'PRE', label: `🟡 盤前交易 · 距開盤 ${Math.floor(rem / 60)}h${rem % 60}m`, cls: 'pre' };
+    }
+    if (mins >= 960 && mins < 1200) {
+      return { code: 'POST', label: `🟣 盤後交易 (${etClock})`, cls: 'post' };
+    }
+    return { code: 'CLOSED', label: `⚪ 美股夜間休市 (${etClock})`, cls: '' };
+  } catch {
+    return { code: 'UNKNOWN', label: '美股時段', cls: '' };
+  }
+}
+
+function updateMarketSessionBadge() {
+  const s = computeUsMarketSession();
+  const el = document.getElementById('market-session-badge');
+  if (el) {
+    el.textContent = s.label;
+    el.className = `session-tag ${s.cls}`.trim();
+  }
 }
 
 function detectCloudRepoFromLocation() {
@@ -129,12 +192,8 @@ function showSyncBanner(text, stateClass = '', linkUrl = '') {
   b.className = `sync-banner ${stateClass}`.trim();
   document.getElementById('sync-banner-text').textContent = text;
   const lk = document.getElementById('sync-banner-link');
-  if (linkUrl) {
-    lk.href = linkUrl;
-    lk.classList.remove('hidden');
-  } else {
-    lk.classList.add('hidden');
-  }
+  if (linkUrl) { lk.href = linkUrl; lk.classList.remove('hidden'); }
+  else { lk.classList.add('hidden'); }
 }
 
 function hideSyncBanner() {
@@ -165,10 +224,14 @@ async function detectMode() {
         return;
       }
     }
-  } catch {
-    // fallback to static cloud mode
-  }
+  } catch {}
   STATE.mode = 'cloud';
+  STATE.cloudRepo = detectCloudRepoFromLocation();
+}
+
+function hasLiveQuoteProvider() {
+  if (STATE.mode === 'local') return true;
+  return !!(localStorage.getItem(LS_KEYS.finnhubKey) || localStorage.getItem(LS_KEYS.workerUrl));
 }
 
 function applyModeUi() {
@@ -180,19 +243,24 @@ function applyModeUi() {
   const checkBtn = document.getElementById('btn-check-snapshot');
   const tokBtn = document.getElementById('btn-cloud-token');
   const cloudWrap = document.getElementById('cloud-status-wrap');
+  const lqStatus = document.getElementById('live-quote-status');
+  const lqBtn = document.getElementById('btn-live-quote-now');
 
   if (STATE.mode === 'cloud') {
     const hasPat = !!localStorage.getItem(LS_KEYS.ghPat);
-    badge.textContent = 'GitHub 雲端模式';
+    const hasLq = hasLiveQuoteProvider();
+    badge.textContent = hasLq ? '雲端即時跳價模式' : 'GitHub 雲端每小時模式';
     badge.className = 'mode-tag cloud';
-    liveBtn.textContent = hasPat ? '🚀 一鍵雲端更新' : '🚀 一鍵雲端更新 (首次設定)';
+    liveBtn.textContent = hasPat ? '🚀 一鍵雲端掃描 (~35s)' : '🚀 一鍵雲端掃描';
     demoBtn.classList.add('hidden');
     scopeSel.classList.add('hidden');
     checkBtn.classList.remove('hidden');
     tokBtn.classList.remove('hidden');
-    tokBtn.textContent = hasPat ? '🔑 已授權' : '🔑 雲端授權';
+    tokBtn.textContent = (hasPat || hasLq) ? '⚡ 已設定即時/授權' : '⚡ 即時&排程設定';
     cloudWrap.classList.remove('hidden');
     if (excelBtn) excelBtn.classList.add('hidden');
+    lqStatus.classList.toggle('hidden', !hasLq);
+    lqBtn.classList.toggle('hidden', !hasLq);
   } else {
     badge.textContent = '本機即時模式';
     badge.className = 'mode-tag';
@@ -203,11 +271,106 @@ function applyModeUi() {
     tokBtn.classList.add('hidden');
     cloudWrap.classList.add('hidden');
     if (excelBtn) excelBtn.classList.remove('hidden');
+    lqStatus.classList.remove('hidden');
+    lqBtn.classList.remove('hidden');
   }
 }
 
 // =========================================================================
-// Client-side Risk & Analytics Engine (mirrors Python backend for Cloud Mode)
+// TradingView Official Free Real-Time Ticker Tape & Live Chart Drawer
+// =========================================================================
+function initTickerTape() {
+  const wrap = document.getElementById('tv-tape-wrap');
+  if (localStorage.getItem(LS_KEYS.hideTape) === '1') {
+    wrap.classList.add('hidden');
+    return;
+  }
+  const container = document.getElementById('tv-ticker-container');
+  if (!container || container.dataset.loaded === '1') return;
+  container.dataset.loaded = '1';
+  const script = document.createElement('script');
+  script.type = 'text/javascript';
+  script.async = true;
+  script.src = 'https://s3.tradingview.com/external-embedding/embed-widget-ticker-tape.js';
+  script.textContent = JSON.stringify({
+    symbols: [
+      { proName: 'AMEX:SPY', title: 'SPY 標普' },
+      { proName: 'NASDAQ:QQQ', title: 'QQQ 納指' },
+      { proName: 'AMEX:IWM', title: 'IWM 小盤' },
+      { proName: 'NASDAQ:SMH', title: 'SMH 半導體' },
+      { proName: 'AMEX:IGV', title: 'IGV 軟件' },
+      { proName: 'AMEX:XLF', title: 'XLF 金融' },
+      { proName: 'AMEX:GLD', title: 'GLD 黃金' },
+      { proName: 'NASDAQ:IBIT', title: 'IBIT 比特幣' },
+      { proName: 'NASDAQ:TLT', title: 'TLT 美債' },
+      { proName: 'TVC:VIX', title: 'VIX 恐慌' },
+    ],
+    showSymbolLogo: false,
+    isTransparent: true,
+    displayMode: 'compact',
+    colorTheme: 'dark',
+    locale: 'zh_TW',
+  });
+  container.appendChild(script);
+}
+
+function toggleTickerTape() {
+  const wrap = document.getElementById('tv-tape-wrap');
+  const hidden = wrap.classList.toggle('hidden');
+  localStorage.setItem(LS_KEYS.hideTape, hidden ? '1' : '0');
+}
+
+function openLiveChart(symbol) {
+  const sym = String(symbol || '').trim().toUpperCase();
+  if (!sym) return;
+  document.getElementById('tv-chart-title').textContent = `📈 ${sym} 即時互動 K 線圖（含 50 / 150 / 200 MA 與成交量）`;
+  document.getElementById('tv-link-finviz').href = `https://finviz.com/quote.ashx?t=${encodeURIComponent(sym)}`;
+  document.getElementById('tv-link-sec').href = `https://www.sec.gov/edgar/browse/?CIK=${encodeURIComponent(sym)}`;
+  document.getElementById('tv-link-tv').href = `https://www.tradingview.com/chart/?symbol=${encodeURIComponent(sym)}`;
+
+  const body = document.getElementById('tv-chart-body');
+  body.innerHTML = '';
+  const wrap = document.createElement('div');
+  wrap.className = 'tradingview-widget-container';
+  wrap.style.height = '100%';
+  wrap.style.width = '100%';
+  const inner = document.createElement('div');
+  inner.className = 'tradingview-widget-container__widget';
+  inner.style.height = '100%';
+  inner.style.width = '100%';
+  wrap.appendChild(inner);
+
+  const script = document.createElement('script');
+  script.type = 'text/javascript';
+  script.async = true;
+  script.src = 'https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';
+  script.textContent = JSON.stringify({
+    autosize: true,
+    symbol: sym,
+    interval: 'D',
+    timezone: 'Asia/Hong_Kong',
+    theme: 'dark',
+    style: '1',
+    locale: 'zh_TW',
+    allow_symbol_change: true,
+    calendar: false,
+    hide_side_toolbar: false,
+    studies: ['MASimple@tv-basicstudies', 'Volume@tv-basicstudies'],
+    support_host: 'https://www.tradingview.com',
+  });
+  wrap.appendChild(script);
+  body.appendChild(wrap);
+
+  document.getElementById('modal-tv-chart').classList.remove('hidden');
+}
+
+function closeChartModal() {
+  document.getElementById('modal-tv-chart').classList.add('hidden');
+  document.getElementById('tv-chart-body').innerHTML = '';
+}
+
+// =========================================================================
+// Client-Side Risk & Analytics Engine (mirrors Python backend)
 // =========================================================================
 function defaultCloudConfig() {
   return {
@@ -255,9 +418,7 @@ function defaultCloudConfig() {
 
 function loadCloudConfig(fetchedDefault) {
   const saved = localStorage.getItem(LS_KEYS.config);
-  if (saved) {
-    try { return JSON.parse(saved); } catch {}
-  }
+  if (saved) { try { return JSON.parse(saved); } catch {} }
   return fetchedDefault || defaultCloudConfig();
 }
 
@@ -274,11 +435,8 @@ function saveCloudConfig(cfg) {
 }
 
 function loadCloudTrades() {
-  try {
-    return JSON.parse(localStorage.getItem(LS_KEYS.trades) || '[]');
-  } catch {
-    return [];
-  }
+  try { return JSON.parse(localStorage.getItem(LS_KEYS.trades) || '[]'); }
+  catch { return []; }
 }
 
 function saveCloudTrades(trades) {
@@ -554,37 +712,68 @@ function computeAnalyticsClientSide(trades) {
 }
 
 // =========================================================================
-// Data Loader (Dual Mode)
+// Dual-Source Instant Data Loader (live-data branch first -> fallback ./data)
 // =========================================================================
+async function fetchJsonOpt(url) {
+  try {
+    const r = await fetch(url, { cache: 'no-store' });
+    return r.ok ? await r.json() : null;
+  } catch {
+    return null;
+  }
+}
+
 async function loadOverview() {
   try {
     if (STATE.mode === 'local') {
       const data = await apiJson('./api/overview');
-      STATE = { ...STATE, ...data };
+      STATE = { ...STATE, ...data, dataSourceLabel: '本機即時伺服器 (SQLite + Yahoo/SEC)' };
     } else {
       const bust = `?t=${Date.now()}`;
-      const fetchOpt = async (u) => {
-        try { const r = await fetch(u + bust, { cache: 'no-store' }); return r.ok ? await r.json() : null; }
-        catch { return null; }
-      };
-      const [manifest, cfgDef, etf, vcp, sc] = await Promise.all([
-        fetchOpt('./data/manifest.json'),
-        fetchOpt('./data/config.default.json'),
-        fetchOpt('./data/deemer_etf_latest.json'),
-        fetchOpt('./data/minervini_vcp_latest.json'),
-        fetchOpt('./data/smallcap_radar_latest.json'),
+      const repo = detectCloudRepoFromLocation();
+      const rawBase = `https://raw.githubusercontent.com/${repo}/live-data/`;
+      const localBase = './data/';
+
+      // Compare live-data manifest vs local Pages manifest, use whichever is NEWER!
+      const [rawMan, locMan] = await Promise.all([
+        fetchJsonOpt(rawBase + 'manifest.json' + bust),
+        fetchJsonOpt(localBase + 'manifest.json' + bust),
       ]);
+
+      let base = localBase;
+      let chosenMan = locMan;
+      STATE.dataSourceLabel = 'GitHub Pages 備援快照';
+      if (rawMan && rawMan.deployed_at) {
+        const rawT = new Date(rawMan.deployed_at).getTime();
+        const locT = (locMan && locMan.deployed_at) ? new Date(locMan.deployed_at).getTime() : 0;
+        if (rawT >= locT) {
+          base = rawBase;
+          chosenMan = rawMan;
+          STATE.dataSourceLabel = 'GitHub live-data 零快取分支';
+        }
+      }
+
+      const [cfgDef, etf, vcp, sc, buyOps, hist] = await Promise.all([
+        fetchJsonOpt(base + 'config.default.json' + bust),
+        fetchJsonOpt(base + 'deemer_etf_latest.json' + bust),
+        fetchJsonOpt(base + 'minervini_vcp_latest.json' + bust),
+        fetchJsonOpt(base + 'smallcap_radar_latest.json' + bust),
+        fetchJsonOpt(base + 'buy_opportunities_latest.json' + bust),
+        fetchJsonOpt(base + 'scan_history.json' + bust),
+      ]);
+
       const cfg = loadCloudConfig(cfgDef);
       const trades = loadCloudTrades();
       const regLv = (etf && etf.regime) ? etf.regime.recommended_exposure_level : 2;
-      STATE.manifest = manifest;
-      if (manifest && manifest.github_repository) STATE.cloudRepo = manifest.github_repository;
-      else STATE.cloudRepo = detectCloudRepoFromLocation();
-      if (manifest && manifest.workflow_file) STATE.workflowFile = manifest.workflow_file;
+      STATE.manifest = chosenMan;
+      STATE.cloudRepo = (chosenMan && chosenMan.github_repository) || repo;
+      STATE.workflowFile = (chosenMan && chosenMan.workflow_file) || 'hourly_scan.yml';
       STATE.config = cfg;
       STATE.etf_scan = etf;
       STATE.vcp_scan = vcp;
       STATE.smallcap_scan = sc;
+      STATE.buy_opportunities = buyOps;
+      STATE.scan_history = (hist && Array.isArray(hist.runs)) ? hist.runs : [];
       STATE.trades = trades;
       STATE.risk_status = evaluateRiskClientSide(trades, cfg, regLv);
       STATE.analytics = computeAnalyticsClientSide(trades);
@@ -597,7 +786,90 @@ async function loadOverview() {
 }
 
 // =========================================================================
-// GitHub Actions Live Status & True One-Click Cloud Scan Trigger
+// Live Streaming Quote Updater (Local / Finnhub Free / Cloudflare Worker)
+// =========================================================================
+function collectPrioritySymbols() {
+  const syms = new Set(['SPY', 'QQQ', 'IWM']);
+  const bo = STATE.buy_opportunities;
+  if (bo) {
+    (bo.top_picks || []).forEach(p => syms.add(p.symbol));
+    (bo.vcp_buys || []).slice(0, 8).forEach(p => syms.add(p.symbol));
+    (bo.smallcap_buys || []).slice(0, 6).forEach(p => syms.add(p.symbol));
+  }
+  return Array.from(syms).slice(0, 22);
+}
+
+async function refreshLiveQuotes(manual = false) {
+  const syms = collectPrioritySymbols();
+  if (!syms.length) return;
+  const txtEl = document.getElementById('live-quote-text');
+
+  try {
+    let incoming = {};
+    if (STATE.mode === 'local') {
+      const r = await fetchJsonOpt(`./api/quotes?symbols=${encodeURIComponent(syms.join(','))}`);
+      if (r && r.quotes) incoming = r.quotes;
+    } else {
+      const worker = (localStorage.getItem(LS_KEYS.workerUrl) || '').trim().replace(/\/+$/, '');
+      const fkey = (localStorage.getItem(LS_KEYS.finnhubKey) || '').trim();
+      if (worker) {
+        const r = await fetchJsonOpt(`${worker}/quotes?symbols=${encodeURIComponent(syms.join(','))}`);
+        if (r && r.quotes) incoming = r.quotes;
+      } else if (fkey) {
+        // Respect Finnhub 60/min free tier: query top 15 symbols in parallel
+        const batch = syms.slice(0, 15);
+        await Promise.all(batch.map(async s => {
+          const q = await fetchJsonOpt(`https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(s)}&token=${encodeURIComponent(fkey)}`);
+          if (q && q.c && q.c > 0) {
+            incoming[s] = { price: Number(q.c), change_pct: Number(q.dp || 0) };
+          }
+        }));
+      } else {
+        return;
+      }
+    }
+
+    const updatedCount = Object.keys(incoming).length;
+    if (updatedCount > 0) {
+      const nowMs = Date.now();
+      Object.entries(incoming).forEach(([sym, q]) => {
+        if (q && q.price) {
+          const prev = STATE.liveQuotes[sym] ? STATE.liveQuotes[sym].price : null;
+          STATE.liveQuotes[sym] = {
+            price: Number(q.price),
+            change_pct: q.change_pct != null ? Number(q.change_pct) : null,
+            dir: prev == null ? '' : (q.price > prev ? 'up' : (q.price < prev ? 'dn' : '')),
+            ts: nowMs,
+          };
+        }
+      });
+      if (txtEl) txtEl.textContent = `即時跳價 ${updatedCount} 檔 (${fmtHktClock(new Date())})`;
+      renderOpportunitiesBoard();
+      renderVcpTable();
+      if (manual) showToast(`⚡ 已更新 ${updatedCount} 檔即時報價！`);
+    } else if (manual) {
+      showToast('暫未取得即時報價，請確認 API Key 或 Worker 網址是否正確。');
+    }
+  } catch (e) {
+    if (manual) showToast('即時報價連線失敗：' + e.message);
+  }
+}
+
+function startLiveQuoteLoop() {
+  clearInterval(LIVE_QUOTE_TIMER);
+  if (!hasLiveQuoteProvider()) return;
+  const intervalMs = STATE.mode === 'local' ? 30000 : 25000;
+  refreshLiveQuotes(false);
+  LIVE_QUOTE_TIMER = setInterval(() => {
+    if (document.hidden) return;
+    const sess = computeUsMarketSession().code;
+    if (sess === 'CLOSED') return; // Save API quota on weekends/night
+    refreshLiveQuotes(false);
+  }, intervalMs);
+}
+
+// =========================================================================
+// GitHub Actions Live Status & One-Click Cloud Scan (hourly_scan.yml ~35s!)
 // =========================================================================
 function getGhHeaders(includeAuth = true) {
   const h = { Accept: 'application/vnd.github+json' };
@@ -609,17 +881,14 @@ function getGhHeaders(includeAuth = true) {
 async function fetchCloudActionsStatus() {
   if (STATE.mode !== 'cloud') return null;
   const repo = STATE.cloudRepo || detectCloudRepoFromLocation();
-  const wf = STATE.workflowFile || 'deploy_and_refresh.yml';
+  const wf = STATE.workflowFile || 'hourly_scan.yml';
   const url = `https://api.github.com/repos/${repo}/actions/workflows/${wf}/runs?per_page=3&_=${Date.now()}`;
   const badge = document.getElementById('cloud-actions-badge');
   try {
     let res = await fetch(url, { headers: getGhHeaders(true), cache: 'no-store' });
-    if (res.status === 401) {
-      // Retry without auth for public repo read
-      res = await fetch(url, { headers: getGhHeaders(false), cache: 'no-store' });
-    }
+    if (res.status === 401) res = await fetch(url, { headers: getGhHeaders(false), cache: 'no-store' });
     if (!res.ok) {
-      badge.textContent = '雲端排程：API 限流 (可點擊查看)';
+      badge.textContent = '雲端排程：點此查看 Actions ↗';
       badge.href = `https://github.com/${repo}/actions`;
       badge.className = 'actions-link';
       return null;
@@ -629,11 +898,11 @@ async function fetchCloudActionsStatus() {
     STATE.lastActionsRun = run;
     renderCloudActionsBadge(run, repo);
     if (run && (run.status === 'in_progress' || run.status === 'queued') && !CLOUD_POLL_TIMER) {
-      startCloudRunPolling(getLatestDataTimestamp(), run.id);
+      startCloudRunPolling(getLatestDataTimestamp(), run.id, new Date(run.created_at).getTime());
     }
     return run;
   } catch {
-    badge.textContent = '雲端排程：無法連線 GitHub API';
+    badge.textContent = '雲端排程：點此查看 Actions ↗';
     badge.href = `https://github.com/${repo}/actions`;
     badge.className = 'actions-link';
     return null;
@@ -652,15 +921,13 @@ function renderCloudActionsBadge(run, repo) {
   badge.href = run.html_url || `https://github.com/${repo}/actions`;
   if (run.status === 'in_progress' || run.status === 'queued') {
     const sec = Math.max(0, Math.floor((Date.now() - new Date(run.created_at).getTime()) / 1000));
-    badge.textContent = run.status === 'queued'
-      ? `⏳ 雲端排隊中 (${sec}s)`
-      : `🔄 雲端掃描執行中 (${sec}s)...`;
+    badge.textContent = run.status === 'queued' ? `⏳ 雲端排隊中 (${sec}s)` : `🔄 雲端掃描中 (${sec}s)...`;
     badge.className = 'actions-link running';
   } else if (run.conclusion === 'success') {
-    badge.textContent = `🟢 雲端上次執行：成功 (${fmtHktTime(run.updated_at).replace(' HKT', '')})`;
+    badge.textContent = `🟢 雲端上次掃描：成功 (${fmtHktShort(run.updated_at)} HKT)`;
     badge.className = 'actions-link ok';
   } else {
-    badge.textContent = `🔴 雲端上次執行：${run.conclusion || run.status} (點擊查看)`;
+    badge.textContent = `🔴 雲端上次掃描：${run.conclusion || run.status} ↗`;
     badge.className = 'actions-link fail';
   }
 }
@@ -672,12 +939,13 @@ async function checkCloudNow(userInitiated = false) {
   try {
     await loadOverview();
     await fetchCloudActionsStatus();
+    if (hasLiveQuoteProvider()) await refreshLiveQuotes(false);
     const newTs = getLatestDataTimestamp();
     if (userInitiated) {
       if (newTs && newTs !== prevTs) {
-        showToast(`✅ 已載入最新雲端美股數據（${fmtHktTime(newTs)}）！`, 4500);
+        showToast(`✅ 已從 live-data 載入最新掃描（${fmtHktTime(newTs)}）！`, 4500);
       } else {
-        showToast(`已於 ${fmtHktClock(STATE.lastCheckedAt)} 檢查：目前仍是 ${fmtHktTime(newTs)} 快照，欲重抓即時行情請按「🚀 一鍵雲端更新」。`, 5000);
+        showToast(`已於 ${fmtHktClock(STATE.lastCheckedAt)} 檢查：目前為 ${fmtHktTime(newTs)}，欲立即重掃請按「🚀 一鍵雲端掃描」。`, 4500);
       }
     }
   } finally {
@@ -686,94 +954,109 @@ async function checkCloudNow(userInitiated = false) {
 }
 
 function onPrimaryScanClick() {
-  if (STATE.mode === 'local') {
-    runAllScans(false);
-    return;
-  }
-  const pat = localStorage.getItem(LS_KEYS.ghPat);
-  if (pat) {
-    triggerGithubWorkflowDispatch();
-  } else {
-    openCloudSyncModal();
-  }
+  if (STATE.mode === 'local') { runAllScans(false); return; }
+  if (localStorage.getItem(LS_KEYS.ghPat)) triggerGithubWorkflowDispatch();
+  else openCloudSyncModal();
 }
 
 function openCloudSyncModal() {
-  const pat = localStorage.getItem(LS_KEYS.ghPat) || '';
-  document.getElementById('cloud-pat-input').value = pat;
-  document.getElementById('cloud-pat-status').textContent = pat
-    ? '✓ 目前已儲存 Token（僅存於本機瀏覽器），可直接按「儲存並立即雲端掃描」。'
-    : '尚未設定 Token。設定一次後，以後只要按「🚀 一鍵雲端更新」即可全自動重抓最新美股數據。';
-  document.getElementById('btn-clear-pat').classList.toggle('hidden', !pat);
+  const repo = STATE.cloudRepo || detectCloudRepoFromLocation();
+  document.getElementById('cloud-pat-input').value = localStorage.getItem(LS_KEYS.ghPat) || '';
+  document.getElementById('finnhub-key-input').value = localStorage.getItem(LS_KEYS.finnhubKey) || '';
+  document.getElementById('worker-url-input').value = localStorage.getItem(LS_KEYS.workerUrl) || '';
+  document.getElementById('cron-guide-pre').textContent =
+    `URL:    https://api.github.com/repos/${repo}/actions/workflows/hourly_scan.yml/dispatches\n` +
+    `Method: POST\n` +
+    `Header: Authorization: Bearer <你的 GitHub PAT>\n` +
+    `Header: Accept: application/vnd.github+json\n` +
+    `Header: Content-Type: application/json\n` +
+    `Body:   {"ref":"main"}`;
   document.getElementById('modal-cloud-sync').classList.remove('hidden');
 }
 
-function clearCloudPat() {
+function copyCronConfig() {
+  navigator.clipboard.writeText(document.getElementById('cron-guide-pre').textContent)
+    .then(() => showToast('已複製 cron-job.org 零延遲每小時排程設定！'));
+}
+
+function _persistCloudInputs() {
+  const pat = (document.getElementById('cloud-pat-input').value || '').trim();
+  const fk = (document.getElementById('finnhub-key-input').value || '').trim();
+  const wk = (document.getElementById('worker-url-input').value || '').trim();
+  if (pat) localStorage.setItem(LS_KEYS.ghPat, pat); else localStorage.removeItem(LS_KEYS.ghPat);
+  if (fk) localStorage.setItem(LS_KEYS.finnhubKey, fk); else localStorage.removeItem(LS_KEYS.finnhubKey);
+  if (wk) localStorage.setItem(LS_KEYS.workerUrl, wk); else localStorage.removeItem(LS_KEYS.workerUrl);
+  applyModeUi();
+  startLiveQuoteLoop();
+  return pat;
+}
+
+function saveCloudSettingsOnly() {
+  _persistCloudInputs();
+  closeModal('modal-cloud-sync');
+  showToast('已儲存即時報價與雲端授權設定（僅保存於本機瀏覽器）！');
+}
+
+function clearCloudSettings() {
   localStorage.removeItem(LS_KEYS.ghPat);
+  localStorage.removeItem(LS_KEYS.finnhubKey);
+  localStorage.removeItem(LS_KEYS.workerUrl);
+  STATE.liveQuotes = {};
+  clearInterval(LIVE_QUOTE_TIMER);
   applyModeUi();
   closeModal('modal-cloud-sync');
-  showToast('已從本機瀏覽器清除 GitHub Token。');
+  showToast('已清除本機瀏覽器內儲存的金鑰與設定。');
 }
 
 async function savePatAndTriggerScan() {
-  const val = (document.getElementById('cloud-pat-input').value || '').trim();
-  if (!val) {
+  const pat = _persistCloudInputs();
+  if (!pat) {
     showToast('請貼上 GitHub Fine-grained Token，或按左側「免 Token 手動觸發」按鈕。');
     return;
   }
-  localStorage.setItem(LS_KEYS.ghPat, val);
-  applyModeUi();
   closeModal('modal-cloud-sync');
   await triggerGithubWorkflowDispatch();
 }
 
 function openGithubActionsAndWatch() {
   const repo = STATE.cloudRepo || detectCloudRepoFromLocation();
-  const wf = STATE.workflowFile || 'deploy_and_refresh.yml';
   closeModal('modal-cloud-sync');
-  window.open(`https://github.com/${repo}/actions/workflows/${wf}`, '_blank');
-  const prevTs = getLatestDataTimestamp();
-  showSyncBanner('👀 已開啟 GitHub Actions 監聽模式：請在新分頁按「Run workflow」，此頁面將自動追蹤進度並在完成後自動更新數據...', '', `https://github.com/${repo}/actions/workflows/${wf}`);
-  startCloudRunPolling(prevTs, null, Date.now());
+  const url = `https://github.com/${repo}/actions/workflows/hourly_scan.yml`;
+  window.open(url, '_blank');
+  showSyncBanner('👀 監聽模式啟動：請在新分頁按「Run workflow」，完成後（約 35 秒）此頁將自動秒載最新數據...', '', url);
+  startCloudRunPolling(getLatestDataTimestamp(), null, Date.now());
 }
 
 async function triggerGithubWorkflowDispatch() {
   const pat = localStorage.getItem(LS_KEYS.ghPat);
   if (!pat) { openCloudSyncModal(); return; }
   const repo = STATE.cloudRepo || detectCloudRepoFromLocation();
-  const wf = STATE.workflowFile || 'deploy_and_refresh.yml';
   const prevTs = getLatestDataTimestamp();
   const btn = document.getElementById('btn-scan-live');
   btn.disabled = true;
   STATE.scanning = true;
-  showSyncBanner('🚀 正在向 GitHub 雲端送出三引擎掃描指令...', '', `https://github.com/${repo}/actions`);
+  showSyncBanner('🚀 正在向 GitHub 雲端送出全市場掃描指令（極速 live-data 模式，約 35 秒）...', '', `https://github.com/${repo}/actions`);
 
   try {
-    const res = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/${wf}/dispatches`, {
+    const res = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/hourly_scan.yml/dispatches`, {
       method: 'POST',
-      headers: {
-        ...getGhHeaders(true),
-        'Content-Type': 'application/json',
-      },
+      headers: { ...getGhHeaders(true), 'Content-Type': 'application/json' },
       body: JSON.stringify({ ref: 'main' }),
     });
     if (res.status === 204) {
-      showSyncBanner('⏳ 雲端掃描指令已送達！等待 GitHub Runner 啟動（通常 5–15 秒）...', '', `https://github.com/${repo}/actions`);
+      showSyncBanner('⏳ 掃描指令已送達！等待 GitHub Runner 啟動...', '', `https://github.com/${repo}/actions`);
       startCloudRunPolling(prevTs, null, Date.now());
     } else if (res.status === 401 || res.status === 403) {
-      STATE.scanning = false;
-      btn.disabled = false;
-      showSyncBanner('❌ Token 驗證失敗或權限不足：請確認 Fine-grained Token 已勾選 us-stock-system 的 Actions: Read and write 權限。', 'error');
+      STATE.scanning = false; btn.disabled = false;
+      showSyncBanner('❌ Token 權限不足：請確認 Fine-grained Token 已勾選 us-stock-system 的 Actions: Read and write。', 'error');
       openCloudSyncModal();
     } else {
       const txt = await res.text();
-      STATE.scanning = false;
-      btn.disabled = false;
+      STATE.scanning = false; btn.disabled = false;
       showSyncBanner(`❌ 觸發失敗 (HTTP ${res.status})：${txt.slice(0, 120)}`, 'error');
     }
   } catch (err) {
-    STATE.scanning = false;
-    btn.disabled = false;
+    STATE.scanning = false; btn.disabled = false;
     showSyncBanner('❌ 無法連線 GitHub API：' + err.message, 'error');
   }
 }
@@ -782,17 +1065,15 @@ function startCloudRunPolling(prevTs, knownRunId = null, triggeredAtMs = Date.no
   clearInterval(CLOUD_POLL_TIMER);
   const repo = STATE.cloudRepo || detectCloudRepoFromLocation();
   const btn = document.getElementById('btn-scan-live');
-  let phase = 'actions'; // 'actions' -> 'pages_wait'
+  let phase = 'actions';
   let completedAtMs = 0;
 
   CLOUD_POLL_TIMER = setInterval(async () => {
     const elapsedSec = Math.max(1, Math.floor((Date.now() - triggeredAtMs) / 1000));
     if (elapsedSec > 360) {
-      clearInterval(CLOUD_POLL_TIMER);
-      CLOUD_POLL_TIMER = null;
-      STATE.scanning = false;
-      if (btn) btn.disabled = false;
-      showSyncBanner('⏱ 監聽逾時，請直接點右側查看 GitHub Actions 執行進度。', 'error', `https://github.com/${repo}/actions`);
+      clearInterval(CLOUD_POLL_TIMER); CLOUD_POLL_TIMER = null;
+      STATE.scanning = false; if (btn) btn.disabled = false;
+      showSyncBanner('⏱ 監聽逾時，請點右側查看 GitHub Actions 進度。', 'error', `https://github.com/${repo}/actions`);
       return;
     }
 
@@ -800,46 +1081,42 @@ function startCloudRunPolling(prevTs, knownRunId = null, triggeredAtMs = Date.no
       const run = await fetchCloudActionsStatus();
       if (!run) return;
       const runCreatedMs = new Date(run.created_at).getTime();
-      const isTargetRun = (knownRunId && run.id === knownRunId) || (runCreatedMs >= triggeredAtMs - 15000);
-      if (!isTargetRun) {
+      const isTarget = (knownRunId && run.id === knownRunId) || (runCreatedMs >= triggeredAtMs - 20000);
+      if (!isTarget) {
         showSyncBanner(`⏳ 等待 GitHub 接收新掃描任務 (${elapsedSec}s)...`, '', `https://github.com/${repo}/actions`);
         return;
       }
       if (run.status === 'queued') {
-        showSyncBanner(`⏳ 雲端排隊啟動中 (${elapsedSec}s)...`, '', run.html_url);
+        showSyncBanner(`⏳ 雲端排隊中 (${elapsedSec}s)...`, '', run.html_url);
       } else if (run.status === 'in_progress') {
-        showSyncBanner(`⚙️ GitHub 雲端正在掃描 Deemer ETF ＋ Minervini VCP ＋ 小盤雷達 (${elapsedSec}s)...`, '', run.html_url);
+        showSyncBanner(`⚙️ 正在掃描 76 檔 ETF ＋ 250+ 檔全美股 ＋ 小盤 SEC 排雷 ＋ 買入建議 (${elapsedSec}s)...`, '', run.html_url);
       } else if (run.status === 'completed') {
         if (run.conclusion === 'success') {
-          phase = 'pages_wait';
+          phase = 'data_wait';
           completedAtMs = Date.now();
-          showSyncBanner(`📦 掃描與部署完成！正在等待 GitHub Pages CDN 更新最新數據 (${elapsedSec}s)...`, '', run.html_url);
+          showSyncBanner(`📦 掃描完成！正在從 live-data 零快取分支秒載最新買入機會 (${elapsedSec}s)...`, '', run.html_url);
         } else {
-          clearInterval(CLOUD_POLL_TIMER);
-          CLOUD_POLL_TIMER = null;
-          STATE.scanning = false;
-          if (btn) btn.disabled = false;
-          showSyncBanner(`❌ 雲端掃描失敗 (${run.conclusion})，請點右側查看錯誤日誌。`, 'error', run.html_url);
+          clearInterval(CLOUD_POLL_TIMER); CLOUD_POLL_TIMER = null;
+          STATE.scanning = false; if (btn) btn.disabled = false;
+          showSyncBanner(`❌ 雲端掃描失敗 (${run.conclusion})，請點右側查看日誌。`, 'error', run.html_url);
         }
       }
-    } else if (phase === 'pages_wait') {
+    } else if (phase === 'data_wait') {
       await loadOverview();
       const curTs = getLatestDataTimestamp();
-      const waitedCdn = Math.floor((Date.now() - completedAtMs) / 1000);
-      if ((curTs && curTs !== prevTs) || waitedCdn > 45) {
-        clearInterval(CLOUD_POLL_TIMER);
-        CLOUD_POLL_TIMER = null;
-        STATE.scanning = false;
-        if (btn) btn.disabled = false;
-        showSyncBanner(`✅ 雲端掃描更新完成！最新數據時間：${fmtHktTime(curTs)}`, 'done');
-        showToast(`✅ 已自動更新至最新美股掃描數據（${fmtHktTime(curTs)}）！`, 5000);
+      const waited = Math.floor((Date.now() - completedAtMs) / 1000);
+      if ((curTs && curTs !== prevTs) || waited > 25) {
+        clearInterval(CLOUD_POLL_TIMER); CLOUD_POLL_TIMER = null;
+        STATE.scanning = false; if (btn) btn.disabled = false;
+        showSyncBanner(`✅ 全市場掃描完成！已秒載最新數據與買入建議：${fmtHktTime(curTs)}`, 'done');
+        showToast(`✅ 已更新至最新數據（${fmtHktTime(curTs)}）！`, 5000);
       }
     }
-  }, 5000);
+  }, 4000);
 }
 
 // =========================================================================
-// Auto-Refresh Engine (Works in both Local and Cloud modes!)
+// Auto-Refresh Timer (Countdown)
 // =========================================================================
 function initAutoRefresh() {
   const savedMin = localStorage.getItem(LS_KEYS.refreshMin);
@@ -866,10 +1143,7 @@ function scheduleAutoRefresh() {
   clearInterval(REFRESH_TIMER);
   const mins = parseInt(document.getElementById('auto-refresh-select').value, 10) || 0;
   const cdEl = document.getElementById('refresh-countdown');
-  if (mins <= 0) {
-    cdEl.textContent = 'OFF';
-    return;
-  }
+  if (mins <= 0) { cdEl.textContent = 'OFF'; return; }
   REFRESH_REMAINING_SEC = mins * 60;
   updateCountdownLabel();
   REFRESH_TIMER = setInterval(async () => {
@@ -884,10 +1158,9 @@ function scheduleAutoRefresh() {
 }
 
 function updateCountdownLabel() {
-  const cdEl = document.getElementById('refresh-countdown');
   const m = Math.floor(REFRESH_REMAINING_SEC / 60);
   const s = REFRESH_REMAINING_SEC % 60;
-  cdEl.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  document.getElementById('refresh-countdown').textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
 async function triggerAutoRefreshTick() {
@@ -898,23 +1171,22 @@ async function triggerAutoRefreshTick() {
     await fetchCloudActionsStatus();
     const newTs = getLatestDataTimestamp();
     if (newTs && newTs !== prevTs) {
-      showToast(`✅ 自動刷新已拉取到最新雲端數據（${fmtHktTime(newTs)}）！`, 4500);
+      showToast(`✅ 自動刷新已載入最新雲端每小時掃描（${fmtHktTime(newTs)}）！`, 4500);
     }
     return;
   }
   const scope = document.getElementById('auto-refresh-scope').value;
   STATE.scanning = true;
-  showSyncBanner(scope === 'smallcap' ? '🔄 自動刷新中：更新小盤爆升雷達...' : '🔄 自動刷新中：重新掃描三引擎最新美股行情...');
+  showSyncBanner(scope === 'smallcap' ? '🔄 自動刷新：更新小盤雷達與即時報價...' : '🔄 自動刷新：重掃全市場三引擎與買入建議...');
   try {
     if (scope === 'smallcap') {
       await apiJson('./api/scan/smallcap', { method: 'POST', body: JSON.stringify({ demo: false }) });
     } else {
-      await apiJson('./api/scan/all', { method: 'POST', body: JSON.stringify({ demo: false, force_refresh: true }) });
+      await apiJson('./api/scan/all', { method: 'POST', body: JSON.stringify({ demo: false, force_refresh: true, expand_finviz: true }) });
     }
     await loadOverview();
-    showSyncBanner(`✅ 自動刷新完成！最新數據時間：${fmtHktTime(getLatestDataTimestamp())}`, 'done');
-    showToast('自動刷新完成！');
-  } catch (e) {
+    showSyncBanner(`✅ 自動刷新完成！${fmtHktTime(getLatestDataTimestamp())}`, 'done');
+  } catch {
     showSyncBanner('⚠️ 自動刷新暫時失敗，將於下個週期重試。', 'error');
   } finally {
     STATE.scanning = false;
@@ -925,8 +1197,11 @@ async function triggerAutoRefreshTick() {
 // Rendering
 // =========================================================================
 function renderAll() {
+  updateMarketSessionBadge();
   renderTopBar();
+  renderOpportunitiesBoard();
   renderOverviewTab();
+  renderScanHistory();
   renderEtfTable();
   renderVcpTable();
   renderSmallCapCards();
@@ -947,7 +1222,7 @@ function renderTopBar() {
   const reg = STATE.etf_scan && STATE.etf_scan.regime;
   const pillReg = document.getElementById('pill-regime');
   if (reg) {
-    pillReg.textContent = `大盤：${reg.light_zh} (${reg.score})`;
+    pillReg.textContent = `大盤：${reg.light === 'GREEN' ? '綠燈' : reg.light === 'YELLOW' ? '黃燈' : '紅燈'} (${reg.score})`;
     pillReg.className = `pill ${reg.light === 'GREEN' ? 'pill-green' : reg.light === 'YELLOW' ? 'pill-amber' : 'pill-red'}`;
   }
 
@@ -955,16 +1230,190 @@ function renderTopBar() {
   const sc = STATE.risk_status && STATE.risk_status.smallcap;
   if (cs) {
     const pe = document.getElementById('pill-elder');
-    pe.textContent = `Elder 6% 熱度：${cs.elder_heat_pct}% / ${cs.elder_limit_pct}%`;
+    pe.textContent = `Elder 6%：${cs.elder_heat_pct}%`;
     pe.className = `pill ${cs.elder_status === 'OK' ? 'pill-green' : cs.elder_status === 'WARNING' ? 'pill-amber' : 'pill-red'}`;
     const lvlSel = document.getElementById('calc-level');
     if (lvlSel && !window._userChangedLevel) lvlSel.value = String(cs.effective_exposure_level);
   }
   if (sc) {
     const ps = document.getElementById('pill-smallcap');
-    ps.textContent = `小盤日損：${sc.daily_r > 0 ? '+' : ''}${sc.daily_r}R`;
+    ps.textContent = `小盤：${sc.daily_r > 0 ? '+' : ''}${sc.daily_r}R`;
     ps.className = `pill ${sc.status === 'OK' ? 'pill-green' : 'pill-red'}`;
   }
+}
+
+function setOpFilter(f, btn) {
+  STATE.opFilter = f;
+  document.querySelectorAll('[data-op-filter]').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderOpportunitiesBoard();
+}
+
+function renderOpportunitiesBoard() {
+  const bo = STATE.buy_opportunities;
+  const grid = document.getElementById('opportunities-grid');
+  if (!bo) {
+    grid.innerHTML = '<div class="muted" style="padding:12px">尚未產生買入機會推薦，請等待雲端每小時掃描完成或按右上角「🚀 一鍵立即掃描」。</div>';
+    return;
+  }
+
+  const pos = bo.posture || {};
+  const cnt = bo.counts || {};
+  document.getElementById('op-posture-title').textContent = pos.title || '🎯 每小時買入機會推薦';
+  document.getElementById('op-posture-summary').textContent = pos.summary || '';
+  const cBadge = document.getElementById('op-count-badge');
+  cBadge.textContent = `已掃 ${cnt.stocks_scanned || 0} 股 + 76 ETF ｜ 推薦 ${cnt.total_buy_ideas || 0} ｜ 避雷 ${cnt.avoid_traps || 0}`;
+  cBadge.className = `badge ${pos.light === 'GREEN' ? 'badge-green' : pos.light === 'YELLOW' ? 'badge-amber' : 'badge-red'}`;
+
+  document.getElementById('cnt-top').textContent = `(${(bo.top_picks || []).length})`;
+  document.getElementById('cnt-vcp').textContent = `(${(bo.vcp_buys || []).length})`;
+  document.getElementById('cnt-etf').textContent = `(${(bo.etf_buys || []).length})`;
+  document.getElementById('cnt-sc').textContent = `(${(bo.smallcap_buys || []).length})`;
+  document.getElementById('cnt-avoid').textContent = `(${(bo.avoid_traps || []).length})`;
+  if (bo.disclaimer) document.getElementById('op-disclaimer').textContent = bo.disclaimer;
+
+  const cfg = STATE.config || defaultCloudConfig();
+  const effLv = (STATE.risk_status && STATE.risk_status.core_swing) ? STATE.risk_status.core_swing.effective_exposure_level : (pos.recommended_exposure_level ?? 2);
+  document.getElementById('op-sizing-note').textContent =
+    `股數已依你的資金 (${fmtUsd(cfg.account.total_equity_usd)} · Level ${effLv}) 即時換算`;
+
+  if (STATE.opFilter === 'AVOID') {
+    const traps = bo.avoid_traps || [];
+    grid.innerHTML = traps.map(t => `
+      <div class="op-card trap">
+        <div class="op-top">
+          <div>
+            <span class="op-sym">${t.symbol}</span>
+            <span class="badge badge-neutral" style="margin-left:6px">${t.source}</span>
+          </div>
+          <span class="badge badge-red">${t.trap_type}</span>
+        </div>
+        <div class="small-note" style="color:#fca5a5">${t.reason}</div>
+        <div class="op-footer">
+          <span class="muted">參考價 $${Number(t.price || 0).toFixed(2)}</span>
+          <button class="btn btn-sm btn-outline" onclick="openLiveChart('${t.symbol}')">📈 看圖確認</button>
+        </div>
+      </div>
+    `).join('') || '<div class="muted" style="padding:12px">目前無高風險避雷標的。</div>';
+    return;
+  }
+
+  let items = bo.top_picks || [];
+  if (STATE.opFilter === 'VCP') items = bo.vcp_buys || [];
+  else if (STATE.opFilter === 'ETF') items = bo.etf_buys || [];
+  else if (STATE.opFilter === 'SC') items = bo.smallcap_buys || [];
+
+  if (!items.length) {
+    grid.innerHTML = '<div class="muted" style="padding:12px">此策略分類目前沒有符合嚴格風控門檻的買入機會（寧缺勿濫，保持耐心等待！）。</div>';
+    return;
+  }
+
+  grid.innerHTML = items.map(p => {
+    const lq = STATE.liveQuotes[p.symbol];
+    const dispPx = lq ? lq.price : Number(p.price);
+    const dispChg = (lq && lq.change_pct != null) ? lq.change_pct : Number(p.ret_1d || 0);
+    const flashCls = lq ? (lq.dir === 'up' ? 'flash-up' : (lq.dir === 'dn' ? 'flash-dn' : '')) : '';
+    const liveCrossPivot = (p.engine_type === 'VCP_SWING' && lq && lq.price >= p.entry_price && p.action_code === 'BUY_STOP_ORDER');
+
+    // Recompute exact suggested shares for user's OWN equity!
+    const sz = calcPositionClientSide({
+      symbol: p.symbol,
+      engine_type: p.engine_type,
+      entry_price: p.entry_price,
+      stop_price: p.stop_price,
+      exposure_level: effLv,
+    }, cfg);
+    const sh = sz.status === 'ok' ? sz.recommended_shares : (p.suggested_shares_default || 0);
+    const riskDollar = sz.status === 'ok' ? fmtUsd(sz.dollar_risk_usd) : '';
+
+    let cardCls = 'stop-order';
+    let actBadge = 'badge-blue';
+    if (p.action_code === 'BUY_BREAKOUT' || liveCrossPivot) { cardCls = 'breakout'; actBadge = 'badge-green'; }
+    else if (p.engine_type === 'ETF_DEEMER') { cardCls = 'etf'; actBadge = 'badge-blue'; }
+    else if (p.engine_type === 'SMALLCAP_INTRA' || p.engine_type === 'EP_GAP') { cardCls = 'smallcap'; actBadge = 'badge-amber'; }
+    if (p.action_code === 'WATCH_ONLY') actBadge = 'badge-red';
+
+    const actText = liveCrossPivot ? '⚡ 即時剛突破樞紐！' : p.action_zh;
+    const reasonsHtml = (p.reasons || []).map(r => `<li>${r}</li>`).join('');
+
+    return `
+      <div class="op-card ${cardCls}">
+        <div class="op-top">
+          <div>
+            <span class="op-sym">${p.symbol}</span>
+            <span class="badge badge-neutral" style="margin-left:5px">${p.broker} · ${p.grade}</span>
+            <span class="badge badge-neutral" style="margin-left:3px">${p.sector_tag || ''}</span>
+            <div class="small-note" style="margin-top:2px">${p.name || ''} · ${p.horizon || ''}</div>
+          </div>
+          <div style="text-align:right">
+            <span class="badge ${actBadge}">${actText}</span>
+            <div class="small-note" style="margin-top:3px">信心分 <strong>${p.confidence}</strong></div>
+          </div>
+        </div>
+
+        <div class="op-price-row ${flashCls}">
+          <span class="op-price">$${dispPx.toFixed(2)}</span>
+          <span class="${dispChg >= 0 ? 'pos' : 'neg'}">${fmtPct(dispChg)}</span>
+          ${lq ? '<span class="live-pill">LIVE</span>' : ''}
+          <span class="small-note" style="margin:0">${p.metrics_summary || ''}</span>
+        </div>
+
+        <div class="op-levels">
+          <div><span>建議進場 (上限)</span><strong>$${Number(p.entry_price).toFixed(2)}</strong><span style="font-size:10px">≤ $${Number(p.max_chase_limit).toFixed(2)}</span></div>
+          <div><span>硬止損 (距%)</span><strong class="neg">$${Number(p.stop_price).toFixed(2)}</strong><span class="neg" style="font-size:10px">-${Number(p.stop_dist_pct).toFixed(1)}%</span></div>
+          <div><span>+2R 減碼</span><strong class="pos">$${Number(p.target_2r).toFixed(2)}</strong><span style="font-size:10px">+1R $${Number(p.target_1r).toFixed(2)}</span></div>
+          <div><span>+3R 追蹤</span><strong class="pos">$${Number(p.target_3r).toFixed(2)}</strong><span style="font-size:10px">建議 ${sh}股</span></div>
+        </div>
+
+        <ul class="op-reasons">${reasonsHtml}</ul>
+        <div class="op-hint">📋 ${p.order_hint} ${riskDollar ? `（建議 ${sh} 股 / 風險 ${riskDollar}）` : ''}</div>
+
+        <div class="op-footer">
+          <span class="small-note" style="margin:0;max-width:58%">${p.caution || ''}</span>
+          <div style="display:flex;gap:6px;flex-shrink:0">
+            <button class="btn btn-sm btn-outline" onclick="openLiveChart('${p.symbol}')">📈 即時K線</button>
+            <button class="btn btn-sm btn-primary" onclick="sendToCalc('${p.symbol}', '${p.engine_type}', ${p.entry_price}, ${p.stop_price})">算倉下單 →</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderScanHistory() {
+  const note = document.getElementById('history-source-note');
+  if (note) note.textContent = `資料源：${STATE.dataSourceLabel || '--'}`;
+  const tbody = document.getElementById('history-tbody');
+  const runs = STATE.scan_history || [];
+  if (!runs.length) {
+    tbody.innerHTML = '<tr><td colspan="9" class="muted">尚無歷史掃描心跳紀錄（雲端每次每小時執行後將自動累加近 72 筆）。</td></tr>';
+    return;
+  }
+  const evLabel = (e) => ({
+    schedule: '⏰ 每小時排程',
+    workflow_dispatch: '🚀 一鍵/外部觸發',
+    repository_dispatch: '⚡ API 排程觸發',
+    push: '📦 部署更新',
+    local_hourly_push: '💻 本機排程直推',
+  }[e] || e || '--');
+
+  tbody.innerHTML = runs.slice(0, 24).map(r => {
+    const lCls = r.regime_light === 'GREEN' ? 'badge-green' : r.regime_light === 'YELLOW' ? 'badge-amber' : 'badge-red';
+    const spyTxt = r.spy_price ? `$${Number(r.spy_price).toFixed(2)} (${r.spy_1d >= 0 ? '+' : ''}${Number(r.spy_1d || 0).toFixed(2)}%)` : '--';
+    return `
+      <tr>
+        <td><strong>${fmtHktTime(r.scanned_at)}</strong></td>
+        <td>${evLabel(r.event)}</td>
+        <td><span class="muted">${r.session || '--'}</span></td>
+        <td class="${(r.spy_1d || 0) >= 0 ? 'pos' : 'neg'}">${spyTxt}</td>
+        <td><span class="badge ${lCls}">${r.regime_light || '--'} ${r.regime_score ?? ''}</span></td>
+        <td>${r.stocks_scanned || '--'}</td>
+        <td><strong>${r.buy_ideas ?? 0}</strong> <span class="muted">(VCP ${r.vcp_buys ?? 0} / 小盤 ${r.smallcap_buys ?? 0})</span></td>
+        <td>${(r.top_sectors || []).join(', ') || '--'}</td>
+        <td><strong>${(r.top_picks || []).join(', ') || '--'}</strong></td>
+      </tr>
+    `;
+  }).join('');
 }
 
 function renderOverviewTab() {
@@ -1026,9 +1475,12 @@ function renderOverviewTab() {
           <strong>#${idx + 1} ${r.symbol}</strong> <span class="muted">${r.name}</span>
           <div class="small-note">SCTR ${r.sctr_score} ｜ 下跌日超額RS ${fmtPct(r.down_day_rs)} ${r.rs_new_high ? '｜ ★ RS近60高' : ''}</div>
         </div>
-        <div style="text-align:right">
-          <span class="badge badge-green">Deemer ${r.deemer_score}</span>
-          <div class="${r.ret_20d >= 0 ? 'pos' : 'neg'}" style="font-size:12px;margin-top:3px">20D ${fmtPct(r.ret_20d)}</div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <div style="text-align:right">
+            <span class="badge badge-green">Deemer ${r.deemer_score}</span>
+            <div class="${r.ret_20d >= 0 ? 'pos' : 'neg'}" style="font-size:12px;margin-top:3px">20D ${fmtPct(r.ret_20d)}</div>
+          </div>
+          <button class="btn btn-sm btn-outline" onclick="openLiveChart('${r.symbol}')">📈</button>
         </div>
       </div>
     `).join('');
@@ -1064,13 +1516,13 @@ function renderEtfTable() {
   const tbody = document.getElementById('etf-tbody');
   const ddBox = document.getElementById('etf-downday-cards');
   if (!scan || !scan.rankings) {
-    tbody.innerHTML = '<tr><td colspan="16" class="muted">尚未取得 ETF 掃描數據。</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="17" class="muted">尚未取得 ETF 掃描數據。</td></tr>';
     return;
   }
   document.getElementById('etf-asof').textContent = `資料日期：${scan.data_as_of || '--'} (${(scan.mode || '').toUpperCase()})`;
 
   ddBox.innerHTML = (scan.down_day_leaders || []).map(r => `
-    <div class="dd-chip">
+    <div class="dd-chip" style="cursor:pointer" onclick="openLiveChart('${r.symbol}')">
       <strong>${r.symbol} <span class="${r.down_day_rs >= 0 ? 'pos' : 'neg'}">${fmtPct(r.down_day_rs)}</span></strong>
       <span>${r.name} (Deemer ${r.deemer_score})</span>
     </div>
@@ -1103,6 +1555,7 @@ function renderEtfTable() {
       <td>${r.rs_new_high ? '<span class="badge badge-green">新高</span>' : '<span class="muted">-</span>'}</td>
       <td>${r.dual_momentum ? '<span class="badge badge-blue">PASS</span>' : '<span class="muted">-</span>'}</td>
       <td>${r.trend_state}</td>
+      <td><button class="btn btn-sm btn-outline" onclick="openLiveChart('${r.symbol}')">📈</button></td>
     </tr>
   `).join('');
 }
@@ -1121,8 +1574,9 @@ function renderVcpTable() {
     tbody.innerHTML = '<tr><td colspan="14" class="muted">尚未取得 Minervini VCP 掃描數據。</td></tr>';
     return;
   }
+  const disc = scan.dynamic_discovered ? `（含動態發現 +${scan.dynamic_discovered}）` : '';
   document.getElementById('vcp-summary-text').textContent =
-    `掃描 ${scan.total_scanned} 檔 → Stage-2 通過 ${scan.stage2_passed} 檔 → 貼近樞紐/突破 ${scan.actionable_count} 檔 (${(scan.mode || '').toUpperCase()})`;
+    `掃描 ${scan.total_scanned} 檔${disc} → Stage-2 通過 ${scan.stage2_passed} 檔 → 貼近樞紐/突破 ${scan.actionable_count} 檔`;
 
   const f = STATE.vcpFilter;
   const list = scan.candidates.filter(c => {
@@ -1133,24 +1587,37 @@ function renderVcpTable() {
   });
 
   tbody.innerHTML = list.map(c => {
+    const lq = STATE.liveQuotes[c.symbol];
+    const px = lq ? lq.price : Number(c.price);
+    const chg = (lq && lq.change_pct != null) ? lq.change_pct : Number(c.ret_1d || 0);
+    const distPiv = c.pivot_buy > 0 ? ((px / c.pivot_buy) - 1) * 100 : c.dist_to_pivot_pct;
     const gCls = c.grade.startsWith('A+') ? 'badge-green' : c.grade.startsWith('A') ? 'badge-blue' : c.grade.startsWith('B') ? 'badge-amber' : 'badge-neutral';
     const stopCls = c.stop_dist_pct <= 5 ? 'pos' : c.stop_dist_pct <= 8 ? '' : 'neg';
+    const alignLabel = c.sector_aligned
+      ? (c.aligned_via && c.aligned_via !== c.sector_etf ? `<span class="badge badge-green">★${c.aligned_via}</span>` : '<span class="badge badge-green">★強勢</span>')
+      : '';
+    const earnTag = c.earnings_warning ? `<div class="small-note" style="color:#f87171">⏰ ${c.days_to_earnings}天後財報</div>` : '';
+    const pRvol = c.projected_rvol != null ? c.projected_rvol : c.today_rvol;
+
     return `
       <tr>
-        <td><strong>${c.symbol}</strong><div class="small-note">${c.theme || ''}</div></td>
+        <td><strong>${c.symbol}</strong><div class="small-note">${c.theme || ''}</div>${earnTag}</td>
         <td><span class="badge ${gCls}">${c.grade}</span></td>
         <td><strong>${c.vcp_score}</strong></td>
         <td>${c.rs_rank}</td>
         <td>${c.template_score}</td>
-        <td>${c.sector_etf} ${c.sector_aligned ? '<span class="badge badge-green">★強勢</span>' : ''}</td>
-        <td>$${c.price.toFixed(2)}</td>
+        <td>${c.sector_etf} ${alignLabel}</td>
+        <td>$${px.toFixed(2)} ${lq ? '<span class="live-pill">LIVE</span>' : ''}<div class="${chg >= 0 ? 'pos' : 'neg'}" style="font-size:11px">${fmtPct(chg)}</div></td>
         <td>${c.setup_status}</td>
         <td>${c.contractions}</td>
-        <td class="${c.vol_dryup_ratio <= 0.70 ? 'pos' : ''}">${c.vol_dryup_ratio}x</td>
-        <td><strong>$${c.pivot_buy.toFixed(2)}</strong> <span class="muted">(${fmtPct(c.dist_to_pivot_pct)})</span></td>
+        <td><span class="${c.vol_dryup_ratio <= 0.70 ? 'pos' : ''}">${c.vol_dryup_ratio}x</span> <span class="muted">/ ${pRvol}x</span></td>
+        <td><strong>$${c.pivot_buy.toFixed(2)}</strong> <span class="muted">(${fmtPct(distPiv)})</span></td>
         <td class="${stopCls}">$${c.suggested_stop.toFixed(2)} (${c.stop_dist_pct}%)</td>
         <td>$${c.target_2r} / $${c.target_3r}</td>
-        <td><button class="btn btn-sm btn-primary" onclick="sendToCalc('${c.symbol}', 'VCP_SWING', ${c.pivot_buy}, ${c.suggested_stop})">算倉 →</button></td>
+        <td>
+          <button class="btn btn-sm btn-outline" onclick="openLiveChart('${c.symbol}')">📈</button>
+          <button class="btn btn-sm btn-primary" onclick="sendToCalc('${c.symbol}', 'VCP_SWING', ${c.pivot_buy}, ${c.suggested_stop})">算倉</button>
+        </td>
       </tr>
     `;
   }).join('') || '<tr><td colspan="14" class="muted">此篩選條件下無候選標的。</td></tr>';
@@ -1160,20 +1627,22 @@ function renderSmallCapCards() {
   const scan = STATE.smallcap_scan;
   const box = document.getElementById('smallcap-cards');
   if (!scan || !scan.movers || !scan.movers.length) {
-    box.innerHTML = '<div class="card"><p class="muted">目前尚無小體量爆升候選股。</p></div>';
+    box.innerHTML = '<div class="card"><p class="muted">目前尚無符合嚴格市值與漲幅門檻的小體量爆升候選股。</p></div>';
     return;
   }
 
   box.innerHTML = scan.movers.map(m => {
     const dil = m.dilution || {};
     const dCls = dil.risk_level === 'HIGH' ? 'badge-red' : dil.risk_level === 'MEDIUM' ? 'badge-amber' : dil.risk_level === 'LOW' ? 'badge-green' : 'badge-neutral';
-    const estStop = (m.price * 0.92).toFixed(2);
+    const estStop = (m.day_low && m.day_low < m.price && ((m.price - m.day_low) / m.price) <= 0.1) ? m.day_low.toFixed(2) : (m.price * 0.92).toFixed(2);
     const engineChoice = (m.setup_type || '').startsWith('C2') ? 'EP_GAP' : 'SMALLCAP_INTRA';
     const filingsHtml = (dil.filings || []).slice(0, 3).map(f =>
       `<div>• [${f.form}] ${f.date} (${f.days_ago}天前) — ${f.description}</div>`
     ).join('');
-    const newsHtml = (m.news || []).map(n => `<li>${n.title} <span class="muted">(${n.publisher})</span></li>`).join('');
+    const newsHtml = (m.news || []).map(n => `<li>${n.title} <span class="muted">(${n.publisher} ${n.published || ''})</span></li>`).join('');
     const warnHtml = (m.checklist_warnings || []).map(w => `<div class="sc-warn">⚠ ${w}</div>`).join('');
+    const pRvol = m.projected_rvol != null ? m.projected_rvol : m.rvol;
+    const extHtml = m.ext_price ? `<span class="badge badge-blue" style="margin-left:6px">${m.ext_label} $${m.ext_price.toFixed(2)} (${fmtPct(m.ext_change_pct)})</span>` : '';
 
     return `
       <div class="card">
@@ -1185,18 +1654,19 @@ function renderSmallCapCards() {
           <span class="badge ${m.readiness_score >= 70 ? 'badge-green' : m.readiness_score >= 50 ? 'badge-amber' : 'badge-red'}">備戰分 ${m.readiness_score}</span>
         </div>
         <div class="sc-card-meta">
-          <div class="sc-price">$${Number(m.price).toFixed(2)} <span class="${m.change_pct >= 0 ? 'pos' : 'neg'}">${fmtPct(m.change_pct)}</span></div>
-          <div class="muted">RVOL: <strong>${m.rvol}x</strong> ｜ 市值: ${m.market_cap_m ? `$${m.market_cap_m}M` : 'N/A'}</div>
+          <div class="sc-price">$${Number(m.price).toFixed(2)} <span class="${m.change_pct >= 0 ? 'pos' : 'neg'}">${fmtPct(m.change_pct)}</span>${extHtml}</div>
+          <div class="muted">RVOL: <strong>${pRvol}x</strong> ｜ 市值: ${m.market_cap_m ? `$${m.market_cap_m}M` : 'N/A'}</div>
         </div>
         <div style="margin-bottom:8px">
           <span class="badge ${dCls}">SEC 稀釋防線：${dil.risk_level || 'UNKNOWN'}</span>
-          <div class="small-note">${dil.label_zh || ''} ${dil.edgar_url ? `<a href="${dil.edgar_url}" target="_blank">查看 EDGAR</a>` : ''}</div>
+          <div class="small-note">${dil.label_zh || ''} ${dil.edgar_url ? `<a href="${dil.edgar_url}" target="_blank">查看 EDGAR ↗</a>` : ''}</div>
           ${filingsHtml ? `<div class="small-note" style="color:#fca5a5">${filingsHtml}</div>` : ''}
         </div>
         <div class="small-note"><strong>操作建議：</strong>${m.setup_action}</div>
         ${newsHtml ? `<ul class="sc-news">${newsHtml}</ul>` : ''}
         ${warnHtml}
-        <div style="margin-top:12px;text-align:right">
+        <div style="margin-top:12px;display:flex;justify-content:flex-end;gap:8px">
+          <button class="btn btn-sm btn-outline" onclick="openLiveChart('${m.symbol}')">📈 即時K線</button>
           <button class="btn btn-sm btn-primary" onclick="sendToCalc('${m.symbol}', '${engineChoice}', ${m.price}, ${estStop})">帶入富途專桶算倉 →</button>
         </div>
       </div>
@@ -1285,24 +1755,16 @@ function copyOrderTicket() {
 
 async function logTradeFromCalc() {
   if (!STATE.lastCalc || STATE.lastCalc.recommended_shares <= 0) {
-    showToast('請先完成有效的倉位計算！');
-    return;
+    showToast('請先完成有效的倉位計算！'); return;
   }
   const c = STATE.lastCalc;
   const sym = (document.getElementById('calc-symbol').value || '').trim().toUpperCase();
   if (!sym) { showToast('請輸入股票代號！'); return; }
   const grade = document.getElementById('calc-grade').value;
   const payload = {
-    symbol: sym,
-    engine_type: c.engine_type,
-    bucket: c.bucket,
-    broker: c.broker,
-    entry_price: c.entry_price,
-    initial_stop: c.stop_price,
-    current_stop: c.stop_price,
-    shares: c.recommended_shares,
-    setup_grade: grade,
-    discipline_ok: grade !== 'FOMO',
+    symbol: sym, engine_type: c.engine_type, bucket: c.bucket, broker: c.broker,
+    entry_price: c.entry_price, initial_stop: c.stop_price, current_stop: c.stop_price,
+    shares: c.recommended_shares, setup_grade: grade, discipline_ok: grade !== 'FOMO',
     notes: document.getElementById('calc-notes').value || '',
   };
 
@@ -1312,17 +1774,10 @@ async function logTradeFromCalc() {
     const trades = loadCloudTrades();
     const id = trades.length ? Math.max(...trades.map(t => t.id)) + 1 : 1;
     trades.unshift({
-      id,
-      ...payload,
-      status: 'OPEN',
-      entry_date: new Date().toISOString().slice(0, 10),
-      exit_date: null,
-      exit_price: null,
+      id, ...payload, status: 'OPEN', entry_date: new Date().toISOString().slice(0, 10),
+      exit_date: null, exit_price: null,
       initial_risk_usd: Math.round(Math.abs(payload.entry_price - payload.initial_stop) * payload.shares * 100) / 100,
-      realized_pnl: 0,
-      return_pct: 0,
-      r_multiple: 0,
-      rule_violation: '',
+      realized_pnl: 0, return_pct: 0, r_multiple: 0, rule_violation: '',
     });
     saveCloudTrades(trades);
   }
@@ -1442,7 +1897,7 @@ async function moveToBE(tradeId) {
     const t = trades.find(x => x.id === tradeId);
     if (t) { t.current_stop = t.entry_price; saveCloudTrades(trades); }
   }
-  showToast('已將止損上移至成本保本，Elder 6% 未保護風險已即時釋放！');
+  showToast('已將止損上移至成本保本，Elder 6% 未保護風險已釋放！');
   await loadOverview();
 }
 
@@ -1462,8 +1917,7 @@ async function confirmCloseTrade() {
   const exitPrice = parseFloat(document.getElementById('close-exit-price').value);
   if (!exitPrice || exitPrice <= 0) { showToast('請輸入有效的出場價！'); return; }
   const payload = {
-    status: 'CLOSED',
-    exit_price: exitPrice,
+    status: 'CLOSED', exit_price: exitPrice,
     exit_date: document.getElementById('close-exit-date').value,
     discipline_ok: document.getElementById('close-discipline').value === 'true',
     rule_violation: document.getElementById('close-violation').value,
@@ -1489,19 +1943,13 @@ async function confirmCloseTrade() {
 
 async function removeTrade(id) {
   if (!confirm('確定刪除此筆交易紀錄？')) return;
-  if (STATE.mode === 'local') {
-    await apiJson(`./api/trades/${id}`, { method: 'DELETE' });
-  } else {
-    saveCloudTrades(loadCloudTrades().filter(t => t.id !== id));
-  }
+  if (STATE.mode === 'local') await apiJson(`./api/trades/${id}`, { method: 'DELETE' });
+  else saveCloudTrades(loadCloudTrades().filter(t => t.id !== id));
   await loadOverview();
 }
 
 function exportJournalCsvAction() {
-  if (STATE.mode === 'local') {
-    window.location.href = './api/export/csv';
-    return;
-  }
+  if (STATE.mode === 'local') { window.location.href = './api/export/csv'; return; }
   const fields = ['id','symbol','engine_type','bucket','broker','status','setup_grade','entry_date','exit_date','entry_price','initial_stop','current_stop','exit_price','shares','initial_risk_usd','realized_pnl','return_pct','r_multiple','discipline_ok','rule_violation','notes'];
   const lines = [fields.join(',')].concat(
     (STATE.trades || []).map(t => fields.map(k => `"${String(t[k] ?? '').replace(/"/g, '""')}"`).join(','))
@@ -1514,26 +1962,23 @@ function exportJournalCsvAction() {
 }
 
 // =========================================================================
-// Scanner Actions
+// Scanner Triggers
 // =========================================================================
 async function runAllScans(demo) {
-  if (STATE.mode === 'cloud') {
-    onPrimaryScanClick();
-    return;
-  }
+  if (STATE.mode === 'cloud') { onPrimaryScanClick(); return; }
   const b1 = document.getElementById('btn-scan-live');
   const b2 = document.getElementById('btn-scan-demo');
   b1.disabled = b2.disabled = true;
   STATE.scanning = true;
-  showSyncBanner(demo ? '⚙️ 正在產生三引擎示範數據...' : '🚀 正在即時掃描 Deemer ETF ＋ Minervini VCP ＋ 小盤雷達（約 15–30 秒）...');
+  showSyncBanner(demo ? '⚙️ 正在產生示範數據...' : '🚀 正在掃描 76 ETF ＋ 250+ 全美股 ＋ 小盤 SEC 排雷 ＋ 買入建議（約 20–35 秒）...');
   try {
-    const res = await apiJson('./api/scan/all', { method: 'POST', body: JSON.stringify({ demo, force_refresh: !demo }) });
+    const res = await apiJson('./api/scan/all', { method: 'POST', body: JSON.stringify({ demo, force_refresh: !demo, expand_finviz: true }) });
     await loadOverview();
     if (res.etf && res.etf.status !== 'ok') {
       showSyncBanner('⚠️ 即時行情連線失敗，可先用「示範掃描」預覽系統。', 'error');
     } else {
-      showSyncBanner(`✅ ${demo ? '示範數據' : '三引擎即時掃描'}完成！最新時間：${fmtHktTime(getLatestDataTimestamp())}`, 'done');
-      showToast(demo ? '示範數據掃描完成！' : '三引擎即時掃描全部完成！');
+      showSyncBanner(`✅ 掃描完成！最新時間：${fmtHktTime(getLatestDataTimestamp())}`, 'done');
+      showToast('全市場掃描與買入機會推薦已更新！');
     }
   } finally {
     STATE.scanning = false;
@@ -1542,29 +1987,26 @@ async function runAllScans(demo) {
 }
 
 async function runEtfScan(force, demo) {
-  if (STATE.mode === 'cloud') { await runAllScans(false); return; }
-  showToast('正在掃描 Walter Deemer 75 檔 ETF...', 12000);
+  if (STATE.mode === 'cloud') { onPrimaryScanClick(); return; }
+  showToast('正在掃描 76 檔 ETF...', 12000);
   const res = await apiJson('./api/scan/etf', { method: 'POST', body: JSON.stringify({ force_refresh: force, demo }) });
   await loadOverview();
   showToast(res.status === 'ok' ? 'ETF 掃描完成！' : (res.message || '掃描失敗'));
 }
 
 async function runVcpScan(demo) {
-  if (STATE.mode === 'cloud') { await runAllScans(false); return; }
+  if (STATE.mode === 'cloud') { onPrimaryScanClick(); return; }
   const expand = document.getElementById('vcp-expand-finviz').checked;
   const custom = document.getElementById('vcp-custom-syms').value;
-  showToast('正在掃描 Minervini Stage-2 與 VCP 收縮型態...', 15000);
-  await apiJson('./api/scan/vcp', {
-    method: 'POST',
-    body: JSON.stringify({ expand_finviz: expand, custom_symbols: custom, demo }),
-  });
+  showToast('正在掃描全市場 Minervini Stage-2 與 VCP...', 15000);
+  await apiJson('./api/scan/vcp', { method: 'POST', body: JSON.stringify({ expand_finviz: expand, custom_symbols: custom, demo }) });
   await loadOverview();
   showToast('VCP 掃描完成！');
 }
 
 async function runSmallCapScan(demo) {
-  if (STATE.mode === 'cloud') { await runAllScans(false); return; }
-  showToast('正在掃描小體量爆升股並執行 SEC EDGAR 稀釋檢核...', 15000);
+  if (STATE.mode === 'cloud') { onPrimaryScanClick(); return; }
+  showToast('正在掃描爆量小盤股與 SEC 稀釋檔案...', 15000);
   await apiJson('./api/scan/smallcap', { method: 'POST', body: JSON.stringify({ demo }) });
   await loadOverview();
   showToast('小盤爆升雷達更新完成！');
@@ -1574,11 +2016,10 @@ async function runSmallCapCustom() {
   const syms = document.getElementById('sc-custom-syms').value.trim();
   if (!syms) { showToast('請輸入至少一個代號！'); return; }
   if (STATE.mode === 'cloud') {
-    window.open(`https://finviz.com/quote.ashx?t=${encodeURIComponent(syms.split(',')[0].trim().toUpperCase())}`, '_blank');
-    showToast('雲端靜態模式已開啟 Finviz 報價頁；深查多股請使用本機版！');
+    openLiveChart(syms.split(',')[0].trim().toUpperCase());
     return;
   }
-  showToast(`正在深查 ${syms} 報價、催化新聞與 SEC 稀釋檔案...`, 15000);
+  showToast(`正在深查 ${syms} 報價、新聞與 SEC 稀釋檔案...`, 15000);
   await apiJson('./api/scan/smallcap', { method: 'POST', body: JSON.stringify({ custom_symbols: syms, demo: false }) });
   await loadOverview();
   showToast('指定小盤股深查完成！');
@@ -1591,10 +2032,10 @@ async function runSingleSecCheck() {
   box.classList.remove('hidden');
   if (STATE.mode === 'cloud') {
     const url = `https://www.sec.gov/edgar/browse/?CIK=${encodeURIComponent(sym)}`;
-    box.innerHTML = `雲端靜態模式受瀏覽器 CORS 限制，請直接點此檢視 <strong>${sym}</strong> 的 <a href="${url}" target="_blank">SEC EDGAR 官方 424B5 / S-3 檔案頁 ↗</a>（或在本機模式自動解析）。`;
+    box.innerHTML = `雲端靜態模式受瀏覽器 CORS 限制，請點此檢視 <strong>${sym}</strong> 的 <a href="${url}" target="_blank">SEC EDGAR 官方 424B5 / S-3 檔案頁 ↗</a>（每小時自動掃描的雷達卡片均已由雲端伺服器完成自動解析）。`;
     return;
   }
-  box.innerHTML = `正在向 SEC EDGAR 查詢 <strong>${sym}</strong> 過去一年增發與貨架註冊紀錄...`;
+  box.innerHTML = `正在向 SEC EDGAR 查詢 <strong>${sym}</strong> 過去一年增發申報...`;
   const res = await apiJson(`./api/sec-check?symbol=${encodeURIComponent(sym)}`);
   const dCls = res.risk_level === 'HIGH' ? 'badge-red' : res.risk_level === 'MEDIUM' ? 'badge-amber' : res.risk_level === 'LOW' ? 'badge-green' : 'badge-neutral';
   const filings = (res.filings || []).map(f =>
@@ -1609,7 +2050,9 @@ async function runSingleSecCheck() {
 
 function copyTvList(kind) {
   let syms = [];
-  if (kind === 'etf' && STATE.etf_scan && STATE.etf_scan.rankings) {
+  if (kind === 'picks' && STATE.buy_opportunities && STATE.buy_opportunities.top_picks) {
+    syms = [...new Set(STATE.buy_opportunities.top_picks.map(p => p.symbol))];
+  } else if (kind === 'etf' && STATE.etf_scan && STATE.etf_scan.rankings) {
     syms = STATE.etf_scan.rankings.filter(r => !r.tactical).slice(0, 20).map(r => r.symbol);
   } else if (kind === 'vcp' && STATE.vcp_scan && STATE.vcp_scan.candidates) {
     syms = STATE.vcp_scan.candidates.slice(0, 25).map(c => c.symbol);
@@ -1657,13 +2100,15 @@ async function saveSettings() {
     saveCloudConfig(cfg);
   }
   closeModal('modal-settings');
-  showToast(STATE.mode === 'cloud' ? '已私密儲存於本機瀏覽器！' : '已儲存帳戶與風控設定！');
+  showToast(STATE.mode === 'cloud' ? '已私密儲存於本機瀏覽器並重新換算推薦股數！' : '已儲存帳戶與風控設定！');
   await loadOverview();
   runRiskCalc();
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('calc-level').addEventListener('change', () => { window._userChangedLevel = true; });
+  updateMarketSessionBadge();
+  initTickerTape();
   await detectMode();
   applyModeUi();
   initAutoRefresh();
@@ -1671,8 +2116,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (STATE.mode === 'cloud') {
     await fetchCloudActionsStatus();
   }
-  // Keep relative data-age badge fresh every 15 seconds
+  startLiveQuoteLoop();
+
+  // Keep relative data-age badge & US market session clock alive every 15 seconds
   setInterval(() => {
+    updateMarketSessionBadge();
     const age = computeAgeInfo(getLatestDataTimestamp());
     const ageEl = document.getElementById('data-age-badge');
     if (ageEl) {

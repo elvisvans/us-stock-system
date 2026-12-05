@@ -1,10 +1,10 @@
 import argparse
 import json
-import sys
 
+from engine.buy_signals import generate_buy_opportunities
 from engine.deemer_etf_scan import run_deemer_etf_scan
 from engine.journal_manager import export_journal_csv, export_journal_excel
-from engine.market_data import check_sec_dilution
+from engine.market_data import check_sec_dilution, fetch_dynamic_market_screeners
 from engine.minervini_vcp_scan import run_minervini_vcp_scan
 from engine.risk_engine import calculate_position_size
 from engine.smallcap_radar import run_smallcap_radar
@@ -15,11 +15,11 @@ def _print_etf_summary(res: dict) -> None:
         print("[ERROR]", res.get("message"))
         return
     reg = res["regime"]
-    print("=" * 72)
+    print("=" * 76)
     print(f" [引擎一] Walter Deemer ETF 掃描 ({res['data_as_of']} | {res['mode'].upper()})")
     print(f" 市場燈號：{reg['light_zh']} ({reg['score']}/100) | 建議敞口：Level {reg['recommended_exposure_level']}")
     print(f" 市場廣度：{reg['breadth']['etfs_above_50sma_pct']}% ETF > 50MA | {reg['breadth']['etfs_above_200sma_pct']}% > 200MA")
-    print("=" * 72)
+    print("=" * 76)
     print(" Top 5 強勢板塊/主題 ETF:")
     for i, r in enumerate(res["top_sectors"], 1):
         print(
@@ -29,30 +29,46 @@ def _print_etf_summary(res: dict) -> None:
 
 
 def _print_vcp_summary(res: dict) -> None:
-    print("=" * 72)
+    print("=" * 76)
     print(
         f" [引擎二] Mark Minervini VCP 掃描 ({res['mode'].upper()}) | "
-        f"掃描 {res['total_scanned']} 檔 -> Stage2 通過 {res['stage2_passed']} 檔 -> 貼近樞紐/突破 {res['actionable_count']} 檔"
+        f"掃描 {res['total_scanned']} 檔 (動態發現 +{res.get('dynamic_discovered', 0)}) -> "
+        f"Stage2 {res['stage2_passed']} 檔 -> 樞紐/突破 {res['actionable_count']} 檔"
     )
-    print("=" * 72)
+    print("=" * 76)
     for c in res["candidates"][:12]:
         sec = f"{c['sector_etf']}★" if c["sector_aligned"] else c["sector_etf"]
         print(
             f"  {c['symbol']:5s} | {c['grade']:12s} | Score={c['vcp_score']:5.1f} | RS={c['rs_rank']:4.1f} | "
             f"{sec:6s} | Pivot={c['pivot_buy']:7.2f} | Stop={c['suggested_stop']:7.2f} ({c['stop_dist_pct']:4.1f}%) | "
-            f"DryUp={c['vol_dryup_ratio']:.2f}x | {c['setup_status']}"
+            f"DryUp={c['vol_dryup_ratio']:.2f}x | pRVOL={c.get('projected_rvol', c['today_rvol']):.2f}x | {c['setup_status']}"
         )
 
 
 def _print_smallcap_summary(res: dict) -> None:
-    print("=" * 72)
-    print(f" [引擎三] 小體量爆升雷達 ({res['mode'].upper()}) | 偵測 {res['total_found']} 檔")
-    print("=" * 72)
+    print("=" * 76)
+    print(f" [引擎三] 小體量爆升 / EP 雷達 ({res['mode'].upper()}) | 偵測 {res['total_found']} 檔")
+    print("=" * 76)
     for m in res["movers"][:10]:
         dil = m.get("dilution", {}).get("risk_level", "?")
+        mcap = f"${m['market_cap_m']:.0f}M" if m.get("market_cap_m") else "N/A"
         print(
-            f"  {m['symbol']:5s} | ${m['price']:6.2f} ({m['change_pct']:+6.1f}%) | RVOL={m['rvol']:5.1f}x | "
-            f"Score={m['readiness_score']:3d} | SEC稀釋={dil:6s} | {m['setup_type']}"
+            f"  {m['symbol']:5s} | ${m['price']:6.2f} ({m['change_pct']:+6.1f}%) | "
+            f"pRVOL={m.get('projected_rvol', m['rvol']):5.1f}x | Cap={mcap:7s} | "
+            f"Score={m['readiness_score']:3d} | SEC={dil:6s} | {m['setup_type']}"
+        )
+
+
+def _print_signals_summary(sig: dict) -> None:
+    pos = sig["posture"]
+    cnt = sig["counts"]
+    print("=" * 76)
+    print(f" [買入機會推薦] {pos['title']} | 候選 {cnt['total_buy_ideas']} (VCP {cnt['vcp_buys']} / ETF {cnt['etf_buys']} / 小盤 {cnt['smallcap_buys']}) | 避雷 {cnt['avoid_traps']}")
+    print("=" * 76)
+    for p in sig["top_picks"][:8]:
+        print(
+            f"  {p['symbol']:5s} | {p['engine_type']:14s} | {p['action_zh']:16s} | "
+            f"信心={p['confidence']:4.1f} | 進=${p['entry_price']:7.2f} | 損=${p['stop_price']:7.2f} ({p['stop_dist_pct']:4.1f}%) | 2R=${p['target_2r']:7.2f}"
         )
 
 
@@ -60,8 +76,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="US Equity 3-Engine Speculation System CLI")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
-    p_all = sub.add_parser("scan-all", help="依序執行三引擎完整掃描 (Deemer ETF -> Minervini VCP -> Small-Cap)")
-    p_all.add_argument("--expand-finviz", action="store_true", help="動態從 Finviz 擴展 Stage-2 個股清單")
+    p_all = sub.add_parser("scan-all", help="依序執行全市場三引擎掃描並產生買入機會推薦")
+    p_all.add_argument("--expand-finviz", action="store_true", help="啟用全市場動態篩選器擴展（Yahoo 5大榜 + Finviz）")
+    p_all.add_argument("--no-expand", action="store_true", help="僅掃描核心股票池（不呼叫動態篩選器）")
     p_all.add_argument("--force", action="store_true", help="忽略快取強制重抓行情")
     p_all.add_argument("--demo", action="store_true", help="使用離線示範數據測試")
 
@@ -70,7 +87,8 @@ def main() -> None:
     p_etf.add_argument("--demo", action="store_true")
 
     p_vcp = sub.add_parser("scan-vcp", help="執行引擎二：Mark Minervini VCP + 威科夫量縮掃描")
-    p_vcp.add_argument("--expand-finviz", action="store_true")
+    p_vcp.add_argument("--expand-finviz", action="store_true", default=True)
+    p_vcp.add_argument("--no-expand", action="store_true")
     p_vcp.add_argument("--symbols", type=str, default="", help="指定個股清單 (逗號分隔)")
     p_vcp.add_argument("--force", action="store_true")
     p_vcp.add_argument("--demo", action="store_true")
@@ -78,6 +96,8 @@ def main() -> None:
     p_sc = sub.add_parser("scan-smallcap", help="執行引擎三：小體量爆升股雷達 + SEC 稀釋掃雷")
     p_sc.add_argument("--symbols", type=str, default="", help="手動指定欲深查之小盤股 (逗號分隔)")
     p_sc.add_argument("--demo", action="store_true")
+
+    sub.add_parser("signals", help="依最新掃描結果重新產生買入機會推薦")
 
     p_sec = sub.add_parser("sec-check", help="單股 SEC EDGAR 424B5/S-3 稀釋風險速查")
     p_sec.add_argument("symbol", type=str)
@@ -99,27 +119,46 @@ def main() -> None:
     args = parser.parse_args()
 
     if args.cmd == "scan-all":
+        expand = (not args.no_expand)
+        shared_quotes = {} if (args.demo or not expand) else fetch_dynamic_market_screeners()
+        if shared_quotes:
+            print(f"[INFO] 已從 Yahoo Finance 5 大即時篩選器動態取得 {len(shared_quotes)} 檔市場活躍標的。")
         r1 = run_deemer_etf_scan(force_refresh=args.force, demo=args.demo)
         _print_etf_summary(r1)
-        r2 = run_minervini_vcp_scan(expand_finviz=args.expand_finviz, force_refresh=args.force, demo=args.demo)
+        r2 = run_minervini_vcp_scan(
+            expand_finviz=expand,
+            force_refresh=args.force,
+            demo=args.demo,
+            screener_quotes=shared_quotes,
+        )
         _print_vcp_summary(r2)
-        r3 = run_smallcap_radar(demo=args.demo)
+        r3 = run_smallcap_radar(demo=args.demo, screener_quotes=shared_quotes)
         _print_smallcap_summary(r3)
+        sig = generate_buy_opportunities(etf_res=r1, vcp_res=r2, sc_res=r3)
+        _print_signals_summary(sig)
     elif args.cmd == "scan-etf":
-        _print_etf_summary(run_deemer_etf_scan(force_refresh=args.force, demo=args.demo))
+        r1 = run_deemer_etf_scan(force_refresh=args.force, demo=args.demo)
+        _print_etf_summary(r1)
+        generate_buy_opportunities(etf_res=r1)
     elif args.cmd == "scan-vcp":
         syms = [s.strip() for s in args.symbols.split(",") if s.strip()] or None
-        _print_vcp_summary(
-            run_minervini_vcp_scan(
-                expand_finviz=args.expand_finviz, force_refresh=args.force, demo=args.demo, custom_symbols=syms
-            )
+        r2 = run_minervini_vcp_scan(
+            expand_finviz=(not args.no_expand),
+            force_refresh=args.force,
+            demo=args.demo,
+            custom_symbols=syms,
         )
+        _print_vcp_summary(r2)
+        generate_buy_opportunities(vcp_res=r2)
     elif args.cmd == "scan-smallcap":
         syms = [s.strip() for s in args.symbols.split(",") if s.strip()] or None
-        _print_smallcap_summary(run_smallcap_radar(custom_symbols=syms, demo=args.demo))
+        r3 = run_smallcap_radar(custom_symbols=syms, demo=args.demo)
+        _print_smallcap_summary(r3)
+        generate_buy_opportunities(sc_res=r3)
+    elif args.cmd == "signals":
+        _print_signals_summary(generate_buy_opportunities())
     elif args.cmd == "sec-check":
-        res = check_sec_dilution(args.symbol)
-        print(json.dumps(res, indent=2, ensure_ascii=False))
+        print(json.dumps(check_sec_dilution(args.symbol), indent=2, ensure_ascii=False))
     elif args.cmd == "size":
         res = calculate_position_size(
             engine_type=args.engine,

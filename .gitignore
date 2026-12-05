@@ -7,6 +7,8 @@ data/scan_results/*.xlsx
 
 # 靜態打包產物（由 GitHub Actions 自動建置）
 _site/
+_live_data/
+_tmp_prev_history.json
 
 # Python 與系統雜項
 __pycache__/

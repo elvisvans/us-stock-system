@@ -1,267 +1,392 @@
 {
   "status": "ok",
   "mode": "live",
-  "generated_at": "2026-12-03T16:43:34.317248+00:00",
-  "total_found": 6,
+  "generated_at": "2026-12-05T18:54:31.847616+00:00",
+  "market_session": {
+    "session": "CLOSED",
+    "label_zh": "美股週末休市",
+    "et_time": "2026-12-05 13:54 ET",
+    "hkt_time": "2026-12-06 02:54 HKT",
+    "is_dst": false,
+    "minutes_elapsed_regular": 0,
+    "volume_pace_multiplier": 1.0
+  },
+  "total_found": 14,
   "movers": [
     {
-      "symbol": "RGTI",
-      "company": "Rigetti Computing, Inc.",
-      "price": 11.97,
-      "change_pct": 15.59,
-      "volume": 33104124,
-      "avg_volume": 16841220,
-      "rvol": 1.97,
-      "market_cap_m": 4104.8,
-      "setup_type": "C2_EPISODIC_PIVOT (業績/催化跳空候選)",
-      "setup_action": "確認財報/重磅合約催化；5m ORB 進場、LOD 設止損，收強可轉短波段",
-      "readiness_score": 85,
+      "symbol": "SPWH",
+      "company": "Sportsman's Warehouse Holdings,",
+      "price": 1.65,
+      "change_pct": 17.02,
+      "ext_price": 1.59,
+      "ext_change_pct": -3.64,
+      "ext_label": "盤後",
+      "volume": 1177786,
+      "avg_volume": 295450,
+      "rvol": 3.99,
+      "projected_rvol": 3.99,
+      "market_cap_m": 64.6,
+      "day_high": 1.67,
+      "day_low": 1.44,
+      "setup_type": "C1_LOW_FLOAT_RUNNER (小體量催化爆升)",
+      "setup_action": "僅限開盤首 2 小時日內操作（5m ORB / 回踩 VWAP），+1.5R 減半，原則不過夜",
+      "readiness_score": 100,
       "dilution": {
-        "symbol": "RGTI",
+        "symbol": "SPWH",
         "risk_level": "LOW",
         "label_zh": "近期無明顯稀釋申報 (過去1年無 S-3/424B5/S-1)",
         "recent_offering_90d": false,
         "active_shelf_365d": false,
         "filings": [],
-        "edgar_url": "https://www.sec.gov/edgar/browse/?CIK=0001838359",
-        "cik": "0001838359"
+        "edgar_url": "https://www.sec.gov/edgar/browse/?CIK=0001132105",
+        "cik": "0001132105"
       },
       "news": [
         {
-          "title": "Why Rigetti Quantum Stock Popped Today",
-          "publisher": "Motley Fool",
-          "published": "2026-12-03 16:01 UTC",
-          "link": "https://finance.yahoo.com/markets/stocks/articles/why-rigetti-quantum-stock-popped-160124676.html"
+          "title": "Ulta Beauty (ULTA) Q3 Earnings and Revenues Surpass Estimates",
+          "publisher": "Zacks",
+          "published": "12/04 05:15 HKT",
+          "link": "https://finance.yahoo.com/markets/stocks/articles/ulta-beauty-ulta-q3-earnings-211502151.html"
         },
         {
-          "title": "IBM Jumps 7% on Encryption Jitters: Can IBM Stock Break Above $300 in December?",
-          "publisher": "24/7 Wall St.",
-          "published": "2026-12-03 15:54 UTC",
-          "link": "https://finance.yahoo.com/markets/stocks/articles/ibm-jumps-7-encryption-jitters-155449151.html"
+          "title": "Sportsman's Warehouse Holdings, Inc. Schedules Third Quarter 2026 Earnings Conference Call",
+          "publisher": "GlobeNewswire",
+          "published": "11/25 22:15 HKT",
+          "link": "https://finance.yahoo.com/markets/stocks/articles/sportsmans-warehouse-holdings-inc-schedules-141500852.html"
         },
         {
-          "title": "IonQ Soars 13% as Encryption Warning Lifts Quantum Stocks: Cloudflare CEO Says “No Longer a Drill”",
-          "publisher": "TIKR",
-          "published": "2026-12-03 15:13 UTC",
-          "link": "https://finance.yahoo.com/markets/stocks/articles/ionq-soars-13-encryption-warning-151314363.html"
+          "title": "1 oversold stock primed to rebound and 2 facing challenges",
+          "publisher": "StockStory",
+          "published": "10/27 05:26 HKT",
+          "link": "https://finance.yahoo.com/markets/stocks/articles/1-oversold-stock-primed-rebound-212647293.html"
         }
       ],
-      "checklist_warnings": [
-        "相對成交量 RVOL 僅 1.97x（低於 3x 標準），動能延續性較弱。"
-      ]
+      "checklist_warnings": []
     },
     {
-      "symbol": "SGHC",
-      "company": "Super Group (SGHC) Limited",
-      "price": 11.42,
-      "change_pct": 8.45,
-      "volume": 1715834,
-      "avg_volume": 2870012,
-      "rvol": 0.6,
-      "market_cap_m": 5802.2,
-      "setup_type": "C1_LOW_FLOAT_RUNNER (低流通盤催化爆升)",
-      "setup_action": "僅限開盤首 2 小時日內操作（5m ORB / 回踩 VWAP），+1.5R 減半，原則不過夜",
-      "readiness_score": 77,
+      "symbol": "S",
+      "company": "SentinelOne, Inc.",
+      "price": 31.89,
+      "change_pct": 19.98,
+      "ext_price": 31.95,
+      "ext_change_pct": 0.19,
+      "ext_label": "盤後",
+      "volume": 41892895,
+      "avg_volume": 11215936,
+      "rvol": 3.74,
+      "projected_rvol": 3.74,
+      "market_cap_m": 11063.2,
+      "day_high": 32.3,
+      "day_low": 28.65,
+      "setup_type": "C2_EPISODIC_PIVOT (業績/催化跳空候選)",
+      "setup_action": "確認財報/重磅合約催化；5m ORB 進場、LOD 設止損，收強可轉短波段",
+      "readiness_score": 97,
       "dilution": {
-        "symbol": "SGHC",
+        "symbol": "S",
         "risk_level": "LOW",
         "label_zh": "近期無明顯稀釋申報 (過去1年無 S-3/424B5/S-1)",
         "recent_offering_90d": false,
         "active_shelf_365d": false,
         "filings": [],
-        "edgar_url": "https://www.sec.gov/edgar/browse/?CIK=0001878057",
-        "cik": "0001878057"
+        "edgar_url": "https://www.sec.gov/edgar/browse/?CIK=0001583708",
+        "cik": "0001583708"
       },
       "news": [
         {
-          "title": "Wall Street Analysts Think Super Group (SGHC) (SGHC) Is a Good Investment: Is It?",
-          "publisher": "Zacks",
-          "published": "2026-12-03 13:30 UTC",
-          "link": "https://finance.yahoo.com/markets/stocks/articles/wall-street-analysts-think-super-133004582.html"
-        },
-        {
-          "title": "Super Group Increases Regular Dividend to $0.60 Annually, Expanding Recurring Capital Returns",
-          "publisher": "Business Wire",
-          "published": "2026-12-03 12:00 UTC",
-          "link": "https://finance.yahoo.com/markets/stocks/articles/super-group-increases-regular-dividend-120000975.html"
-        },
-        {
-          "title": "Wall Street Analysts Believe Super Group (SGHC) (SGHC) Could Rally 61.64%: Here's is How to Trade",
-          "publisher": "Zacks",
-          "published": "2026-11-26 13:55 UTC",
-          "link": "https://finance.yahoo.com/markets/stocks/articles/wall-street-analysts-believe-super-135503953.html"
-        }
-      ],
-      "checklist_warnings": [
-        "相對成交量 RVOL 僅 0.6x（低於 3x 標準），動能延續性較弱。"
-      ]
-    },
-    {
-      "symbol": "QBTS",
-      "company": "D-Wave Quantum Inc.",
-      "price": 10.67,
-      "change_pct": 13.75,
-      "volume": 32426959,
-      "avg_volume": 16342774,
-      "rvol": 1.98,
-      "market_cap_m": 4055.3,
-      "setup_type": "C2_EPISODIC_PIVOT (業績/催化跳空候選)",
-      "setup_action": "確認財報/重磅合約催化；5m ORB 進場、LOD 設止損，收強可轉短波段",
-      "readiness_score": 65,
-      "dilution": {
-        "symbol": "QBTS",
-        "risk_level": "MEDIUM",
-        "label_zh": "貨架註冊警戒 (1年內有 S-3/F-3/EFFECT — 拉高慎防盤中砸盤增發)",
-        "recent_offering_90d": false,
-        "active_shelf_365d": true,
-        "filings": [
-          {
-            "form": "S-3ASR",
-            "date": "2026-01-20",
-            "days_ago": 317,
-            "description": "S-3ASR",
-            "severity": "SHELF",
-            "url": "https://www.sec.gov/Archives/edgar/data/1907982/000162828026002629/"
-          }
-        ],
-        "edgar_url": "https://www.sec.gov/edgar/browse/?CIK=0001907982",
-        "cik": "0001907982"
-      },
-      "news": [
-        {
-          "title": "SailPoint Soars 13% as Cybersecurity Stocks Rally on Post-Quantum Push: Cloudflare CEO Says “It Is Urgent”",
-          "publisher": "TIKR",
-          "published": "2026-12-03 16:16 UTC",
-          "link": "https://finance.yahoo.com/markets/stocks/articles/sailpoint-soars-13-cybersecurity-stocks-161603478.html"
-        },
-        {
-          "title": "Why D-Wave Quantum Stock Popped Today",
+          "title": "Here's Why SentinelOne Stock Surged on Friday",
           "publisher": "Motley Fool",
-          "published": "2026-12-03 16:12 UTC",
-          "link": "https://finance.yahoo.com/technology/ai/articles/why-d-wave-quantum-stock-161220853.html"
+          "published": "12/05 08:05 HKT",
+          "link": "https://finance.yahoo.com/markets/stocks/articles/heres-why-sentinelone-stock-surged-000506782.html"
         },
         {
-          "title": "IonQ Soars 13% as Encryption Warning Lifts Quantum Stocks: Cloudflare CEO Says “No Longer a Drill”",
-          "publisher": "TIKR",
-          "published": "2026-12-03 15:13 UTC",
-          "link": "https://finance.yahoo.com/markets/stocks/articles/ionq-soars-13-encryption-warning-151314363.html"
+          "title": "A $300 Million Reason to Buy SentinelOne Stock Today",
+          "publisher": "Barchart",
+          "published": "12/05 06:54 HKT",
+          "link": "https://finance.yahoo.com/markets/stocks/articles/300-million-reason-buy-sentinelone-225416925.html"
+        },
+        {
+          "title": "The Case for Cybersecurity Stock Fortinet Getting a Billings Bump in 2027",
+          "publisher": "Barrons.com",
+          "published": "12/05 06:04 HKT",
+          "link": "https://finance.yahoo.com/m/ed0b6655-92d0-32ba-95e9-abd5e20a6827/the-case-for-cybersecurity.html"
         }
       ],
-      "checklist_warnings": [
-        "存在有效 S-3/F-3 貨架註冊，拉高需提防突發增發，務必分批落袋。",
-        "相對成交量 RVOL 僅 1.98x（低於 3x 標準），動能延續性較弱。"
-      ]
+      "checklist_warnings": []
     },
     {
-      "symbol": "NVTS",
-      "company": "Navitas Semiconductor Corporati",
-      "price": 8.94,
-      "change_pct": 8.36,
-      "volume": 4852072,
-      "avg_volume": 14504937,
-      "rvol": 0.33,
-      "market_cap_m": 2409.4,
-      "setup_type": "C1_LOW_FLOAT_RUNNER (低流通盤催化爆升)",
+      "symbol": "JMIA",
+      "company": "Jumia Technologies AG",
+      "price": 4.32,
+      "change_pct": 19.34,
+      "ext_price": 4.25,
+      "ext_change_pct": -1.62,
+      "ext_label": "盤後",
+      "volume": 7417471,
+      "avg_volume": 2564788,
+      "rvol": 2.89,
+      "projected_rvol": 2.89,
+      "market_cap_m": 577.3,
+      "day_high": 4.34,
+      "day_low": 3.71,
+      "setup_type": "C1_LOW_FLOAT_RUNNER (小體量催化爆升)",
       "setup_action": "僅限開盤首 2 小時日內操作（5m ORB / 回踩 VWAP），+1.5R 減半，原則不過夜",
-      "readiness_score": 57,
+      "readiness_score": 95,
       "dilution": {
-        "symbol": "NVTS",
-        "risk_level": "MEDIUM",
-        "label_zh": "貨架註冊警戒 (1年內有 S-3/F-3/EFFECT — 拉高慎防盤中砸盤增發)",
+        "symbol": "JMIA",
+        "risk_level": "LOW",
+        "label_zh": "近期無明顯稀釋申報 (過去1年無 S-3/424B5/S-1)",
         "recent_offering_90d": false,
-        "active_shelf_365d": true,
-        "filings": [
-          {
-            "form": "EFFECT",
-            "date": "2026-09-16",
-            "days_ago": 78,
-            "description": "EFFECT",
-            "severity": "SHELF",
-            "url": "https://www.sec.gov/Archives/edgar/data/1821769/999999999526002984/"
-          },
-          {
-            "form": "S-3ASR",
-            "date": "2026-06-08",
-            "days_ago": 178,
-            "description": "S-3ASR",
-            "severity": "SHELF",
-            "url": "https://www.sec.gov/Archives/edgar/data/1821769/000110465926071191/"
-          },
-          {
-            "form": "424B5",
-            "date": "2026-05-11",
-            "days_ago": 206,
-            "description": "424B5",
-            "severity": "HIGH",
-            "url": "https://www.sec.gov/Archives/edgar/data/1821769/000110465926058727/"
-          },
-          {
-            "form": "S-3ASR",
-            "date": "2026-05-11",
-            "days_ago": 206,
-            "description": "S-3ASR",
-            "severity": "SHELF",
-            "url": "https://www.sec.gov/Archives/edgar/data/1821769/000110465926058652/"
-          },
-          {
-            "form": "EFFECT",
-            "date": "2025-12-18",
-            "days_ago": 350,
-            "description": "EFFECT",
-            "severity": "SHELF",
-            "url": "https://www.sec.gov/Archives/edgar/data/1821769/999999999525003837/"
-          },
-          {
-            "form": "424B3",
-            "date": "2025-12-18",
-            "days_ago": 350,
-            "description": "424B3",
-            "severity": "HIGH",
-            "url": "https://www.sec.gov/Archives/edgar/data/1821769/000110465925122608/"
-          }
-        ],
-        "edgar_url": "https://www.sec.gov/edgar/browse/?CIK=0001821769",
-        "cik": "0001821769"
+        "active_shelf_365d": false,
+        "filings": [],
+        "edgar_url": "https://www.sec.gov/edgar/browse/?CIK=0001756708",
+        "cik": "0001756708"
       },
       "news": [
         {
-          "title": "Why Is Navitas Semiconductor (NVTS) Down 11.6% Since Last Earnings Report?",
-          "publisher": "Zacks",
-          "published": "2026-12-03 15:30 UTC",
-          "link": "https://finance.yahoo.com/markets/stocks/articles/why-navitas-semiconductor-nvts-down-153017957.html"
-        },
-        {
-          "title": "Navitas Semiconductor And 2 AI Infrastructure Stocks To Watch",
+          "title": "Jumia (JMIA) Stock Fair Value Falls As Analysts Reset Growth And Margin Views",
           "publisher": "Simply Wall St.",
-          "published": "2026-12-03 11:10 UTC",
-          "link": "https://finance.yahoo.com/technology/ai/articles/navitas-semiconductor-2-ai-infrastructure-111019642.html"
+          "published": "12/05 13:11 HKT",
+          "link": "https://finance.yahoo.com/markets/stocks/articles/jumia-jmia-stock-fair-value-051146587.html"
         },
         {
-          "title": "Navitas Soars 28% in a Week With Chip Stocks, but It’s Still Down 76% From Its June High",
-          "publisher": "TIKR",
-          "published": "2026-12-02 06:42 UTC",
-          "link": "https://finance.yahoo.com/markets/stocks/articles/navitas-soars-28-week-chip-064233093.html"
+          "title": "Jumia and mylo Partner to Bring Buy Now, Pay Later (BNPL) to Online Shoppers Across Egypt",
+          "publisher": "ACCESS Newswire",
+          "published": "12/02 20:30 HKT",
+          "link": "https://finance.yahoo.com/small-business/articles/jumia-mylo-partner-bring-buy-123000060.html"
+        },
+        {
+          "title": "Jumia Technologies (JMIA) Stock Sees Fair Value Cut As Growth Outlook Softens",
+          "publisher": "Simply Wall St.",
+          "published": "11/21 12:20 HKT",
+          "link": "https://finance.yahoo.com/markets/stocks/articles/jumia-technologies-jmia-stock-sees-042051287.html"
+        }
+      ],
+      "checklist_warnings": []
+    },
+    {
+      "symbol": "FPI",
+      "company": "Farmland Partners Inc.",
+      "price": 10.28,
+      "change_pct": 11.86,
+      "ext_price": 10.12,
+      "ext_change_pct": -1.56,
+      "ext_label": "盤後",
+      "volume": 2160607,
+      "avg_volume": 869131,
+      "rvol": 2.49,
+      "projected_rvol": 2.49,
+      "market_cap_m": 434.5,
+      "day_high": 10.42,
+      "day_low": 9.6,
+      "setup_type": "C1_LOW_FLOAT_RUNNER (小體量催化爆升)",
+      "setup_action": "僅限開盤首 2 小時日內操作（5m ORB / 回踩 VWAP），+1.5R 減半，原則不過夜",
+      "readiness_score": 95,
+      "dilution": {
+        "symbol": "FPI",
+        "risk_level": "LOW",
+        "label_zh": "近期無明顯稀釋申報 (過去1年無 S-3/424B5/S-1)",
+        "recent_offering_90d": false,
+        "active_shelf_365d": false,
+        "filings": [],
+        "edgar_url": "https://www.sec.gov/edgar/browse/?CIK=0001591670",
+        "cik": "0001591670"
+      },
+      "news": [
+        {
+          "title": "Farmland Partners stock rises on strategic review announcement",
+          "publisher": "Investing.com",
+          "published": "12/04 22:10 HKT",
+          "link": "https://finance.yahoo.com/markets/stocks/articles/farmland-partners-stock-rises-strategic-141007025.html"
+        },
+        {
+          "title": "Farmland Partners to Explore Strategic Alternatives to Boost Stockholder Value",
+          "publisher": "MT Newswires",
+          "published": "12/04 06:32 HKT",
+          "link": "https://finance.yahoo.com/markets/stocks/articles/farmland-partners-explore-strategic-alternatives-223202065.html"
+        },
+        {
+          "title": "Farmland Partners to Explore Strategic Business Alternatives to Enhance Stockholder Value",
+          "publisher": "Business Wire",
+          "published": "12/04 05:50 HKT",
+          "link": "https://finance.yahoo.com/markets/stocks/articles/farmland-partners-explore-strategic-business-215000961.html"
         }
       ],
       "checklist_warnings": [
-        "存在有效 S-3/F-3 貨架註冊，拉高需提防突發增發，務必分批落袋。",
-        "相對成交量 RVOL 僅 0.33x（低於 3x 標準），動能延續性較弱。"
+        "預估相對成交量僅 2.49x（低於 2.5x–3x 爆量門檻），動能延續性較弱。"
       ]
     },
     {
-      "symbol": "CHRN",
-      "company": "ChronoScale Holdings Corporatio",
-      "price": 12.46,
-      "change_pct": 8.92,
-      "volume": 137487,
-      "avg_volume": 170372,
-      "rvol": 0.81,
-      "market_cap_m": 2052.6,
-      "setup_type": "C1_LOW_FLOAT_RUNNER (低流通盤催化爆升)",
-      "setup_action": "僅限開盤首 2 小時日內操作（5m ORB / 回踩 VWAP），+1.5R 減半，原則不過夜",
-      "readiness_score": 57,
+      "symbol": "BV",
+      "company": "BrightView Holdings, Inc.",
+      "price": 10.26,
+      "change_pct": 9.5,
+      "ext_price": 10.31,
+      "ext_change_pct": 0.5,
+      "ext_label": "盤後",
+      "volume": 3891107,
+      "avg_volume": 1184109,
+      "rvol": 3.29,
+      "projected_rvol": 3.29,
+      "market_cap_m": 935.7,
+      "day_high": 10.57,
+      "day_low": 9.19,
+      "setup_type": "C2_EPISODIC_PIVOT (業績/催化跳空候選)",
+      "setup_action": "確認財報/重磅合約催化；5m ORB 進場、LOD 設止損，收強可轉短波段",
+      "readiness_score": 94,
       "dilution": {
-        "symbol": "CHRN",
+        "symbol": "BV",
+        "risk_level": "LOW",
+        "label_zh": "近期無明顯稀釋申報 (過去1年無 S-3/424B5/S-1)",
+        "recent_offering_90d": false,
+        "active_shelf_365d": false,
+        "filings": [],
+        "edgar_url": "https://www.sec.gov/edgar/browse/?CIK=0001734713",
+        "cik": "0001734713"
+      },
+      "news": [
+        {
+          "title": "BrightView Prices Secondary Offering of 21.5 million Shares",
+          "publisher": "MT Newswires",
+          "published": "12/04 21:59 HKT",
+          "link": "https://finance.yahoo.com/markets/stocks/articles/brightview-prices-secondary-offering-21-135939307.html"
+        },
+        {
+          "title": "BrightView Announces Pricing of Secondary Offering and Share Repurchase",
+          "publisher": "Business Wire",
+          "published": "12/04 19:47 HKT",
+          "link": "https://finance.yahoo.com/markets/stocks/articles/brightview-announces-pricing-secondary-offering-114700701.html"
+        },
+        {
+          "title": "New Strong Sell Stocks for November 25th",
+          "publisher": "Zacks",
+          "published": "11/25 18:02 HKT",
+          "link": "https://finance.yahoo.com/markets/stocks/articles/strong-sell-stocks-november-25th-100200088.html"
+        }
+      ],
+      "checklist_warnings": []
+    },
+    {
+      "symbol": "BBW",
+      "company": "Build-A-Bear Workshop, Inc.",
+      "price": 19.13,
+      "change_pct": 7.41,
+      "ext_price": 19.01,
+      "ext_change_pct": -0.63,
+      "ext_label": "盤後",
+      "volume": 1750429,
+      "avg_volume": 522590,
+      "rvol": 3.35,
+      "projected_rvol": 3.35,
+      "market_cap_m": 235.7,
+      "day_high": 19.49,
+      "day_low": 18.26,
+      "setup_type": "C1_LOW_FLOAT_RUNNER (小體量催化爆升)",
+      "setup_action": "僅限開盤首 2 小時日內操作（5m ORB / 回踩 VWAP），+1.5R 減半，原則不過夜",
+      "readiness_score": 94,
+      "dilution": {
+        "symbol": "BBW",
+        "risk_level": "LOW",
+        "label_zh": "近期無明顯稀釋申報 (過去1年無 S-3/424B5/S-1)",
+        "recent_offering_90d": false,
+        "active_shelf_365d": false,
+        "filings": [],
+        "edgar_url": "https://www.sec.gov/edgar/browse/?CIK=0001113809",
+        "cik": "0001113809"
+      },
+      "news": [
+        {
+          "title": "Build-A-Bear: 3 Key Takeaways for Long-Term Investors",
+          "publisher": "Motley Fool",
+          "published": "12/04 16:31 HKT",
+          "link": "https://finance.yahoo.com/markets/stocks/articles/build-bear-3-key-takeaways-083124431.html"
+        },
+        {
+          "title": "Build-A-Bear Workshop, Inc. Q3 2026 Earnings Call Summary",
+          "publisher": "Moby",
+          "published": "12/04 06:00 HKT",
+          "link": "https://finance.yahoo.com/markets/stocks/articles/build-bear-workshop-inc-q3-220035689.html"
+        },
+        {
+          "title": "Build-A-Bear (BBW) Q3 2026 Earnings Call Transcript",
+          "publisher": "Motley Fool",
+          "published": "12/04 03:13 HKT",
+          "link": "https://finance.yahoo.com/markets/stocks/articles/build-bear-bbw-q3-2026-191332554.html"
+        }
+      ],
+      "checklist_warnings": []
+    },
+    {
+      "symbol": "ATRC",
+      "company": "AtriCure, Inc.",
+      "price": 66.02,
+      "change_pct": 23.89,
+      "ext_price": 65.64,
+      "ext_change_pct": -0.57,
+      "ext_label": "盤後",
+      "volume": 2305665,
+      "avg_volume": 1045876,
+      "rvol": 2.2,
+      "projected_rvol": 2.2,
+      "market_cap_m": 3361.9,
+      "day_high": 67.23,
+      "day_low": 55.35,
+      "setup_type": "C2_EPISODIC_PIVOT (業績/催化跳空候選)",
+      "setup_action": "確認財報/重磅合約催化；5m ORB 進場、LOD 設止損，收強可轉短波段",
+      "readiness_score": 90,
+      "dilution": {
+        "symbol": "ATRC",
+        "risk_level": "LOW",
+        "label_zh": "近期無明顯稀釋申報 (過去1年無 S-3/424B5/S-1)",
+        "recent_offering_90d": false,
+        "active_shelf_365d": false,
+        "filings": [],
+        "edgar_url": "https://www.sec.gov/edgar/browse/?CIK=0001323885",
+        "cik": "0001323885"
+      },
+      "news": [
+        {
+          "title": "Is AtriCure (ATRC) Fully Valued Following BoxX NoAF Enrollment And S&P 600 Hopes?",
+          "publisher": "Simply Wall St.",
+          "published": "12/05 18:11 HKT",
+          "link": "https://finance.yahoo.com/markets/stocks/articles/atricure-atrc-fully-valued-following-101149535.html"
+        },
+        {
+          "title": "AtriCure shares rally as Edwards Lifesciences halts ECLIPTIS rollout",
+          "publisher": "Investing.com",
+          "published": "12/05 00:59 HKT",
+          "link": "https://finance.yahoo.com/markets/stocks/articles/atricure-shares-rally-edwards-lifesciences-165944923.html"
+        },
+        {
+          "title": "AtriCure, Inc. (ATRC) Nearly Doubled in Q3: Is More Upside Ahead for the Stock?",
+          "publisher": "Insider Monkey",
+          "published": "12/04 01:36 HKT",
+          "link": "https://finance.yahoo.com/markets/stocks/articles/atricure-inc-atrc-nearly-doubled-173651577.html"
+        }
+      ],
+      "checklist_warnings": [
+        "預估相對成交量僅 2.2x（低於 2.5x–3x 爆量門檻），動能延續性較弱。"
+      ]
+    },
+    {
+      "symbol": "CHPT",
+      "company": "ChargePoint Holdings, Inc.",
+      "price": 9.4,
+      "change_pct": 11.37,
+      "ext_price": 9.37,
+      "ext_change_pct": -0.31,
+      "ext_label": "盤後",
+      "volume": 9332444,
+      "avg_volume": 1264912,
+      "rvol": 7.38,
+      "projected_rvol": 7.38,
+      "market_cap_m": 279.5,
+      "day_high": 13.02,
+      "day_low": 9.4,
+      "setup_type": "C1_LOW_FLOAT_RUNNER (小體量催化爆升)",
+      "setup_action": "僅限開盤首 2 小時日內操作（5m ORB / 回踩 VWAP），+1.5R 減半，原則不過夜",
+      "readiness_score": 89,
+      "dilution": {
+        "symbol": "CHPT",
         "risk_level": "MEDIUM",
         "label_zh": "貨架註冊警戒 (1年內有 S-3/F-3/EFFECT — 拉高慎防盤中砸盤增發)",
         "recent_offering_90d": false,
@@ -269,183 +394,507 @@
         "filings": [
           {
             "form": "EFFECT",
-            "date": "2026-10-09",
-            "days_ago": 55,
+            "date": "2025-12-31",
+            "days_ago": 339,
             "description": "EFFECT",
             "severity": "SHELF",
-            "url": "https://www.sec.gov/Archives/edgar/data/1549084/999999999526003216/"
+            "url": "https://www.sec.gov/Archives/edgar/data/1777393/999999999526000020/"
           },
           {
             "form": "S-3",
-            "date": "2026-10-06",
-            "days_ago": 58,
+            "date": "2025-12-12",
+            "days_ago": 358,
             "description": "S-3",
             "severity": "SHELF",
-            "url": "https://www.sec.gov/Archives/edgar/data/1549084/000149315226045973/"
+            "url": "https://www.sec.gov/Archives/edgar/data/1777393/000177739325000200/"
           },
           {
             "form": "EFFECT",
-            "date": "2026-07-15",
-            "days_ago": 141,
+            "date": "2025-12-08",
+            "days_ago": 362,
             "description": "EFFECT",
             "severity": "SHELF",
-            "url": "https://www.sec.gov/Archives/edgar/data/1549084/999999999526002314/"
+            "url": "https://www.sec.gov/Archives/edgar/data/1777393/999999999525003571/"
           },
           {
             "form": "S-3/A",
-            "date": "2026-07-10",
-            "days_ago": 146,
+            "date": "2025-12-05",
+            "days_ago": 365,
             "description": "S-3/A",
             "severity": "SHELF",
-            "url": "https://www.sec.gov/Archives/edgar/data/1549084/000149315226032840/"
-          },
-          {
-            "form": "S-3",
-            "date": "2026-06-30",
-            "days_ago": 156,
-            "description": "S-3",
-            "severity": "SHELF",
-            "url": "https://www.sec.gov/Archives/edgar/data/1549084/000149315226031335/"
+            "url": "https://www.sec.gov/Archives/edgar/data/1777393/000177739325000195/"
           }
         ],
-        "edgar_url": "https://www.sec.gov/edgar/browse/?CIK=0001549084",
-        "cik": "0001549084"
+        "edgar_url": "https://www.sec.gov/edgar/browse/?CIK=0001777393",
+        "cik": "0001777393"
       },
       "news": [
         {
-          "title": "Applied Digital Soars 10% as Lake Street Calls Its ChronoScale Spin-Off a “Rapidly Scaling Neocloud”",
-          "publisher": "TIKR",
-          "published": "2026-12-01 21:28 UTC",
-          "link": "https://finance.yahoo.com/markets/stocks/articles/applied-digital-soars-10-lake-212832438.html"
+          "title": "ChargePoint: 3 Key Takeaways for Long-Term Investors",
+          "publisher": "Motley Fool",
+          "published": "12/05 09:28 HKT",
+          "link": "https://finance.yahoo.com/markets/stocks/articles/chargepoint-3-key-takeaways-long-012810746.html"
         },
         {
-          "title": "Why ChronoScale Stock Skyrocketed Today",
+          "title": "Why ChargePoint Holdings Stock Popped on Friday",
           "publisher": "Motley Fool",
-          "published": "2026-12-01 20:48 UTC",
-          "link": "https://finance.yahoo.com/markets/stocks/articles/why-chronoscale-stock-skyrocketed-today-204849940.html"
+          "published": "12/05 02:14 HKT",
+          "link": "https://finance.yahoo.com/markets/stocks/articles/why-chargepoint-holdings-stock-popped-181417639.html"
         },
         {
-          "title": "Why Applied Digital Stock Skyrocketed Today",
-          "publisher": "Motley Fool",
-          "published": "2026-12-01 20:07 UTC",
-          "link": "https://finance.yahoo.com/markets/stocks/articles/why-applied-digital-stock-skyrocketed-200751169.html"
+          "title": "ChargePoint Stock Soars 15% After Its First-Ever Positive Adjusted EBITDA",
+          "publisher": "24/7 Wall St.",
+          "published": "12/05 01:42 HKT",
+          "link": "https://finance.yahoo.com/markets/stocks/articles/chargepoint-stock-soars-15-first-174243429.html"
         }
       ],
       "checklist_warnings": [
-        "存在有效 S-3/F-3 貨架註冊，拉高需提防突發增發，務必分批落袋。",
-        "相對成交量 RVOL 僅 0.81x（低於 3x 標準），動能延續性較弱。"
+        "存在有效 S-3/F-3 貨架註冊，拉高需提防突發增發，務必分批落袋。"
       ]
     },
     {
-      "symbol": "INFQ",
-      "company": "Infleqtion, Inc.",
-      "price": 10.21,
-      "change_pct": 11.27,
-      "volume": 12505709,
-      "avg_volume": 7520483,
-      "rvol": 1.66,
-      "market_cap_m": 2311.1,
+      "symbol": "CABO",
+      "company": "Cable One, Inc.",
+      "price": 2.15,
+      "change_pct": 18.78,
+      "ext_price": 2.27,
+      "ext_change_pct": 5.58,
+      "ext_label": "盤後",
+      "volume": 1171160,
+      "avg_volume": 668980,
+      "rvol": 1.75,
+      "projected_rvol": 1.75,
+      "market_cap_m": 12.2,
+      "day_high": 2.23,
+      "day_low": 1.89,
+      "setup_type": "C1_LOW_FLOAT_RUNNER (小體量催化爆升)",
+      "setup_action": "僅限開盤首 2 小時日內操作（5m ORB / 回踩 VWAP），+1.5R 減半，原則不過夜",
+      "readiness_score": 87,
+      "dilution": {
+        "symbol": "CABO",
+        "risk_level": "LOW",
+        "label_zh": "近期無明顯稀釋申報 (過去1年無 S-3/424B5/S-1)",
+        "recent_offering_90d": false,
+        "active_shelf_365d": false,
+        "filings": [],
+        "edgar_url": "https://www.sec.gov/edgar/browse/?CIK=0001632127",
+        "cik": "0001632127"
+      },
+      "news": [
+        {
+          "title": "Is Charter Stock Worth The Wait?",
+          "publisher": "Trefis",
+          "published": "11/17 22:40 HKT",
+          "link": "https://finance.yahoo.com/markets/stocks/articles/charter-stock-worth-wait-144050391.html"
+        },
+        {
+          "title": "Cable One Receives NYSE Continued Listing Standards Notice",
+          "publisher": "Business Wire",
+          "published": "11/17 05:30 HKT",
+          "link": "https://finance.yahoo.com/markets/stocks/articles/cable-one-receives-nyse-continued-213000376.html"
+        },
+        {
+          "title": "Why You Should Think About Charter Communications Differently Now?",
+          "publisher": "Trefis",
+          "published": "11/14 03:16 HKT",
+          "link": "https://finance.yahoo.com/markets/stocks/articles/why-think-charter-communications-differently-191611503.html"
+        }
+      ],
+      "checklist_warnings": [
+        "預估相對成交量僅 1.75x（低於 2.5x–3x 爆量門檻），動能延續性較弱。"
+      ]
+    },
+    {
+      "symbol": "FLWS",
+      "company": "1-800-FLOWERS.COM, Inc.",
+      "price": 1.66,
+      "change_pct": 12.93,
+      "ext_price": 1.51,
+      "ext_change_pct": -9.04,
+      "ext_label": "盤後",
+      "volume": 591993,
+      "avg_volume": 446000,
+      "rvol": 1.33,
+      "projected_rvol": 1.33,
+      "market_cap_m": 106.6,
+      "day_high": 1.68,
+      "day_low": 1.49,
+      "setup_type": "C1_LOW_FLOAT_RUNNER (小體量催化爆升)",
+      "setup_action": "僅限開盤首 2 小時日內操作（5m ORB / 回踩 VWAP），+1.5R 減半，原則不過夜",
+      "readiness_score": 87,
+      "dilution": {
+        "symbol": "FLWS",
+        "risk_level": "LOW",
+        "label_zh": "近期無明顯稀釋申報 (過去1年無 S-3/424B5/S-1)",
+        "recent_offering_90d": false,
+        "active_shelf_365d": false,
+        "filings": [],
+        "edgar_url": "https://www.sec.gov/edgar/browse/?CIK=0001084869",
+        "cik": "0001084869"
+      },
+      "news": [
+        {
+          "title": "Do Options Traders Know Something About FLWS Stock We Don't?",
+          "publisher": "Zacks",
+          "published": "11/12 00:27 HKT",
+          "link": "https://finance.yahoo.com/markets/options/articles/options-traders-know-something-flws-162700313.html"
+        },
+        {
+          "title": "1-800-FLOWERS.COM, Inc. Q1 2027 Earnings Call Summary",
+          "publisher": "Moby",
+          "published": "11/06 21:30 HKT",
+          "link": "https://finance.yahoo.com/markets/stocks/articles/1-800-flowers-com-inc-133000092.html"
+        },
+        {
+          "title": "1-800-Flowers.com Inc (FLWS) (Q1 2027) Earnings Call Highlights: Demand Trends Improve as ...",
+          "publisher": "GuruFocus.com",
+          "published": "11/06 07:23 HKT",
+          "link": "https://finance.yahoo.com/markets/stocks/articles/1-800-flowers-com-inc-232300191.html"
+        }
+      ],
+      "checklist_warnings": [
+        "預估相對成交量僅 1.33x（低於 2.5x–3x 爆量門檻），動能延續性較弱。"
+      ]
+    },
+    {
+      "symbol": "BYND",
+      "company": "Beyond Meat, Inc.",
+      "price": 7.95,
+      "change_pct": 22.31,
+      "ext_price": 7.79,
+      "ext_change_pct": -1.99,
+      "ext_label": "盤後",
+      "volume": 6710735,
+      "avg_volume": 1374392,
+      "rvol": 4.88,
+      "projected_rvol": 4.88,
+      "market_cap_m": 149.1,
+      "day_high": 8.5,
+      "day_low": 6.6,
+      "setup_type": "C1_LOW_FLOAT_RUNNER (小體量催化爆升)",
+      "setup_action": "僅限開盤首 2 小時日內操作（5m ORB / 回踩 VWAP），+1.5R 減半，原則不過夜",
+      "readiness_score": 82,
+      "dilution": {
+        "symbol": "BYND",
+        "risk_level": "MEDIUM",
+        "label_zh": "貨架註冊警戒 (1年內有 S-3/F-3/EFFECT — 拉高慎防盤中砸盤增發)",
+        "recent_offering_90d": false,
+        "active_shelf_365d": true,
+        "filings": [
+          {
+            "form": "S-3ASR",
+            "date": "2025-12-22",
+            "days_ago": 348,
+            "description": "S-3ASR",
+            "severity": "SHELF",
+            "url": "https://www.sec.gov/Archives/edgar/data/1655210/000119312525328958/"
+          }
+        ],
+        "edgar_url": "https://www.sec.gov/edgar/browse/?CIK=0001655210",
+        "cik": "0001655210"
+      },
+      "news": [
+        {
+          "title": "Beyond Meat (BYND) Crossed Above the 50-Day Moving Average: What That Means for Investors",
+          "publisher": "Zacks",
+          "published": "12/04 21:30 HKT",
+          "link": "https://finance.yahoo.com/markets/stocks/articles/beyond-meat-bynd-crossed-above-133002155.html"
+        },
+        {
+          "title": "5 Broker-Favored Stocks to Bet on Amid Market Volatility",
+          "publisher": "Zacks",
+          "published": "12/02 19:45 HKT",
+          "link": "https://finance.yahoo.com/markets/stocks/articles/5-broker-favored-stocks-bet-114500511.html"
+        },
+        {
+          "title": "Beyond Meat Stock Rockets 20% as Big Event Looms",
+          "publisher": "GuruFocus.com",
+          "published": "11/27 01:05 HKT",
+          "link": "https://finance.yahoo.com/markets/stocks/articles/beyond-meat-stock-rockets-20-170514407.html"
+        }
+      ],
+      "checklist_warnings": [
+        "存在有效 S-3/F-3 貨架註冊，拉高需提防突發增發，務必分批落袋。"
+      ]
+    },
+    {
+      "symbol": "MOBI",
+      "company": "Mobia Medical, Inc.",
+      "price": 18.18,
+      "change_pct": 11.47,
+      "ext_price": 18.07,
+      "ext_change_pct": -0.61,
+      "ext_label": "盤後",
+      "volume": 769228,
+      "avg_volume": 220879,
+      "rvol": 3.48,
+      "projected_rvol": 3.48,
+      "market_cap_m": 605.9,
+      "day_high": 18.46,
+      "day_low": 16.05,
+      "setup_type": "C2_EPISODIC_PIVOT (業績/催化跳空候選)",
+      "setup_action": "確認財報/重磅合約催化；5m ORB 進場、LOD 設止損，收強可轉短波段",
+      "readiness_score": 82,
+      "dilution": {
+        "symbol": "MOBI",
+        "risk_level": "MEDIUM",
+        "label_zh": "貨架註冊警戒 (1年內有 S-3/F-3/EFFECT — 拉高慎防盤中砸盤增發)",
+        "recent_offering_90d": false,
+        "active_shelf_365d": true,
+        "filings": [
+          {
+            "form": "424B4",
+            "date": "2026-05-08",
+            "days_ago": 211,
+            "description": "424B4",
+            "severity": "HIGH",
+            "url": "https://www.sec.gov/Archives/edgar/data/1489993/000162828026032843/"
+          },
+          {
+            "form": "EFFECT",
+            "date": "2026-05-07",
+            "days_ago": 212,
+            "description": "EFFECT",
+            "severity": "SHELF",
+            "url": "https://www.sec.gov/Archives/edgar/data/1489993/999999999526001540/"
+          },
+          {
+            "form": "S-1/A",
+            "date": "2026-05-04",
+            "days_ago": 215,
+            "description": "S-1/A",
+            "severity": "HIGH",
+            "url": "https://www.sec.gov/Archives/edgar/data/1489993/000162828026029505/"
+          },
+          {
+            "form": "S-1/A",
+            "date": "2026-04-27",
+            "days_ago": 222,
+            "description": "S-1/A",
+            "severity": "HIGH",
+            "url": "https://www.sec.gov/Archives/edgar/data/1489993/000162828026027560/"
+          },
+          {
+            "form": "S-1",
+            "date": "2026-04-17",
+            "days_ago": 232,
+            "description": "S-1",
+            "severity": "HIGH",
+            "url": "https://www.sec.gov/Archives/edgar/data/1489993/000162828026025811/"
+          }
+        ],
+        "edgar_url": "https://www.sec.gov/edgar/browse/?CIK=0001489993",
+        "cik": "0001489993"
+      },
+      "news": [
+        {
+          "title": "Mobia Medical (MOBI) Stock Is Up 11.1% Today Without Company News",
+          "publisher": "GuruFocus.com",
+          "published": "11/26 04:45 HKT",
+          "link": "https://finance.yahoo.com/markets/stocks/articles/mobia-medical-mobi-stock-11-204514191.html"
+        },
+        {
+          "title": "Mobia Medical to Participate in the Piper Sandler 38th Annual Healthcare Conference",
+          "publisher": "GlobeNewswire",
+          "published": "11/18 05:05 HKT",
+          "link": "https://finance.yahoo.com/healthcare/articles/mobia-medical-participate-piper-sandler-210500380.html"
+        },
+        {
+          "title": "Mobia Medical (MOBI) Q3 2026 Earnings Call Transcript",
+          "publisher": "Motley Fool",
+          "published": "11/07 01:17 HKT",
+          "link": "https://finance.yahoo.com/healthcare/articles/mobia-medical-mobi-q3-2026-171719209.html"
+        }
+      ],
+      "checklist_warnings": [
+        "存在有效 S-3/F-3 貨架註冊，拉高需提防突發增發，務必分批落袋。"
+      ]
+    },
+    {
+      "symbol": "ANVS",
+      "company": "Annovis Bio, Inc.",
+      "price": 1.61,
+      "change_pct": 18.38,
+      "ext_price": 1.56,
+      "ext_change_pct": -2.95,
+      "ext_label": "盤後",
+      "volume": 6680554,
+      "avg_volume": 2211893,
+      "rvol": 3.02,
+      "projected_rvol": 3.02,
+      "market_cap_m": 99.9,
+      "day_high": 1.67,
+      "day_low": 1.37,
       "setup_type": "DILUTION_TRAP_WARNING (高稀釋陷阱警戒)",
       "setup_action": "建議跳過；若強勢博弈僅用半倉、+1.5R 速退、絕不留過夜",
-      "readiness_score": 40,
+      "readiness_score": 57,
       "dilution": {
-        "symbol": "INFQ",
+        "symbol": "ANVS",
         "risk_level": "HIGH",
         "label_zh": "高稀釋警報 (90天內有 424B5/S-1 增發或 ATM 申報 — 嚴禁留隔夜!)",
         "recent_offering_90d": true,
         "active_shelf_365d": true,
         "filings": [
           {
-            "form": "424B3",
-            "date": "2026-11-24",
-            "days_ago": 9,
-            "description": "424B3",
+            "form": "424B5",
+            "date": "2026-11-05",
+            "days_ago": 30,
+            "description": "424B5",
             "severity": "HIGH",
-            "url": "https://www.sec.gov/Archives/edgar/data/2007825/000119312526476209/"
+            "url": "https://www.sec.gov/Archives/edgar/data/1477845/000110465926123448/"
           },
           {
-            "form": "424B3",
-            "date": "2026-11-16",
-            "days_ago": 17,
-            "description": "424B3",
+            "form": "424B5",
+            "date": "2026-11-04",
+            "days_ago": 31,
+            "description": "424B5",
             "severity": "HIGH",
-            "url": "https://www.sec.gov/Archives/edgar/data/2007825/000162828026074204/"
+            "url": "https://www.sec.gov/Archives/edgar/data/1477845/000110465926122761/"
           },
           {
-            "form": "424B3",
-            "date": "2026-08-26",
-            "days_ago": 99,
-            "description": "424B3",
+            "form": "424B5",
+            "date": "2026-05-20",
+            "days_ago": 199,
+            "description": "424B5",
             "severity": "HIGH",
-            "url": "https://www.sec.gov/Archives/edgar/data/2007825/000119312526368786/"
+            "url": "https://www.sec.gov/Archives/edgar/data/1477845/000110465926064510/"
           },
           {
-            "form": "424B3",
-            "date": "2026-08-18",
-            "days_ago": 107,
-            "description": "424B3",
+            "form": "424B5",
+            "date": "2026-05-19",
+            "days_ago": 200,
+            "description": "424B5",
             "severity": "HIGH",
-            "url": "https://www.sec.gov/Archives/edgar/data/2007825/000162828026057518/"
+            "url": "https://www.sec.gov/Archives/edgar/data/1477845/000110465926063959/"
           },
           {
-            "form": "424B3",
-            "date": "2026-07-15",
-            "days_ago": 141,
-            "description": "424B3",
+            "form": "424B5",
+            "date": "2026-04-09",
+            "days_ago": 240,
+            "description": "424B5",
             "severity": "HIGH",
-            "url": "https://www.sec.gov/Archives/edgar/data/2007825/000119312526303734/"
-          },
-          {
-            "form": "424B3",
-            "date": "2026-06-08",
-            "days_ago": 178,
-            "description": "424B3",
-            "severity": "HIGH",
-            "url": "https://www.sec.gov/Archives/edgar/data/2007825/000119312526260108/"
-          },
-          {
-            "form": "424B3",
-            "date": "2026-05-15",
-            "days_ago": 202,
-            "description": "424B3",
-            "severity": "HIGH",
-            "url": "https://www.sec.gov/Archives/edgar/data/2007825/000119312526227233/"
-          },
-          {
-            "form": "424B3",
-            "date": "2026-05-14",
-            "days_ago": 203,
-            "description": "424B3",
-            "severity": "HIGH",
-            "url": "https://www.sec.gov/Archives/edgar/data/2007825/000119312526222913/"
+            "url": "https://www.sec.gov/Archives/edgar/data/1477845/000110465926041561/"
           }
         ],
-        "edgar_url": "https://www.sec.gov/edgar/browse/?CIK=0002007825",
-        "cik": "0002007825"
+        "edgar_url": "https://www.sec.gov/edgar/browse/?CIK=0001477845",
+        "cik": "0001477845"
       },
       "news": [
         {
-          "title": "Quantinuum Soars 11% as Big Tech Backs Post-Quantum Push After NSA Warns of “A Significant Threat”",
-          "publisher": "TIKR",
-          "published": "2026-12-03 14:56 UTC",
-          "link": "https://finance.yahoo.com/markets/stocks/articles/quantinuum-soars-11-big-tech-145612176.html"
+          "title": "Annovis Bio Publishes Phase 3 Data Showing Cognitive Improvements With Buntanetap in Parkinson’s Patients With Amyloid Pathology",
+          "publisher": "InvestorsHub",
+          "published": "12/03 23:42 HKT",
+          "link": "https://finance.yahoo.com/healthcare/articles/annovis-bio-publishes-phase-3-154240633.html"
         },
         {
-          "title": "CrowdStrike, Rigetti, IonQ and D-Wave Stocks Soar as Tech Companies Back New Cybersecurity Standards",
-          "publisher": "GuruFocus.com",
-          "published": "2026-12-03 11:09 UTC",
-          "link": "https://finance.yahoo.com/technology/articles/crowdstrike-rigetti-ionq-d-wave-110958242.html"
+          "title": "Annovis Published Phase 3 Data Showing Buntanetap Improved Cognition in Parkinson’s Patients with Alzheimer’s Pathology",
+          "publisher": "GlobeNewswire",
+          "published": "12/03 21:00 HKT",
+          "link": "https://finance.yahoo.com/healthcare/articles/annovis-published-phase-3-data-130000123.html"
         },
         {
-          "title": "Infleqtion (INFQ) Just Delivered Something Investors Were Waiting For",
-          "publisher": "Insider Monkey",
-          "published": "2026-12-03 08:51 UTC",
-          "link": "https://finance.yahoo.com/technology/ai/articles/infleqtion-infq-just-delivered-something-085143614.html"
+          "title": "Annovis Announces Peer-Reviewed Publication Showing Combination of Buntanetap and Dulaglutide Restores Memory and Synaptic Function in Alzheimer’s Disease Model",
+          "publisher": "GlobeNewswire",
+          "published": "12/01 21:00 HKT",
+          "link": "https://finance.yahoo.com/healthcare/articles/annovis-announces-peer-reviewed-publication-130000965.html"
+        }
+      ],
+      "checklist_warnings": [
+        "SEC 90天內有 424B5/S-1 增發紀錄，慎防盤中 ATM 砸盤，絕不留隔夜！"
+      ]
+    },
+    {
+      "symbol": "ASPE",
+      "company": "Aspen Neuroscience, Inc.",
+      "price": 15.02,
+      "change_pct": 15.41,
+      "ext_price": 15.02,
+      "ext_change_pct": -0.4,
+      "ext_label": "盤後",
+      "volume": 265915,
+      "avg_volume": 337856,
+      "rvol": 0.79,
+      "projected_rvol": 0.79,
+      "market_cap_m": 436.8,
+      "day_high": 15.72,
+      "day_low": 13.27,
+      "setup_type": "DILUTION_TRAP_WARNING (高稀釋陷阱警戒)",
+      "setup_action": "建議跳過；若強勢博弈僅用半倉、+1.5R 速退、絕不留過夜",
+      "readiness_score": 42,
+      "dilution": {
+        "symbol": "ASPE",
+        "risk_level": "HIGH",
+        "label_zh": "高稀釋警報 (90天內有 424B5/S-1 增發或 ATM 申報 — 嚴禁留隔夜!)",
+        "recent_offering_90d": true,
+        "active_shelf_365d": true,
+        "filings": [
+          {
+            "form": "424B4",
+            "date": "2026-10-30",
+            "days_ago": 36,
+            "description": "424B4",
+            "severity": "HIGH",
+            "url": "https://www.sec.gov/Archives/edgar/data/2124080/000119312526441782/"
+          },
+          {
+            "form": "EFFECT",
+            "date": "2026-10-29",
+            "days_ago": 37,
+            "description": "EFFECT",
+            "severity": "SHELF",
+            "url": "https://www.sec.gov/Archives/edgar/data/2124080/999999999526003374/"
+          },
+          {
+            "form": "S-1/A",
+            "date": "2026-10-26",
+            "days_ago": 40,
+            "description": "S-1/A",
+            "severity": "HIGH",
+            "url": "https://www.sec.gov/Archives/edgar/data/2124080/000119312526431023/"
+          },
+          {
+            "form": "S-1/A",
+            "date": "2026-10-22",
+            "days_ago": 44,
+            "description": "S-1/A",
+            "severity": "HIGH",
+            "url": "https://www.sec.gov/Archives/edgar/data/2124080/000119312526428300/"
+          },
+          {
+            "form": "S-1",
+            "date": "2026-10-09",
+            "days_ago": 57,
+            "description": "S-1",
+            "severity": "HIGH",
+            "url": "https://www.sec.gov/Archives/edgar/data/2124080/000119312526419104/"
+          }
+        ],
+        "edgar_url": "https://www.sec.gov/edgar/browse/?CIK=0002124080",
+        "cik": "0002124080"
+      },
+      "news": [
+        {
+          "title": "Harley-Davidson Near Buy Point As Sales Rev Up",
+          "publisher": "Investor's Business Daily",
+          "published": "11/28 01:11 HKT",
+          "link": "https://finance.yahoo.com/m/efc53298-2cf2-3ed4-aecb-1e3bdd18cbdd/harley-davidson-near-buy.html"
+        },
+        {
+          "title": "What Sent Moderna Stock Higher?",
+          "publisher": "Trefis",
+          "published": "11/26 07:36 HKT",
+          "link": "https://finance.yahoo.com/markets/stocks/articles/sent-moderna-stock-higher-233621042.html"
+        },
+        {
+          "title": "Aspen Neuroscience to Present at the Piper Sandler 38th Annual Healthcare Conference",
+          "publisher": "GlobeNewswire",
+          "published": "11/26 05:05 HKT",
+          "link": "https://finance.yahoo.com/healthcare/articles/aspen-neuroscience-present-piper-sandler-210500437.html"
         }
       ],
       "checklist_warnings": [
         "SEC 90天內有 424B5/S-1 增發紀錄，慎防盤中 ATM 砸盤，絕不留隔夜！",
-        "相對成交量 RVOL 僅 1.66x（低於 3x 標準），動能延續性較弱。"
+        "預估相對成交量僅 0.79x（低於 2.5x–3x 爆量門檻），動能延續性較弱。"
       ]
     }
   ]

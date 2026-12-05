@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any, Dict, Optional
 from urllib.parse import parse_qs, urlparse
 
+from engine.buy_signals import generate_buy_opportunities
 from engine.config_manager import RESULTS_DIR, ROOT_DIR, load_config, save_config
 from engine.deemer_etf_scan import run_deemer_etf_scan
 from engine.journal_manager import (
@@ -19,7 +20,11 @@ from engine.journal_manager import (
     list_trades,
     update_trade,
 )
-from engine.market_data import check_sec_dilution
+from engine.market_data import (
+    check_sec_dilution,
+    fetch_dynamic_market_screeners,
+    fetch_yahoo_chart,
+)
 from engine.minervini_vcp_scan import run_minervini_vcp_scan
 from engine.risk_engine import calculate_position_size, evaluate_portfolio_risk_status
 from engine.smallcap_radar import run_smallcap_radar
@@ -39,7 +44,6 @@ def _load_json_if_exists(path: Path) -> Optional[Dict[str, Any]]:
 
 class TradingHandler(BaseHTTPRequestHandler):
     def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
-        # Keep console clean
         pass
 
     def _send_json(self, data: Any, status: int = 200) -> None:
@@ -68,6 +72,7 @@ class TradingHandler(BaseHTTPRequestHandler):
         self.send_response(HTTPStatus.OK)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(raw)))
+        self.send_header("Cache-Control", "no-store")
         if download_name:
             self.send_header("Content-Disposition", f'attachment; filename="{download_name}"')
         self.end_headers()
@@ -97,6 +102,10 @@ class TradingHandler(BaseHTTPRequestHandler):
             etf_res = _load_json_if_exists(RESULTS_DIR / "deemer_etf_latest.json")
             vcp_res = _load_json_if_exists(RESULTS_DIR / "minervini_vcp_latest.json")
             sc_res = _load_json_if_exists(RESULTS_DIR / "smallcap_radar_latest.json")
+            buy_ops = _load_json_if_exists(RESULTS_DIR / "buy_opportunities_latest.json")
+            if buy_ops is None and (etf_res or vcp_res or sc_res):
+                buy_ops = generate_buy_opportunities(etf_res, vcp_res, sc_res, cfg)
+            history = _load_json_if_exists(RESULTS_DIR / "scan_history.json")
             trades = list_trades()
             regime_level = (
                 etf_res["regime"]["recommended_exposure_level"]
@@ -113,9 +122,27 @@ class TradingHandler(BaseHTTPRequestHandler):
                     "etf_scan": etf_res,
                     "vcp_scan": vcp_res,
                     "smallcap_scan": sc_res,
+                    "buy_opportunities": buy_ops,
+                    "scan_history": (history.get("runs", []) if isinstance(history, dict) else (history or [])),
                     "trades": trades,
                 }
             )
+            return
+
+        if path == "/api/quotes":
+            syms_raw = qs.get("symbols", [""])[0]
+            syms = [s.strip().upper() for s in syms_raw.split(",") if s.strip()][:40]
+            quotes: Dict[str, Any] = {}
+            for s in syms:
+                ch = fetch_yahoo_chart(s, range_str="5d", interval="1d", cache_ttl=15, force_refresh=True, timeout=6)
+                if ch and ch.get("meta"):
+                    m = ch["meta"]
+                    quotes[s] = {
+                        "price": m.get("regularMarketPrice"),
+                        "change_pct": m.get("regularMarketChangePercent"),
+                        "volume": m.get("regularMarketVolume"),
+                    }
+            self._send_json({"status": "ok", "quotes": quotes})
             return
 
         if path == "/api/config":
@@ -151,7 +178,6 @@ class TradingHandler(BaseHTTPRequestHandler):
             self._send_file(out, download_name="trading_journal_export.xlsx")
             return
 
-        # Static files under web/
         if path == "/" or path == "":
             self._send_file(WEB_DIR / "index.html")
             return
@@ -195,6 +221,7 @@ class TradingHandler(BaseHTTPRequestHandler):
                 force_refresh=bool(body.get("force_refresh", False)),
                 demo=bool(body.get("demo", False)),
             )
+            generate_buy_opportunities(etf_res=res)
             self._send_json(res)
             return
 
@@ -203,11 +230,12 @@ class TradingHandler(BaseHTTPRequestHandler):
             if isinstance(syms, str):
                 syms = [s.strip() for s in syms.split(",") if s.strip()]
             res = run_minervini_vcp_scan(
-                expand_finviz=bool(body.get("expand_finviz", False)),
+                expand_finviz=bool(body.get("expand_finviz", True)),
                 force_refresh=bool(body.get("force_refresh", False)),
                 demo=bool(body.get("demo", False)),
                 custom_symbols=syms or None,
             )
+            generate_buy_opportunities(vcp_res=res)
             self._send_json(res)
             return
 
@@ -219,17 +247,20 @@ class TradingHandler(BaseHTTPRequestHandler):
                 custom_symbols=syms or None,
                 demo=bool(body.get("demo", False)),
             )
+            generate_buy_opportunities(sc_res=res)
             self._send_json(res)
             return
 
         if path == "/api/scan/all":
             demo = bool(body.get("demo", False))
             force = bool(body.get("force_refresh", False))
-            expand_fv = bool(body.get("expand_finviz", False))
+            expand_fv = bool(body.get("expand_finviz", True))
+            shared = {} if (demo or not expand_fv) else fetch_dynamic_market_screeners()
             r1 = run_deemer_etf_scan(force_refresh=force, demo=demo)
-            r2 = run_minervini_vcp_scan(expand_finviz=expand_fv, force_refresh=force, demo=demo)
-            r3 = run_smallcap_radar(demo=demo)
-            self._send_json({"status": "ok", "etf": r1, "vcp": r2, "smallcap": r3})
+            r2 = run_minervini_vcp_scan(expand_finviz=expand_fv, force_refresh=force, demo=demo, screener_quotes=shared)
+            r3 = run_smallcap_radar(demo=demo, screener_quotes=shared)
+            sig = generate_buy_opportunities(etf_res=r1, vcp_res=r2, sc_res=r3)
+            self._send_json({"status": "ok", "etf": r1, "vcp": r2, "smallcap": r3, "buy_opportunities": sig})
             return
 
         if path == "/api/risk/calc":

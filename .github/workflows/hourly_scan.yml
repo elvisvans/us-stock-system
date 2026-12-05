@@ -1,0 +1,64 @@
+name: Hourly US Market Scan (Live Data)
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+  repository_dispatch:
+    types: [hourly-scan]
+  schedule:
+    # 單一簡潔每小時排程（24/7 每小時 :07 分執行，避開 :00/:30 擁擠尖峰）
+    # 如需「零延遲精準整點」每小時觸發，可搭配免費 cron-job.org 呼叫 workflow_dispatch API（見網頁右上角 🔑 設定）
+    - cron: "7 * * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: "live-data-scan"
+  cancel-in-progress: false
+
+jobs:
+  hourly-scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Restore previous scan_history.json from live-data branch
+        run: |
+          if git fetch origin live-data --depth=1 2>/dev/null; then
+            git show origin/live-data:scan_history.json > /tmp/prev_history.json 2>/dev/null || true
+          fi
+
+      - name: Run Full 3-Engine Market Scan + Buy Opportunity Signals
+        run: |
+          python cli.py scan-all --expand-finviz --force
+
+      - name: Build live-data JSON bundle with rolling 72h heartbeat log
+        run: |
+          if [ -s /tmp/prev_history.json ]; then
+            python build_pages.py --out _live_data --data-only --prev-history /tmp/prev_history.json
+          else
+            python build_pages.py --out _live_data --data-only
+          fi
+
+      - name: Publish instant JSON snapshot to live-data branch
+        run: |
+          cd _live_data
+          git init -b live-data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .
+          git commit -m "chore(data): live scan snapshot $(date -u +'%Y-%m-%dT%H:%M:%SZ')"
+          git push --force "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" live-data

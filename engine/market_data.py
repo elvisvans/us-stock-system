@@ -5,6 +5,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
+from zoneinfo import ZoneInfo
 
 import numpy as np
 import pandas as pd
@@ -26,6 +27,61 @@ DEFAULT_HEADERS = {
 DILUTION_HIGH_FORMS = {"424B5", "424B3", "424B4", "S-1", "S-1/A", "F-1", "F-1/A"}
 DILUTION_SHELF_FORMS = {"S-3", "S-3/A", "S-3ASR", "F-3", "F-3/A", "EFFECT"}
 
+ET_TZ = ZoneInfo("America/New_York")
+HKT_TZ = ZoneInfo("Asia/Hong_Kong")
+
+
+def get_us_market_session(now_utc: Optional[datetime] = None) -> Dict[str, Any]:
+    """
+    Determine live US equity market session (America/New_York, DST-aware)
+    and intraday volume pace multiplier for accurate hourly RVOL projection.
+    """
+    now = now_utc or datetime.now(timezone.utc)
+    et = now.astimezone(ET_TZ)
+    hkt = now.astimezone(HKT_TZ)
+    wd = et.weekday()  # 0=Mon .. 6=Sun
+    mins = et.hour * 60 + et.minute
+
+    if wd >= 5:
+        session = "CLOSED"
+        label_zh = "美股週末休市"
+        elapsed = 0
+        pace_mult = 1.0
+    elif 240 <= mins < 570:  # 04:00 - 09:30 ET
+        session = "PRE_MARKET"
+        label_zh = "美股盤前交易 (Pre-Market)"
+        elapsed = 0
+        pace_mult = 1.0
+    elif 570 <= mins < 960:  # 09:30 - 16:00 ET (390 min regular session)
+        session = "REGULAR"
+        label_zh = "美股盤中交易 (LIVE)"
+        elapsed = max(1, mins - 570)
+        # Mild U-shape adjustment: US opening hour has higher share of daily volume
+        frac = elapsed / 390.0
+        # Approximate cumulative volume fraction at time t (0..1)
+        cum_vol_frac = min(1.0, max(0.08, 0.24 * (frac ** 0.55) + 0.76 * frac))
+        pace_mult = round(min(6.5, 1.0 / cum_vol_frac), 2)
+    elif 960 <= mins < 1200:  # 16:00 - 20:00 ET
+        session = "AFTER_HOURS"
+        label_zh = "美股盤後交易 (After-Hours)"
+        elapsed = 390
+        pace_mult = 1.0
+    else:
+        session = "CLOSED"
+        label_zh = "美股休市 (夜間)"
+        elapsed = 0
+        pace_mult = 1.0
+
+    return {
+        "session": session,
+        "label_zh": label_zh,
+        "et_time": et.strftime("%Y-%m-%d %H:%M ET"),
+        "hkt_time": hkt.strftime("%Y-%m-%d %H:%M HKT"),
+        "is_dst": bool(et.dst() and et.dst().total_seconds() > 0),
+        "minutes_elapsed_regular": elapsed,
+        "volume_pace_multiplier": pace_mult,
+    }
+
 
 def _cache_file(symbol: str, range_str: str = "1y") -> Path:
     safe = symbol.upper().replace("^", "_IDX_").replace("/", "_")
@@ -43,7 +99,7 @@ def fetch_yahoo_chart(
     symbol: str,
     range_str: str = "1y",
     interval: str = "1d",
-    cache_ttl: int = 14400,
+    cache_ttl: int = 1800,
     force_refresh: bool = False,
     timeout: int = 12,
 ) -> Optional[Dict[str, Any]]:
@@ -94,7 +150,7 @@ def fetch_yahoo_chart(
                 l = lows[i] if i < len(lows) and lows[i] is not None else min(o, c)
                 v = vols[i] if i < len(vols) and vols[i] is not None else 0
                 ac = adjcloses[i] if i < len(adjcloses) and adjcloses[i] is not None else c
-                dt = datetime.fromtimestamp(ts, tz=timezone.utc).strftime("%Y-%m-%d")
+                dt = datetime.fromtimestamp(ts, tz=ET_TZ).strftime("%Y-%m-%d")
                 rows.append(
                     {
                         "date": dt,
@@ -115,6 +171,11 @@ def fetch_yahoo_chart(
                 "fetched_at": datetime.now(timezone.utc).isoformat(),
                 "meta": {
                     "regularMarketPrice": meta.get("regularMarketPrice"),
+                    "regularMarketChangePercent": meta.get("regularMarketChangePercent"),
+                    "regularMarketDayHigh": meta.get("regularMarketDayHigh"),
+                    "regularMarketDayLow": meta.get("regularMarketDayLow"),
+                    "regularMarketTime": meta.get("regularMarketTime"),
+                    "fulldayPrice": meta.get("fulldayPrice"),
                     "chartPreviousClose": meta.get("chartPreviousClose"),
                     "previousClose": meta.get("previousClose"),
                     "fiftyTwoWeekHigh": meta.get("fiftyTwoWeekHigh"),
@@ -136,16 +197,16 @@ def fetch_yahoo_chart(
 def chart_to_df(chart_data: Dict[str, Any]) -> pd.DataFrame:
     df = pd.DataFrame(chart_data["rows"])
     df["date"] = pd.to_datetime(df["date"])
-    df = df.drop_duplicates(subset=["date"]).sort_values("date").reset_index(drop=True)
+    df = df.drop_duplicates(subset=["date"], keep="last").sort_values("date").reset_index(drop=True)
     return df
 
 
 def fetch_batch_ohlcv(
     symbols: List[str],
     range_str: str = "1y",
-    cache_ttl: int = 14400,
+    cache_ttl: int = 1800,
     force_refresh: bool = False,
-    max_workers: int = 8,
+    max_workers: int = 14,
 ) -> Dict[str, Tuple[pd.DataFrame, Dict[str, Any]]]:
     """Fetch multiple symbols concurrently with graceful error handling."""
     out: Dict[str, Tuple[pd.DataFrame, Dict[str, Any]]] = {}
@@ -168,8 +229,92 @@ def fetch_batch_ohlcv(
     return out
 
 
+def fetch_yahoo_screener(scr_id: str, count: int = 50, timeout: int = 12) -> List[Dict[str, Any]]:
+    """Fetch live structured quotes from Yahoo Finance predefined screeners."""
+    urls = [
+        f"https://query1.finance.yahoo.com/v1/finance/screener/predefined/saved?scrIds={scr_id}&count={count}",
+        f"https://query2.finance.yahoo.com/v1/finance/screener/predefined/saved?scrIds={scr_id}&count={count}",
+    ]
+    for url in urls:
+        try:
+            resp = requests.get(url, headers=DEFAULT_HEADERS, timeout=timeout)
+            if resp.status_code != 200:
+                continue
+            quotes = (
+                resp.json()
+                .get("finance", {})
+                .get("result", [{}])[0]
+                .get("quotes", [])
+            )
+            if quotes:
+                return quotes
+        except Exception:
+            continue
+    return []
+
+
+def fetch_yahoo_day_gainers(count: int = 40, timeout: int = 12) -> List[Dict[str, Any]]:
+    """Backward-compatible helper for Yahoo Finance day gainers."""
+    return fetch_yahoo_screener("day_gainers", count=count, timeout=timeout)
+
+
+def fetch_dynamic_market_screeners() -> Dict[str, Dict[str, Any]]:
+    """
+    Sweep 5 live Yahoo Finance screeners concurrently to discover breaking-out US stocks
+    across the entire market (reliable on cloud IPs where Finviz HTML scraping fails).
+    Returns a dict keyed by ticker symbol with rich quote & earnings metadata.
+    """
+    scr_ids = [
+        ("growth_technology_stocks", 45),
+        ("aggressive_small_caps", 45),
+        ("small_cap_gainers", 45),
+        ("day_gainers", 45),
+        ("most_actives", 35),
+    ]
+    merged: Dict[str, Dict[str, Any]] = {}
+    with ThreadPoolExecutor(max_workers=5) as pool:
+        futs = {pool.submit(fetch_yahoo_screener, sid, cnt): sid for sid, cnt in scr_ids}
+        for fut in as_completed(futs):
+            sid = futs[fut]
+            try:
+                quotes = fut.result() or []
+            except Exception:
+                continue
+            for q in quotes:
+                sym = str(q.get("symbol") or "").strip().upper()
+                # Skip OTC/foreign dotted tickers, warrants, funds without clean symbols
+                if not sym or "." in sym or "-" in sym or "=" in sym or "^" in sym or len(sym) > 5:
+                    continue
+                if sym not in merged:
+                    q_copy = dict(q)
+                    q_copy["_sources"] = [sid]
+                    merged[sym] = q_copy
+                else:
+                    if sid not in merged[sym]["_sources"]:
+                        merged[sym]["_sources"].append(sid)
+    return merged
+
+
+def days_until_earnings(quote_meta: Optional[Dict[str, Any]]) -> Optional[int]:
+    """Calculate calendar days until next reported earnings timestamp if in the future."""
+    if not quote_meta:
+        return None
+    ts = quote_meta.get("earningsTimestampStart") or quote_meta.get("earningsTimestamp")
+    if not ts:
+        return None
+    try:
+        edate = datetime.fromtimestamp(float(ts), tz=timezone.utc).date()
+        today = datetime.now(timezone.utc).date()
+        delta = (edate - today).days
+        if -1 <= delta <= 120:
+            return delta
+    except Exception:
+        pass
+    return None
+
+
 def fetch_finviz_table(url: str, timeout: int = 12) -> List[Dict[str, str]]:
-    """Parse Finviz overview screener HTML table."""
+    """Parse Finviz overview screener HTML table (optional bonus source when not blocked)."""
     try:
         resp = requests.get(url, headers=DEFAULT_HEADERS, timeout=timeout)
         if resp.status_code != 200:
@@ -177,7 +322,6 @@ def fetch_finviz_table(url: str, timeout: int = 12) -> List[Dict[str, str]]:
         soup = BeautifulSoup(resp.text, "lxml")
         table = soup.find("table", class_="screener_table")
         if not table:
-            # Fallback selector for Finviz table variants
             for t in soup.find_all("table"):
                 headers = [th.get_text(strip=True) for th in t.find_all("th")]
                 if "Ticker" in headers and "Price" in headers:
@@ -196,8 +340,8 @@ def fetch_finviz_table(url: str, timeout: int = 12) -> List[Dict[str, str]]:
         return []
 
 
-def fetch_finviz_vcp_tickers(max_pages: int = 3) -> List[Dict[str, str]]:
-    """Dynamically fetch Stage-2 momentum stocks from Finviz (Price > $10, Vol > 300k, >50MA & >200MA)."""
+def fetch_finviz_vcp_tickers(max_pages: int = 2) -> List[Dict[str, str]]:
+    """Dynamically fetch Stage-2 momentum stocks from Finviz if accessible."""
     base = (
         "https://finviz.com/screener.ashx?v=111"
         "&f=sh_avgvol_o300,sh_price_o10,ta_highlow52w_b0to25h,ta_sma200_pa,ta_sma50_pa"
@@ -220,14 +364,14 @@ def fetch_finviz_vcp_tickers(max_pages: int = 3) -> List[Dict[str, str]]:
                 added += 1
         if added == 0:
             break
-        time.sleep(0.35)
+        time.sleep(0.25)
     return all_rows
 
 
 def fetch_finviz_smallcap_movers(
     max_price: float = 25.0, min_change: float = 5.0
 ) -> List[Dict[str, str]]:
-    """Fetch small-cap / low-float high-RVOL gainers from Finviz (v=111 Overview + v=152/111 fallback)."""
+    """Fetch small-cap / low-float high-RVOL gainers from Finviz if accessible."""
     price_filter = "sh_price_u20" if max_price <= 20 else "sh_price_u30"
     chg_filter = "ta_change_u10" if min_change >= 10 else "ta_change_u5"
     url = (
@@ -237,31 +381,12 @@ def fetch_finviz_smallcap_movers(
     )
     rows = fetch_finviz_table(url)
     if not rows:
-        # Broader fallback without float filter
         url2 = (
             f"https://finviz.com/screener.ashx?v=111"
-            f"&f={price_filter},sh_relvol_o2,{chg_filter}&o=-change"
+            f"&f=cap_smallunder,{price_filter},sh_relvol_o2,{chg_filter}&o=-change"
         )
         rows = fetch_finviz_table(url2)
     return rows
-
-
-def fetch_yahoo_day_gainers(count: int = 30, timeout: int = 12) -> List[Dict[str, Any]]:
-    """Fallback/complement small-cap gainer feed from Yahoo Finance predefined screener."""
-    url = f"https://query1.finance.yahoo.com/v1/finance/screener/predefined/saved?scrIds=day_gainers&count={count}"
-    try:
-        resp = requests.get(url, headers=DEFAULT_HEADERS, timeout=timeout)
-        if resp.status_code != 200:
-            return []
-        quotes = (
-            resp.json()
-            .get("finance", {})
-            .get("result", [{}])[0]
-            .get("quotes", [])
-        )
-        return quotes
-    except Exception:
-        return []
 
 
 def fetch_ticker_news(symbol: str, count: int = 4, timeout: int = 8) -> List[Dict[str, str]]:
@@ -276,7 +401,7 @@ def fetch_ticker_news(symbol: str, count: int = 4, timeout: int = 8) -> List[Dic
         for item in news[:count]:
             ts = item.get("providerPublishTime")
             pub = (
-                datetime.fromtimestamp(ts, tz=timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+                datetime.fromtimestamp(ts, tz=HKT_TZ).strftime("%m/%d %H:%M HKT")
                 if ts
                 else ""
             )
@@ -426,22 +551,21 @@ def generate_demo_ohlcv(
     dates = pd.bdate_range(end=datetime.now().date(), periods=days)
     base_price = float(rng.uniform(25, 220))
     prices = [base_price]
-    vols = []
 
     for i in range(1, days):
         if profile == "vcp_textbook":
             if i < 185:
                 drift, sigma = 0.0028, 0.018
-            elif i < 215:  # T1 contraction (~16%)
+            elif i < 215:
                 drift = -0.004 if i < 200 else 0.0042
                 sigma = 0.015
-            elif i < 238:  # T2 contraction (~8%)
+            elif i < 238:
                 drift = -0.002 if i < 226 else 0.0022
                 sigma = 0.009
-            elif i < 256:  # T3 tight right edge (~3-4% + dry-up)
+            elif i < 256:
                 drift = 0.0005
                 sigma = 0.0045
-            else:  # approaching / nudging pivot
+            else:
                 drift = 0.005
                 sigma = 0.006
         elif profile == "vcp_breakout":

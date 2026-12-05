@@ -1,0 +1,56 @@
+name: Deploy Dashboard UI to GitHub Pages
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "web/**"
+      - "build_pages.py"
+      - "config.json"
+      - ".github/workflows/deploy_pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "github-pages-ui"
+  cancel-in-progress: false
+
+jobs:
+  deploy-ui:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build static dashboard bundle (with fallback snapshots)
+        run: |
+          python build_pages.py --out _site --no-history
+          if git fetch origin live-data --depth=1 2>/dev/null; then
+            for f in deemer_etf_latest.json minervini_vcp_latest.json smallcap_radar_latest.json buy_opportunities_latest.json scan_history.json manifest.json; do
+              git show "origin/live-data:$f" > "_site/data/$f" 2>/dev/null || true
+            done
+          fi
+
+      - name: Setup GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "_site"
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

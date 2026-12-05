@@ -29,19 +29,20 @@ python cli.py serve
 
 ---
 
-## 放上 GitHub 隨時打開 ＋ 雲端自動 Refresh
+## 雲端即時更新與「零延遲每小時掃描」架構
 
-本專案已內建 **雙模式前端**（自動偵測「本機即時模式」或「GitHub Pages 雲端模式」）與 **GitHub Actions 自動排程掃描**（[.github/workflows/deploy_and_refresh.yml](.github/workflows/deploy_and_refresh.yml)）：
+本專案採用 **雙軌工作流（UI 與數據分離）** 解決 GitHub Pages 10 分鐘 CDN 快取與部署衝突：
+* **UI 部署**：[.github/workflows/deploy_pages.yml](.github/workflows/deploy_pages.yml) — 僅在程式變動時部署靜態網頁至 GitHub Pages。
+* **每小時全市場掃描**：[.github/workflows/hourly_scan.yml](.github/workflows/hourly_scan.yml) — 每小時自動掃描 **76 檔 ETF ＋ Yahoo 5 大即時篩選器動態發現（220–280+ 檔全美股）＋ 小盤 SEC 稀釋掃雷 ＋ 🎯 買入機會推薦**，僅花 **~35 秒**將最新 JSON 與近 72 筆 `scan_history.json` 心跳紀錄直推 `live-data` 分支，網頁透過 `raw.githubusercontent.com` **<2 秒即載入**（零 CDN 延遲）。
 
-1. 在 GitHub 建立新 Repository（例如 `us-stock-system`）。
-   * *提示*：GitHub 免費帳號需設為 **Public** 才能開啟 GitHub Pages；本專案的 `.gitignore` 已排除所有私密交易日誌（`data/journal.db`），且雲端版你的真實資金與日誌只儲存在你自己的瀏覽器 `localStorage`，不會上傳公開。若你有 GitHub Pro 則可直接使用 **Private** Pages。
-2. 在本專案目錄推送程式碼：
-   ```powershell
-   git remote add origin https://github.com/<你的帳號>/<你的倉庫名>.git
-   git push -u origin main
-   ```
-3. 到 GitHub 倉庫的 **Settings → Pages → Build and deployment → Source** 選擇 **`GitHub Actions`**。
-4. 之後每個美股交易日（週一至週五 **20:30 / 21:30 / 22:30 / 23:30 / 00:30 / 05:30 HKT**），GitHub 會自動重跑三引擎掃描並更新你的專屬網址 `https://<你的帳號>.github.io/<你的倉庫名>/`，打開網頁並保持自動刷新即可即時同步！
+### 讓網站達到「真即時＋每小時準時零延遲」的三種強化（皆免費）：
+1. **免設定即時行情（已內建）**：頂部 TradingView 跑馬燈與每檔股票的 **「📈 即時 K 線」** 皆直接串流 TradingView 即時價格。
+2. **網頁 15–25 秒即時跳價（選填）**：點網頁右上角 **`⚡ 即時&排程設定`**，貼上免費 **Finnhub API Key**（[finnhub.io/register](https://finnhub.io/register)）**或**部署本專案附的 [cloudflare_worker/worker.js](./cloudflare_worker/worker.js)（免費 10 萬次/天，免 API Key）。
+3. **解決 GitHub 免費 cron 延遲 5–8 小時（強烈推薦）**：
+   * **純雲端（關機也會準時跑）**：到免費的 [cron-job.org](https://cron-job.org) 建立每小時 POST 任務呼叫 `hourly_scan.yml/dispatches`（網頁 `⚡ 即時&排程設定` 內有一鍵複製設定）。
+   * **本機 Windows 排程（開機時直推）**：執行 `powershell -ExecutionPolicy Bypass -File .\install_windows_hourly_push.ps1`（或手動雙擊 [run_and_push_live.bat](./run_and_push_live.bat)）。
+
+> 你的真實資金、倉位試算與交易日誌在雲端版皆**僅儲存在自己瀏覽器的 `localStorage`**；本機 `data/journal.db` 已列於 `.gitignore`，絕不會公開上傳。
 
 ---
 

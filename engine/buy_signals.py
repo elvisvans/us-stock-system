@@ -1,0 +1,487 @@
+import json
+from datetime import datetime, timezone
+from typing import Any, Dict, List, Optional
+
+from .config_manager import RESULTS_DIR, ensure_dirs, load_config
+from .market_data import get_us_market_session
+from .risk_engine import calculate_position_size
+
+
+def _load_json(name: str) -> Optional[Dict[str, Any]]:
+    p = RESULTS_DIR / name
+    if not p.exists():
+        return None
+    try:
+        with open(p, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return None
+
+
+def generate_buy_opportunities(
+    etf_res: Optional[Dict[str, Any]] = None,
+    vcp_res: Optional[Dict[str, Any]] = None,
+    sc_res: Optional[Dict[str, Any]] = None,
+    cfg: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """
+    Hourly Actionable Buy Opportunity Engine.
+    Synthesizes:
+      - Engine 1: Walter Deemer ETF Relative Strength & Market Regime Traffic Light
+      - Engine 2: Mark Minervini Stage-2 / VCP + Wyckoff Volume Dry-Up
+      - Engine 3: Small-Cap Low-Float Runners / Episodic Pivots + SEC EDGAR Dilution Shield
+    Outputs prioritized concrete buy setups (Entry, Max Limit, Hard Stop, 1R/2R/3R, Shares,
+    Chinese rationale) AND an explicit Avoid / Trap list (SEC 424B5 dilution, earnings mines, wide stops).
+    """
+    ensure_dirs()
+    cfg = cfg or load_config()
+    etf_res = etf_res or _load_json("deemer_etf_latest.json") or {}
+    vcp_res = vcp_res or _load_json("minervini_vcp_latest.json") or {}
+    sc_res = sc_res or _load_json("smallcap_radar_latest.json") or {}
+    session = get_us_market_session()
+
+    regime = etf_res.get("regime") or {
+        "score": 50.0,
+        "light": "YELLOW",
+        "light_zh": "黃燈 — 尚未取得大盤燈號",
+        "recommended_exposure_level": 1,
+        "guidance": "請先執行 Deemer ETF 掃描確認大盤環境。",
+    }
+    light = regime.get("light", "YELLOW")
+    rec_level = int(regime.get("recommended_exposure_level", 1))
+
+    if light == "GREEN":
+        posture_title = "🟢 進攻訊號（積極把握強勢突破）"
+        posture_summary = (
+            f"大盤廣度與趨勢健康（{regime['score']}/100，Level {rec_level}）。"
+            "優先執行『與 Deemer 前 5 板塊共振』的 A+/A 級 VCP 突破與樞紐買單，並可配置領頭板塊 ETF。"
+        )
+    elif light == "YELLOW":
+        posture_title = "🟡 精選訊號（半倉試探、寧缺勿濫）"
+        posture_summary = (
+            f"大盤處於震盪輪動（{regime['score']}/100，Level {rec_level}，風險自動 0.5x）。"
+            "只挑止損 ≤ 5–6%、量縮極緊的 A+/A 級樞紐，獲利達 +2R 果斷先落袋一半。"
+        )
+    else:
+        posture_title = "🔴 防守訊號（暫緩追買個股突破）"
+        posture_summary = (
+            f"大盤趨勢與廣度偏弱（{regime['score']}/100，Level 0 防守現金）。"
+            "依 Minervini 與 Elder 鐵律不硬做個股突破，僅觀察抗跌防禦型/商品 ETF 或保留現金等待轉強。"
+        )
+
+    vcp_buys: List[Dict[str, Any]] = []
+    etf_buys: List[Dict[str, Any]] = []
+    smallcap_buys: List[Dict[str, Any]] = []
+    avoid_traps: List[Dict[str, Any]] = []
+
+    # ------------------------------------------------------------------
+    # 1. Minervini VCP & Wyckoff Swing Buy Opportunities (IBKR 85% Core)
+    # ------------------------------------------------------------------
+    for c in vcp_res.get("candidates", []):
+        sym = c["symbol"]
+        status = c.get("setup_status", "")
+        stop_pct = float(c.get("stop_dist_pct", 99.0))
+        score = float(c.get("vcp_score", 0.0))
+        rs = float(c.get("rs_rank", 0.0))
+        dist_piv = float(c.get("dist_to_pivot_pct", 0.0))
+        proj_rvol = float(c.get("projected_rvol") or c.get("today_rvol") or 1.0)
+        dryup = float(c.get("vol_dryup_ratio", 1.0))
+        earn_warn = bool(c.get("earnings_warning", False))
+        dte = c.get("days_to_earnings")
+
+        # Trap detection: earnings within 6 days OR wide stop > 8% OR extended > 6%
+        if earn_warn and (status.startswith("NEAR_PIVOT") or status.startswith("BREAKING_OUT")):
+            avoid_traps.append(
+                {
+                    "symbol": sym,
+                    "source": "VCP_SWING",
+                    "price": c["price"],
+                    "trap_type": f"⏰ 財報地雷 ({dte} 天後公佈財報)",
+                    "reason": "依作戰手冊鐵律：5–6 天內有財報禁止新開 VCP 突破倉，以免隔夜跳空穿過止損。",
+                }
+            )
+            continue
+
+        if status.startswith("EXTENDED") and score >= 62:
+            avoid_traps.append(
+                {
+                    "symbol": sym,
+                    "source": "VCP_SWING",
+                    "price": c["price"],
+                    "trap_type": f"🚫 已延伸勿追高 (高於樞紐 {dist_piv:+.1f}%)",
+                    "reason": "已遠離 Minervini 低風險買點，追高易遇震盪洗盤；等待回踩 10/21 EMA 或新收縮。",
+                }
+            )
+            continue
+
+        if not c.get("stop_within_8pct", False):
+            if status.startswith("NEAR_PIVOT") or status.startswith("BREAKING_OUT"):
+                avoid_traps.append(
+                    {
+                        "symbol": sym,
+                        "source": "VCP_SWING",
+                        "price": c["price"],
+                        "trap_type": f"📏 止損過寬 ({stop_pct:.1f}% > 8%)",
+                        "reason": "右緣波動尚未收斂緊緻，止損超過 Minervini 8% 硬上限，等待更緊收縮再出手。",
+                    }
+                )
+            continue
+
+        is_bo = status.startswith("BREAKING_OUT")
+        is_np = status.startswith("NEAR_PIVOT")
+        if not (is_bo or is_np):
+            continue
+        if score < 55:
+            continue
+
+        if light == "RED":
+            action_code = "WATCH_ONLY"
+            action_zh = "紅燈觀察 (待大盤轉強)"
+        elif is_bo:
+            action_code = "BUY_BREAKOUT"
+            action_zh = "⚡ 現價放量突破買點"
+        elif -2.5 <= dist_piv <= 1.5 and score >= 68:
+            action_code = "BUY_STOP_ORDER"
+            action_zh = "🎯 預掛樞紐突破買單"
+        else:
+            action_code = "WATCH_PIVOT"
+            action_zh = "👀 貼近樞紐列入焦點"
+
+        entry_px = c["price"] if is_bo else c["pivot_buy"]
+        stop_px = c["suggested_stop"]
+        if stop_px >= entry_px:
+            stop_px = round(entry_px * 0.95, 2)
+        sizing = calculate_position_size(
+            engine_type="VCP_SWING",
+            entry_price=entry_px,
+            stop_price=stop_px,
+            symbol=sym,
+            exposure_level=max(1, rec_level) if light != "RED" else 0,
+            cfg=cfg,
+        )
+
+        reasons = [
+            f"Stage-2 趨勢模板 {c['template_score']}，RS 相對強度 {rs:.0f}（跑贏 {rs:.0f}% 股票）",
+            f"波動逐級收斂：{c['contractions']}（最緊 10 日振幅 {c['right_range_10d_pct']}%）",
+        ]
+        if is_bo:
+            reasons.append(f"威科夫放量確認：預估全天量能 {proj_rvol:.2f}x（價漲量增）")
+        elif dryup <= 0.78:
+            reasons.append(f"威科夫賣壓枯竭：5日/50日量比僅 {dryup:.2f}x（籌碼鎖定安靜）")
+        if c.get("sector_aligned"):
+            via = c.get("aligned_via") or c.get("sector_etf")
+            reasons.append(f"★ 頂層共振：所屬板塊 {via} 位列 Deemer 前 5 強勢領頭 ETF")
+        if stop_pct <= 5.0:
+            reasons.append(f"極緊風控優勢：止損距離僅 {stop_pct:.1f}%（理想 ≤5%，盈虧比極佳）")
+
+        conf = min(
+            99.0,
+            round(
+                score
+                + (5.0 if is_bo else 0.0)
+                + (3.0 if stop_pct <= 5.0 else 0.0)
+                - (18.0 if light == "RED" else 0.0),
+                1,
+            ),
+        )
+        max_limit = round(entry_px * 1.008, 2)
+        risk_sh = max(0.01, entry_px - stop_px)
+
+        vcp_buys.append(
+            {
+                "symbol": sym,
+                "name": c.get("name", sym),
+                "engine_type": "VCP_SWING",
+                "broker": cfg["account"].get("core_swing_broker", "IBKR"),
+                "horizon": "波段 3 天 – 1 個月",
+                "action_code": action_code,
+                "action_zh": action_zh,
+                "confidence": conf,
+                "grade": c["grade"],
+                "price": c["price"],
+                "ret_1d": c["ret_1d"],
+                "sector_tag": f"{c['sector_etf']}" + (" ★" if c.get("sector_aligned") else ""),
+                "entry_price": round(entry_px, 2),
+                "max_chase_limit": max_limit,
+                "stop_price": round(stop_px, 2),
+                "stop_dist_pct": round(((entry_px - stop_px) / entry_px) * 100.0, 2),
+                "target_1r": round(entry_px + risk_sh, 2),
+                "target_2r": round(entry_px + 2 * risk_sh, 2),
+                "target_3r": round(entry_px + 3 * risk_sh, 2),
+                "suggested_shares_default": sizing.get("recommended_shares", 0),
+                "order_hint": (
+                    f"IBKR 限價買進 ≤ ${max_limit:.2f}，掛 GTC 止損 ${stop_px:.2f}"
+                    if is_bo
+                    else f"IBKR Buy Stop-Limit 觸發 ${entry_px:.2f} / 上限 ${max_limit:.2f}，止損 ${stop_px:.2f}"
+                ),
+                "metrics_summary": f"RS {rs:.0f} | 量縮 {dryup:.2f}x | 預估量 {proj_rvol:.2f}x | 距樞紐 {dist_piv:+.1f}%",
+                "reasons": reasons,
+                "caution": "進場前確認開盤首 30 分鐘量能步速 ≥1.5x 且無突發利空；+1R 移止損至保本。",
+            }
+        )
+
+    vcp_buys.sort(
+        key=lambda x: (
+            2 if x["action_code"] == "BUY_BREAKOUT" else (1 if x["action_code"] == "BUY_STOP_ORDER" else 0),
+            x["confidence"],
+        ),
+        reverse=True,
+    )
+
+    # ------------------------------------------------------------------
+    # 2. Walter Deemer Top Sector / Macro ETF Swing Opportunities (IBKR)
+    # ------------------------------------------------------------------
+    rankings = [
+        r
+        for r in etf_res.get("rankings", [])
+        if not r.get("tactical")
+        and r.get("dual_momentum")
+        and r.get("category") in ("US Sector", "Industry Theme", "Commodity & Macro", "International", "Factor")
+        and float(r.get("avg_dollar_vol_m", 0)) >= 10.0
+    ]
+    for r in rankings[:10]:
+        sym = r["symbol"]
+        px = float(r["price"])
+        dist50 = float(r.get("dist_50sma_pct", 0.0))
+        dd_rs = float(r.get("down_day_rs", 0.0))
+        d_score = float(r.get("deemer_score", 0.0))
+        sctr = float(r.get("sctr_score", 0.0))
+
+        # Tight ETF swing stop (4.5% default or right below 50SMA if closer than 6.5%)
+        stop_pct_target = min(6.0, max(3.5, dist50 + 1.5)) if dist50 > 0 else 4.5
+        stop_px = round(px * (1.0 - stop_pct_target / 100.0), 2)
+        risk_sh = max(0.01, px - stop_px)
+
+        if dist50 <= 4.5 and r.get("above_21ema"):
+            action_code = "ETF_PULLBACK_BUY"
+            action_zh = "🔵 貼近均線低風險買點"
+        elif dist50 <= 9.0:
+            action_code = "ETF_LEADER_BUY"
+            action_zh = "🔵 強勢板塊順勢配置"
+        else:
+            action_code = "ETF_WAIT_DIP"
+            action_zh = "⏳ 乖離偏大等回踩 21EMA"
+
+        is_defensive = r.get("group") in (
+            "Gold", "Gold Miners", "Silver", "Utilities", "Consumer Defensive",
+            "Long Treasury", "Healthcare", "Water",
+        )
+        if light == "RED" and not is_defensive:
+            action_code = "WATCH_ONLY"
+            action_zh = "紅燈觀望 (非防禦型)"
+
+        reasons = [
+            f"Deemer 綜合動能 {d_score:.1f} / SCTR {sctr:.1f}（通過雙動能絕對＋相對濾網）",
+            f"多週期表現：20D {r['ret_20d']:+.1f}% ｜ 40D {r['ret_40d']:+.1f}% ｜ 80D {r['ret_80d']:+.1f}%",
+            f"大盤下跌日超額抗跌 RS：{dd_rs:+.2f}%（機構資金護盤特徵）",
+        ]
+        if r.get("rs_new_high"):
+            reasons.append("★ 對 SPY 相對強弱線創近 60 日新高（領頭板塊確認）")
+
+        conf = min(96.0, round(d_score - (8.0 if dist50 > 9.0 else 0.0) - (15.0 if (light == "RED" and not is_defensive) else 0.0), 1))
+        sizing = calculate_position_size(
+            engine_type="ETF_DEEMER",
+            entry_price=px,
+            stop_price=stop_px,
+            symbol=sym,
+            exposure_level=max(1, rec_level) if (light != "RED" or is_defensive) else 0,
+            cfg=cfg,
+        )
+
+        etf_buys.append(
+            {
+                "symbol": sym,
+                "name": r["name"],
+                "engine_type": "ETF_DEEMER",
+                "broker": cfg["account"].get("core_swing_broker", "IBKR"),
+                "horizon": "波段 1 週 – 1 個月",
+                "action_code": action_code,
+                "action_zh": action_zh,
+                "confidence": conf,
+                "grade": "TOP ETF" if d_score >= 82 else "LEADER",
+                "price": px,
+                "ret_1d": r["ret_1d"],
+                "sector_tag": r["category"],
+                "entry_price": round(px, 2),
+                "max_chase_limit": round(px * 1.005, 2),
+                "stop_price": stop_px,
+                "stop_dist_pct": round(stop_pct_target, 2),
+                "target_1r": round(px + risk_sh, 2),
+                "target_2r": round(px + 2 * risk_sh, 2),
+                "target_3r": round(px + 3 * risk_sh, 2),
+                "suggested_shares_default": sizing.get("recommended_shares", 0),
+                "order_hint": f"IBKR 建議回踩 10/21 EMA 分批建倉（止損 ${stop_px:.2f} / 跌破 50SMA 輪出）",
+                "metrics_summary": f"SCTR {sctr:.0f} | 下跌日RS {dd_rs:+.2f}% | 距50MA {dist50:+.1f}%",
+                "reasons": reasons,
+                "caution": "ETF 波動較溫和，若找不到乾淨 VCP 個股可直接以此捕捉板塊主流；絕勿換成 3x 槓桿長抱。",
+            }
+        )
+
+    etf_buys = [e for e in etf_buys if e["action_code"] != "ETF_WAIT_DIP"][:5] + [
+        e for e in etf_buys if e["action_code"] == "ETF_WAIT_DIP"
+    ][:2]
+
+    # ------------------------------------------------------------------
+    # 3. Small-Cap Explosive Runner & EP Opportunities (FUTU ≤15% Bucket)
+    # ------------------------------------------------------------------
+    for m in sc_res.get("movers", []):
+        sym = m["symbol"]
+        dil = m.get("dilution") or {}
+        dil_lv = dil.get("risk_level", "UNKNOWN")
+        px = float(m.get("price") or 0)
+        chg = float(m.get("change_pct") or 0)
+        eff_rvol = float(m.get("projected_rvol") or m.get("rvol") or 1.0)
+        r_score = float(m.get("readiness_score") or 0)
+
+        if dil_lv == "HIGH":
+            avoid_traps.append(
+                {
+                    "symbol": sym,
+                    "source": "SMALLCAP",
+                    "price": px,
+                    "trap_type": f"☢️ SEC 高稀釋增發雷 ({chg:+.1f}%)",
+                    "reason": dil.get("label_zh", "90天內有 424B5/S-1 增發紀錄，極易盤中突發砸盤！"),
+                }
+            )
+            continue
+
+        if px <= 0 or r_score < 58:
+            continue
+
+        is_ep = (m.get("setup_type") or "").startswith("C2")
+        day_low = m.get("day_low")
+        raw_stop = float(day_low) * 0.992 if (day_low and day_low < px) else px * 0.92
+        stop_dist = ((px - raw_stop) / px) * 100.0
+        if stop_dist > 10.0:
+            raw_stop = round(px * 0.92, 2)
+            stop_dist = 8.0
+        elif stop_dist < 2.5:
+            raw_stop = round(px * 0.95, 2)
+            stop_dist = 5.0
+        stop_px = round(raw_stop, 2)
+        risk_sh = max(0.01, px - stop_px)
+
+        eng_type = "EP_GAP" if is_ep else "SMALLCAP_INTRA"
+        sizing = calculate_position_size(
+            engine_type=eng_type,
+            entry_price=px,
+            stop_price=stop_px,
+            symbol=sym,
+            exposure_level=2,
+            cfg=cfg,
+        )
+        top_news = (m.get("news") or [{}])[0].get("title", "")
+        reasons = [
+            f"今日動能 {chg:+.1f}% ｜ 預估相對量 RVOL {eff_rvol:.1f}x" + (f" ｜ 市值 ${m['market_cap_m']}M" if m.get("market_cap_m") else ""),
+            f"SEC 稀釋掃雷：{dil_lv}（{dil.get('label_zh', '請手動覆核')}）",
+        ]
+        if top_news:
+            reasons.append(f"催化新聞：{top_news[:90]}")
+        if m.get("ext_price"):
+            reasons.append(f"{m['ext_label']}延伸報價：${m['ext_price']:.2f} ({m['ext_change_pct']:+.1f}%)")
+
+        sc_conf = round(max(10.0, min(92.0, r_score - (12.0 if light == "RED" else 0.0))), 1)
+        smallcap_buys.append(
+            {
+                "symbol": sym,
+                "name": m.get("company", sym),
+                "engine_type": eng_type,
+                "broker": cfg["account"].get("smallcap_broker", "FUTU"),
+                "horizon": "短波段 3 天–3 週 (EP)" if is_ep else "日內首 2 小時（不過夜）",
+                "action_code": "EP_BREAKOUT" if is_ep else "INTRADAY_ORB",
+                "action_zh": "🔥 EP 催化跳空買點" if is_ep else "🔥 5m ORB / 回踩 VWAP",
+                "confidence": sc_conf,
+                "grade": "C2 EP" if is_ep else "C1 小盤",
+                "price": px,
+                "ret_1d": chg,
+                "sector_tag": f"SEC:{dil_lv}",
+                "entry_price": round(px, 2),
+                "max_chase_limit": round(px * 1.015, 2),
+                "stop_price": stop_px,
+                "stop_dist_pct": round(stop_dist, 2),
+                "target_1r": round(px + risk_sh, 2),
+                "target_2r": round(px + 1.5 * risk_sh, 2),
+                "target_3r": round(px + 3.0 * risk_sh, 2),
+                "suggested_shares_default": sizing.get("recommended_shares", 0),
+                "order_hint": f"富途 15% 專桶：等 5m ORB 或回踩 VWAP 進場，止損 ${stop_px:.2f}，+1.5R 先出一半",
+                "metrics_summary": f"漲幅 {chg:+.1f}% | 預估RVOL {eff_rvol:.1f}x | SEC {dil_lv}",
+                "reasons": reasons,
+                "caution": "嚴禁攤平虧損！小盤單日達 -2R 立即關機停手。" + (" 存在 S-3 貨架註冊，見好就收。" if dil_lv == "MEDIUM" else ""),
+            }
+        )
+
+    smallcap_buys.sort(key=lambda x: x["confidence"], reverse=True)
+
+    # Combined Top Picks (balanced across user's 85% Swing / 15% Small-Cap profile)
+    if light == "RED":
+        top_picks = (etf_buys[:4] + vcp_buys[:2] + smallcap_buys[:2])
+    else:
+        top_picks = (vcp_buys[:5] + etf_buys[:3] + smallcap_buys[:3])
+    top_picks.sort(key=lambda x: x["confidence"], reverse=True)
+    top_picks = top_picks[:9]
+
+    spy_row = next((r for r in etf_res.get("rankings", []) if r["symbol"] == "SPY"), None)
+    qqq_row = next((r for r in etf_res.get("rankings", []) if r["symbol"] == "QQQ"), None)
+    top_sec_names = [s["symbol"] for s in etf_res.get("top_sectors", [])[:5]]
+
+    output = {
+        "status": "ok",
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "data_as_of": etf_res.get("data_as_of", ""),
+        "market_session": session,
+        "posture": {
+            "light": light,
+            "score": regime.get("score", 50.0),
+            "recommended_exposure_level": rec_level,
+            "title": posture_title,
+            "summary": posture_summary,
+            "spy_price": spy_row["price"] if spy_row else None,
+            "spy_1d": spy_row["ret_1d"] if spy_row else None,
+            "qqq_price": qqq_row["price"] if qqq_row else None,
+            "qqq_1d": qqq_row["ret_1d"] if qqq_row else None,
+            "top_sectors": top_sec_names,
+        },
+        "counts": {
+            "total_buy_ideas": len(vcp_buys) + len(etf_buys) + len(smallcap_buys),
+            "vcp_buys": len(vcp_buys),
+            "etf_buys": len(etf_buys),
+            "smallcap_buys": len(smallcap_buys),
+            "avoid_traps": len(avoid_traps),
+            "stocks_scanned": vcp_res.get("total_scanned", 0),
+        },
+        "top_picks": top_picks,
+        "vcp_buys": vcp_buys[:12],
+        "etf_buys": etf_buys[:7],
+        "smallcap_buys": smallcap_buys[:8],
+        "avoid_traps": avoid_traps[:12],
+        "disclaimer": "以上買入候選均依 Walter Deemer / Mark Minervini / 威科夫 / Elder / SEC EDGAR 量化規則自動篩出，僅供個人交易研究與作戰規劃，下單前請務必看圖確認型態、新聞與嚴格掛好止損單。",
+    }
+
+    with open(RESULTS_DIR / "buy_opportunities_latest.json", "w", encoding="utf-8") as f:
+        json.dump(output, f, indent=2, ensure_ascii=False)
+
+    # TradingView quick import list of Top Picks
+    tv_syms = ",".join(dict.fromkeys([p["symbol"] for p in top_picks]))
+    with open(RESULTS_DIR / "opportunities_tradingview.txt", "w", encoding="utf-8") as f:
+        f.write(tv_syms)
+
+    md = [
+        f"# 🎯 每小時買入機會推薦 ({session['hkt_time']} | {session['label_zh']})",
+        f"- **大盤態度**：{posture_title}（`{regime.get('score')}/100`，建議 Level {rec_level}）",
+        f"- **指引**：{posture_summary}",
+        f"- **掃描涵蓋**：`{vcp_res.get('total_scanned', 0)}` 檔個股 ＋ `76` 檔 ETF ｜ 候選買點：`{output['counts']['total_buy_ideas']}` ｜ 避雷警示：`{len(avoid_traps)}`",
+        "",
+        "## 綜合優先行動清單 (Top Picks)",
+        "| 代號 | 引擎 | 券商 | 動作建議 | 信心分 | 現價 | 建議進場 | 硬止損(距%) | 2R / 3R |",
+        "|---|---|---|---|---:|---:|---:|---|---|",
+    ]
+    for p in top_picks:
+        md.append(
+            f"| **{p['symbol']}** | {p['engine_type']} | {p['broker']} | {p['action_zh']} | "
+            f"{p['confidence']} | ${p['price']:.2f} | ${p['entry_price']:.2f} | "
+            f"${p['stop_price']:.2f} ({p['stop_dist_pct']}%) | ${p['target_2r']:.2f} / ${p['target_3r']:.2f} |"
+        )
+    with open(RESULTS_DIR / "buy_opportunities_latest.md", "w", encoding="utf-8") as f:
+        f.write("\n".join(md))
+
+    return output
