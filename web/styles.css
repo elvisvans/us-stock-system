@@ -516,12 +516,30 @@ a { color: inherit; }
 .posture-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .posture-split {
   display: grid;
-  grid-template-columns: 1fr 1.35fr;
-  gap: 24px;
-  align-items: baseline;
+  grid-template-columns: 1.28fr 1fr;
+  gap: 28px;
+  align-items: center;
   margin-bottom: 18px;
 }
-@media (max-width: 860px) { .posture-split { grid-template-columns: 1fr; gap: 8px; } }
+.posture-split .serif-title {
+  font-size: clamp(22px, 2.05vw, 31px);
+  line-height: 1.28;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.posture-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: inline-block;
+}
+.posture-dot.red { background: #E0665C; box-shadow: 0 0 0 4px rgba(185, 83, 74, 0.28); }
+.posture-dot.amber { background: var(--butter); box-shadow: 0 0 0 4px rgba(253, 228, 64, 0.22); }
+.posture-dot.green { background: var(--mint); box-shadow: 0 0 0 4px rgba(86, 210, 112, 0.24); }
+@media (max-width: 960px) { .posture-split { grid-template-columns: 1fr; gap: 10px; align-items: start; } }
+@media (max-width: 680px) { .meta-sep { display: none; } }
 .posture-lead {
   font-size: 15px;
   line-height: 1.6;
@@ -984,7 +1002,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--i
   padding: 11px 12px;
 }
 .calc-kpis span { font-size: 10px; font-weight: 700; letter-spacing: 0.6px; color: var(--ink-muted); display: block; text-transform: uppercase; }
-.calc-kpis strong { font-family: var(--serif); font-size: 20px; font-weight: 400; color: var(--ink-strong); display: block; margin-top: 2px; }
+.calc-kpis strong { font-family: var(--serif); font-size: 17px; line-height: 1.32; font-weight: 400; color: var(--ink-strong); display: block; margin-top: 3px; word-break: keep-all; }
 
 .order-box {
   background: var(--obsidian);

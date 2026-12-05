@@ -1286,7 +1286,8 @@ function renderTopBar() {
 function setOpFilter(f, btn) {
   STATE.opFilter = f;
   document.querySelectorAll('[data-op-filter]').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
+  const target = btn || document.querySelector(`[data-op-filter="${f}"]`);
+  if (target) target.classList.add('active');
   renderOpportunitiesBoard();
 }
 
@@ -1300,7 +1301,9 @@ function renderOpportunitiesBoard() {
 
   const pos = bo.posture || {};
   const cnt = bo.counts || {};
-  document.getElementById('op-posture-title').textContent = pos.title || '🎯 每小時買入機會推薦';
+  const rawTitle = (pos.title || '每小時買入機會推薦').replace(/^[🔴🟡🟢🎯⚠️\s]+/u, '');
+  const dotCls = pos.light === 'GREEN' ? 'green' : pos.light === 'YELLOW' ? 'amber' : 'red';
+  document.getElementById('op-posture-title').innerHTML = `<span class="posture-dot ${dotCls}" aria-hidden="true"></span>${rawTitle}`;
   document.getElementById('op-posture-summary').textContent = pos.summary || '';
   const cBadge = document.getElementById('op-count-badge');
   cBadge.textContent = `已掃 ${cnt.stocks_scanned || 0} 股 + 76 ETF ｜ 推薦 ${cnt.total_buy_ideas || 0} ｜ 避雷 ${cnt.avoid_traps || 0}`;
