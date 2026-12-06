@@ -106,6 +106,9 @@ class TradingHandler(BaseHTTPRequestHandler):
             if buy_ops is None and (etf_res or vcp_res or sc_res):
                 buy_ops = generate_buy_opportunities(etf_res, vcp_res, sc_res, cfg)
             history = _load_json_if_exists(RESULTS_DIR / "scan_history.json")
+            macro_desk = _load_json_if_exists(RESULTS_DIR / "macro_desk_latest.json")
+            signal_ledger = _load_json_if_exists(RESULTS_DIR / "signal_ledger.json")
+            portfolio_tech = _load_json_if_exists(RESULTS_DIR / "portfolio_technicals_latest.json")
             trades = list_trades()
             regime_level = (
                 etf_res["regime"]["recommended_exposure_level"]
@@ -123,6 +126,9 @@ class TradingHandler(BaseHTTPRequestHandler):
                     "vcp_scan": vcp_res,
                     "smallcap_scan": sc_res,
                     "buy_opportunities": buy_ops,
+                    "macro_desk": macro_desk,
+                    "signal_ledger": signal_ledger,
+                    "portfolio_technicals": portfolio_tech,
                     "scan_history": (history.get("runs", []) if isinstance(history, dict) else (history or [])),
                     "trades": trades,
                 }

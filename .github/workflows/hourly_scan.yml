@@ -35,22 +35,38 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
-      - name: Restore previous scan_history.json from live-data branch
+      - name: Restore previous scan_history and signal_ledger from live-data branch
         run: |
           if git fetch origin live-data --depth=1 2>/dev/null; then
             git show origin/live-data:scan_history.json > /tmp/prev_history.json 2>/dev/null || true
+            git show origin/live-data:signal_ledger.json > /tmp/prev_ledger.json 2>/dev/null || true
           fi
 
-      - name: Run Full 3-Engine Market Scan + Buy Opportunity Signals
+      - name: Run Full 3-Engine Market Scan + Macro Desk + Buy Signals
         run: |
           python cli.py scan-all --expand-finviz --force
 
-      - name: Build live-data JSON bundle with rolling 72h heartbeat log
+      - name: Build live-data JSON bundle with heartbeat log and signal audit ledger
+        run: |
+          ARGS="--out _live_data --data-only"
+          if [ -s /tmp/prev_history.json ]; then
+            ARGS="$ARGS --prev-history /tmp/prev_history.json"
+          fi
+          if [ -s /tmp/prev_ledger.json ]; then
+            ARGS="$ARGS --prev-ledger /tmp/prev_ledger.json"
+          fi
+          python build_pages.py $ARGS
+
+      - name: Optional Smart Desk Alerts (Telegram / Discord)
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
         run: |
           if [ -s /tmp/prev_history.json ]; then
-            python build_pages.py --out _live_data --data-only --prev-history /tmp/prev_history.json
+            python cli.py notify --prev-history /tmp/prev_history.json || true
           else
-            python build_pages.py --out _live_data --data-only
+            python cli.py notify || true
           fi
 
       - name: Publish instant JSON snapshot to live-data branch

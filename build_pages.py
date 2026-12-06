@@ -16,6 +16,8 @@ DATA_FILES = [
     "minervini_vcp_latest.json",
     "smallcap_radar_latest.json",
     "buy_opportunities_latest.json",
+    "macro_desk_latest.json",
+    "portfolio_technicals_latest.json",
 ]
 
 
@@ -78,6 +80,7 @@ def _update_scan_history(
 def _write_data_bundle(
     data_out: Path,
     prev_history_path: Optional[Path] = None,
+    prev_ledger_path: Optional[Path] = None,
     event_override: Optional[str] = None,
     record_history: bool = True,
 ) -> None:
@@ -121,6 +124,33 @@ def _write_data_bundle(
         )
         copied.append("scan_history.json")
 
+    # Forward Signal Audit Ledger (rolling real daily recommendations + T+1/5/10/20 backfill)
+    local_ledger = RESULTS_DIR / "signal_ledger.json"
+    if record_history and prev_ledger_path and prev_ledger_path.exists():
+        try:
+            from engine.signal_audit import update_signal_ledger
+            buy_ops_l = _load_json(RESULTS_DIR / "buy_opportunities_latest.json")
+            led = update_signal_ledger(buy_ops_l, prev_ledger_path=prev_ledger_path, fetch_prices=True)
+            (data_out / "signal_ledger.json").write_text(
+                json.dumps(led, indent=2, ensure_ascii=False), encoding="utf-8"
+            )
+            copied.append("signal_ledger.json")
+        except Exception:
+            shutil.copy2(prev_ledger_path, data_out / "signal_ledger.json")
+            copied.append("signal_ledger.json")
+    elif local_ledger.exists():
+        shutil.copy2(local_ledger, data_out / "signal_ledger.json")
+        copied.append("signal_ledger.json")
+    elif prev_ledger_path and prev_ledger_path.exists():
+        shutil.copy2(prev_ledger_path, data_out / "signal_ledger.json")
+        copied.append("signal_ledger.json")
+    else:
+        (data_out / "signal_ledger.json").write_text(
+            json.dumps({"updated_at": now_iso, "total_signals": 0, "trading_days_logged": 0, "by_engine": [], "signals": []}, indent=2),
+            encoding="utf-8",
+        )
+        copied.append("signal_ledger.json")
+
     repo = os.environ.get("GITHUB_REPOSITORY", "elvisvans/us-stock-system")
     manifest = {
         "deployed_at": now_iso,
@@ -139,6 +169,7 @@ def build_pages(
     out_dir: Path,
     data_only: bool = False,
     prev_history: Optional[Path] = None,
+    prev_ledger: Optional[Path] = None,
     event_override: Optional[str] = None,
     record_history: bool = True,
 ) -> None:
@@ -150,6 +181,7 @@ def build_pages(
         _write_data_bundle(
             out_dir,
             prev_history_path=prev_history,
+            prev_ledger_path=prev_ledger,
             event_override=event_override,
             record_history=record_history,
         )
@@ -162,6 +194,7 @@ def build_pages(
     _write_data_bundle(
         out_dir / "data",
         prev_history_path=prev_history,
+        prev_ledger_path=prev_ledger,
         event_override=event_override,
         record_history=record_history,
     )
@@ -174,14 +207,17 @@ if __name__ == "__main__":
     parser.add_argument("--out", type=str, default="_site")
     parser.add_argument("--data-only", action="store_true", help="Only write JSON data files (for live-data branch)")
     parser.add_argument("--prev-history", type=str, default="", help="Path to existing scan_history.json to append")
+    parser.add_argument("--prev-ledger", type=str, default="", help="Path to existing signal_ledger.json to update")
     parser.add_argument("--event", type=str, default="", help="Override event label in manifest/history")
     parser.add_argument("--no-history", action="store_true", help="Do not append a new scan_history row")
     args = parser.parse_args()
     prev_p = Path(args.prev_history) if args.prev_history else None
+    prev_l = Path(args.prev_ledger) if args.prev_ledger else None
     build_pages(
         ROOT / args.out,
         data_only=args.data_only,
         prev_history=prev_p,
+        prev_ledger=prev_l,
         event_override=args.event or None,
         record_history=not args.no_history,
     )

@@ -8,6 +8,98 @@ import pandas as pd
 
 from .config_manager import RESULTS_DIR, ensure_dirs, load_config, load_etf_universe
 from .market_data import fetch_batch_ohlcv, generate_demo_ohlcv
+from .technicals_store import (
+    build_symbol_tech_entry,
+    compute_atr14,
+    compute_beta_vs_spy,
+    save_or_merge_technicals,
+)
+
+RRG_SECTORS = ["XLK", "XLF", "XLV", "XLE", "XLI", "XLP", "XLY", "XLU", "XLB", "XLC", "XLRE"]
+RRG_THEMES = ["SMH", "IGV", "IBB", "XBI", "PHO", "ITA", "GLD", "TLT", "IWM", "INDA", "IBIT"]
+
+
+def _compute_rrg_points(
+    data_map: Dict[str, Tuple[pd.DataFrame, Dict[str, Any]]],
+    spy_df: pd.DataFrame,
+    meta_by_sym: Dict[str, Dict[str, Any]],
+    score_by_sym: Dict[str, float],
+) -> List[Dict[str, Any]]:
+    """
+    Computes JdK-style normalized Relative Rotation Graph (RS-Ratio & RS-Momentum)
+    around benchmark SPY (100, 100) with 5 weekly trail points (T-4w -> Now).
+    """
+    target_syms = RRG_SECTORS + RRG_THEMES
+    rs_ratio_series: Dict[str, pd.Series] = {}
+    rs_mom_series: Dict[str, pd.Series] = {}
+
+    spy_sub = spy_df[["date", "close"]].rename(columns={"close": "spy"})
+    for sym in target_syms:
+        if sym not in data_map:
+            continue
+        df = data_map[sym][0]
+        if len(df) < 110:
+            continue
+        m = pd.merge(df[["date", "close"]], spy_sub, on="date", how="inner")
+        if len(m) < 110:
+            continue
+        rs = (m["close"] / m["spy"]) * 100.0
+        rs_fast = rs.ewm(span=14, adjust=False).mean()
+        rs_slow = rs.ewm(span=55, adjust=False).mean()
+        raw_ratio = (rs_fast / rs_slow) * 100.0
+        ratio_mean = raw_ratio.rolling(60).mean()
+        ratio_std = raw_ratio.rolling(60).std().replace(0, np.nan)
+        jdk_ratio = 100.0 + ((raw_ratio - ratio_mean) / ratio_std).clip(-3.5, 3.5) * 2.5
+
+        mom_roc = jdk_ratio - jdk_ratio.shift(10)
+        mom_sm = mom_roc.ewm(span=8, adjust=False).mean()
+        mom_mean = mom_sm.rolling(60).mean()
+        mom_std = mom_sm.rolling(60).std().replace(0, np.nan)
+        jdk_mom = 100.0 + ((mom_sm - mom_mean) / mom_std).clip(-3.5, 3.5) * 2.5
+
+        if pd.isna(jdk_ratio.iloc[-1]) or pd.isna(jdk_mom.iloc[-1]):
+            continue
+        rs_ratio_series[sym] = jdk_ratio
+        rs_mom_series[sym] = jdk_mom
+
+    points: List[Dict[str, Any]] = []
+    offsets = [-21, -16, -11, -6, -1]
+    for sym in target_syms:
+        if sym not in rs_ratio_series:
+            continue
+        jr = rs_ratio_series[sym]
+        jm = rs_mom_series[sym]
+        trail = []
+        for off in offsets:
+            if abs(off) <= len(jr):
+                xr = jr.iloc[off]
+                ym = jm.iloc[off]
+                if not (pd.isna(xr) or pd.isna(ym)):
+                    trail.append([round(float(xr), 2), round(float(ym), 2)])
+        if not trail:
+            continue
+        cur_x, cur_y = trail[-1]
+        if cur_x >= 100 and cur_y >= 100:
+            quad = "LEADING"
+        elif cur_x >= 100 and cur_y < 100:
+            quad = "WEAKENING"
+        elif cur_x < 100 and cur_y >= 100:
+            quad = "IMPROVING"
+        else:
+            quad = "LAGGING"
+
+        info = meta_by_sym.get(sym, {})
+        points.append({
+            "symbol": sym,
+            "name": info.get("name", sym),
+            "bucket": "sector" if sym in RRG_SECTORS else "theme",
+            "x": cur_x,
+            "y": cur_y,
+            "quadrant": quad,
+            "deemer_score": score_by_sym.get(sym, 50.0),
+            "trail": trail,
+        })
+    return points
 
 
 def _pct_return(series: pd.Series, periods: int) -> float:
@@ -230,6 +322,10 @@ def run_deemer_etf_scan(
 
         dist_50_pct = ((last / sma50) - 1.0) * 100.0 if sma50 > 0 else 0.0
         dist_200_pct = ((last / sma200) - 1.0) * 100.0 if sma200 > 0 else 0.0
+        atr14 = compute_atr14(df)
+        atr_pct = (atr14 / last * 100.0) if last > 0 else 0.0
+        ext_21_atr = ((last - ema21) / atr14) if atr14 > 1e-6 else 0.0
+        beta_spy = compute_beta_vs_spy(df, spy_df, window=60)
 
         # Trend status badge
         if above_21e and above_50 and above_200 and rs_above_20:
@@ -266,6 +362,13 @@ def run_deemer_etf_scan(
                 "above_200sma": above_200,
                 "dist_50sma_pct": round(dist_50_pct, 2),
                 "dist_200sma_pct": round(dist_200_pct, 2),
+                "ema10": round(ema10, 2),
+                "ema21": round(ema21, 2),
+                "sma50": round(sma50, 2),
+                "atr14": round(atr14, 3),
+                "atr_pct": round(atr_pct, 2),
+                "ext_21ema_atr": round(ext_21_atr, 2),
+                "beta_spy": beta_spy,
                 "dual_momentum": dual_mom_pass,
                 "vol_ratio_5_50": round(vol_ratio, 2),
                 "avg_dollar_vol_m": round(avg_dollar_vol / 1e6, 1),
@@ -411,6 +514,23 @@ def run_deemer_etf_scan(
         },
     }
 
+    meta_by_sym = {e["symbol"]: e for e in etfs}
+    score_by_sym = {r["symbol"]: r["deemer_score"] for r in rankings}
+    rrg_points = _compute_rrg_points(data_map, spy_df, meta_by_sym, score_by_sym)
+
+    ref_dates = spy_df["date"].tail(60).dt.strftime("%Y-%m-%d").tolist()
+    etf_tech: Dict[str, Dict[str, Any]] = {}
+    for item in etfs:
+        sym = item["symbol"]
+        if sym in data_map:
+            ent = build_symbol_tech_entry(
+                data_map[sym][0], spy_df, ref_dates,
+                sector=item.get("category", ""), group=item.get("group", ""),
+            )
+            if ent:
+                etf_tech[sym] = ent
+    save_or_merge_technicals(etf_tech, ref_dates=ref_dates, reset=True)
+
     output = {
         "status": "ok",
         "mode": "demo" if demo else "live",
@@ -419,6 +539,7 @@ def run_deemer_etf_scan(
         "regime": regime,
         "top_sectors": top_sectors,
         "down_day_leaders": down_day_leaders,
+        "rrg_points": rrg_points,
         "rankings": rankings,
     }
 

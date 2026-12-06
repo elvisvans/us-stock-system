@@ -4,9 +4,12 @@ import json
 from engine.buy_signals import generate_buy_opportunities
 from engine.deemer_etf_scan import run_deemer_etf_scan
 from engine.journal_manager import export_journal_csv, export_journal_excel
+from engine.macro_desk import run_macro_desk_scan
 from engine.market_data import check_sec_dilution, fetch_dynamic_market_screeners
 from engine.minervini_vcp_scan import run_minervini_vcp_scan
+from engine.notifier import build_morning_desk_note, detect_alert_reason, send_configured_notifications
 from engine.risk_engine import calculate_position_size
+from engine.signal_audit import update_signal_ledger
 from engine.smallcap_radar import run_smallcap_radar
 
 
@@ -99,6 +102,15 @@ def main() -> None:
 
     sub.add_parser("signals", help="依最新掃描結果重新產生買入機會推薦")
 
+    p_mac = sub.add_parser("scan-macro", help="執行宏觀事件日曆、O'Neil 派發日/FTD 與跨資產風險掃描")
+    p_mac.add_argument("--force", action="store_true")
+    p_mac.add_argument("--demo", action="store_true")
+
+    p_not = sub.add_parser("notify", help="產生晨會簡報並依環境變數推播至 Telegram / Discord")
+    p_not.add_argument("--prev-history", type=str, default="")
+    p_not.add_argument("--force", action="store_true", help="忽略智慧防洗版條件強制推播")
+    p_not.add_argument("--print-only", action="store_true", help="僅印出簡報文字不發送")
+
     p_sec = sub.add_parser("sec-check", help="單股 SEC EDGAR 424B5/S-3 稀釋風險速查")
     p_sec.add_argument("symbol", type=str)
 
@@ -125,6 +137,10 @@ def main() -> None:
             print(f"[INFO] 已從 Yahoo Finance 5 大即時篩選器動態取得 {len(shared_quotes)} 檔市場活躍標的。")
         r1 = run_deemer_etf_scan(force_refresh=args.force, demo=args.demo)
         _print_etf_summary(r1)
+        rmac = run_macro_desk_scan(force_refresh=args.force, demo=args.demo)
+        spy_dd = (rmac.get("distribution_ftd") or {}).get("SPY") or {}
+        qqq_dd = (rmac.get("distribution_ftd") or {}).get("QQQ") or {}
+        print(f" [宏觀台] SPY派發={spy_dd.get('distribution_count','?')}日 ({spy_dd.get('ftd_state','')}) | QQQ派發={qqq_dd.get('distribution_count','?')}日 | {(rmac.get('calendar') or {}).get('flag_zh','')}")
         r2 = run_minervini_vcp_scan(
             expand_finviz=expand,
             force_refresh=args.force,
@@ -136,6 +152,11 @@ def main() -> None:
         _print_smallcap_summary(r3)
         sig = generate_buy_opportunities(etf_res=r1, vcp_res=r2, sc_res=r3)
         _print_signals_summary(sig)
+        from pathlib import Path as _Path
+        from engine.config_manager import RESULTS_DIR as _RES
+        prev_led = _RES / "signal_ledger.json"
+        led = update_signal_ledger(sig, prev_ledger_path=prev_led if prev_led.exists() else None, fetch_prices=(not args.demo))
+        print(f" [訊號驗證帳本] 追蹤 {led['total_signals']} 筆 ({led['trading_days_logged']} 個交易日)")
     elif args.cmd == "scan-etf":
         r1 = run_deemer_etf_scan(force_refresh=args.force, demo=args.demo)
         _print_etf_summary(r1)
@@ -157,6 +178,27 @@ def main() -> None:
         generate_buy_opportunities(sc_res=r3)
     elif args.cmd == "signals":
         _print_signals_summary(generate_buy_opportunities())
+    elif args.cmd == "scan-macro":
+        rmac = run_macro_desk_scan(force_refresh=args.force, demo=args.demo)
+        print(json.dumps(rmac.get("calendar", {}).get("flag_zh"), ensure_ascii=False))
+        print("SPY:", rmac.get("distribution_ftd", {}).get("SPY", {}).get("dd_label"), "|", rmac.get("distribution_ftd", {}).get("SPY", {}).get("ftd_label"))
+        print("QQQ:", rmac.get("distribution_ftd", {}).get("QQQ", {}).get("dd_label"), "|", rmac.get("distribution_ftd", {}).get("QQQ", {}).get("ftd_label"))
+    elif args.cmd == "notify":
+        from pathlib import Path as _Path
+        ph = _Path(args.prev_history) if args.prev_history else None
+        reason = detect_alert_reason(prev_history_path=ph, force=(args.force or args.print_only))
+        if not reason:
+            print("[NOTIFY] No alert trigger met (anti-spam skip).")
+        else:
+            note = build_morning_desk_note(trigger_reason=reason)
+            if args.print_only:
+                print(note)
+            else:
+                res_n = send_configured_notifications(note)
+                if not res_n["configured"]:
+                    print(f"[NOTIFY] Trigger={reason}, but TELEGRAM/DISCORD env vars not configured (skipped).")
+                else:
+                    print(f"[NOTIFY] Trigger={reason}, sent={res_n['sent']}, errors={res_n['errors']}")
     elif args.cmd == "sec-check":
         print(json.dumps(check_sec_dilution(args.symbol), indent=2, ensure_ascii=False))
     elif args.cmd == "size":

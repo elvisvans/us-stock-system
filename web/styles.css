@@ -1092,3 +1092,287 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--i
 }
 
 .hidden { display: none !important; }
+
+/* ==========================================================================
+   Institutional Desk Upgrade Modules (Macro, RRG, Signal Audit, Stress, Exit)
+   ========================================================================== */
+.tag-terracotta { background: var(--terracotta); color: var(--paper); }
+.chip-btn.chip-rs.active { background: var(--lavender); color: #322B66; border-color: var(--lavender); }
+
+.exit-alert-strip {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  background: var(--terracotta);
+  color: var(--paper);
+  border-radius: var(--radius-lg);
+  padding: 12px 20px;
+  margin-bottom: 14px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* Macro D-Days / FTD & Cross-Asset Strip */
+.dd-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+@media (max-width: 680px) { .dd-grid { grid-template-columns: 1fr; } }
+
+.dd-card {
+  background: var(--paper-soft);
+  border-radius: var(--radius-md);
+  padding: 13px 15px;
+  border: 1px solid var(--line);
+}
+.dd-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.dd-sym {
+  font-family: var(--serif);
+  font-size: 22px;
+  font-weight: 400;
+  color: var(--ink-strong);
+  line-height: 1;
+}
+.dd-ftd-line {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-brown);
+  margin: 4px 0;
+}
+.dd-dates {
+  font-size: 11px;
+  color: var(--ink-muted);
+  line-height: 1.45;
+  margin-top: 6px;
+}
+
+.cross-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+@media (max-width: 680px) { .cross-grid { grid-template-columns: repeat(2, 1fr); } }
+
+.cross-tile {
+  background: var(--paper-soft);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  border-left: 3px solid var(--line-strong);
+}
+.cross-tile.tone-green { border-left-color: #156930; }
+.cross-tile.tone-red { border-left-color: #B9534A; }
+.cross-tile.tone-amber { border-left-color: #C79B00; }
+.cross-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.7px;
+  color: var(--ink-muted);
+  text-transform: uppercase;
+}
+.cross-val {
+  font-family: var(--serif);
+  font-size: 19px;
+  color: var(--ink-strong);
+  margin-top: 2px;
+  line-height: 1.2;
+}
+.cross-sub {
+  font-size: 11px;
+  color: var(--ink-brown);
+  font-weight: 500;
+  margin-top: 2px;
+}
+.cross-note {
+  font-size: 10.5px;
+  color: var(--ink-muted);
+  margin-top: 2px;
+}
+
+/* Obsidian Macro Event Calendar */
+.cal-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.cal-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 13px;
+  border-radius: var(--radius-md);
+  background: rgba(240, 231, 228, 0.06);
+  border: 1px solid rgba(240, 231, 228, 0.12);
+}
+.cal-row.imminent {
+  background: rgba(185, 83, 74, 0.24);
+  border-color: rgba(224, 102, 92, 0.55);
+}
+.cal-row.caution {
+  background: rgba(253, 228, 64, 0.11);
+  border-color: rgba(253, 228, 64, 0.35);
+}
+.cal-left { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cal-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--paper);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.cal-note { font-size: 11px; color: var(--ink-light-muted); }
+.cal-right { text-align: right; flex-shrink: 0; }
+.cal-hkt { font-size: 12px; font-weight: 600; color: var(--paper); font-variant-numeric: tabular-nums; }
+.cal-eta { font-size: 10.5px; color: var(--ink-light-muted); margin-top: 2px; }
+
+/* Forward Signal Audit Engine Summary */
+.audit-engine-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+}
+@media (max-width: 960px) { .audit-engine-grid { grid-template-columns: repeat(2, 1fr); } }
+.audit-kpi {
+  background: var(--paper-soft);
+  border-radius: var(--radius-md);
+  padding: 11px 13px;
+  border: 1px solid var(--line);
+}
+.audit-kpi-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.7px;
+  color: var(--ink-muted);
+  text-transform: uppercase;
+}
+.audit-kpi-val {
+  font-family: var(--serif);
+  font-size: 20px;
+  color: var(--ink-strong);
+  margin: 4px 0 2px;
+}
+.audit-kpi-sub { font-size: 11px; color: var(--ink-muted); line-height: 1.4; }
+
+/* RRG Relative Rotation Graph (Deemer ETF Tab) */
+.rrg-block { padding: 16px 18px; }
+.rrg-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.rrg-svg-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border-radius: var(--radius-md);
+  background: #F6EFEA;
+  border: 1px solid var(--line);
+}
+#rrg-svg {
+  width: 100%;
+  min-width: 560px;
+  height: auto;
+  display: block;
+}
+.rrg-dot { cursor: pointer; transition: r 0.12s ease; }
+.rrg-dot:hover { stroke-width: 2.5; }
+.rrg-quad-summary {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-top: 10px;
+}
+@media (max-width: 820px) { .rrg-quad-summary { grid-template-columns: repeat(2, 1fr); } }
+.rrg-qbox {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-size: 11.5px;
+  color: var(--ink-brown);
+}
+.rrg-qbox strong {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  margin-bottom: 3px;
+}
+
+/* Portfolio Risk & Overnight Gap Stress Desk (Tab 5 Taupe Sheet) */
+.stress-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+@media (max-width: 860px) { .stress-kpis { grid-template-columns: repeat(2, 1fr); } }
+.stress-kpis > div {
+  background: rgba(240, 231, 228, 0.1);
+  border: 1px solid rgba(240, 231, 228, 0.18);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+}
+.stress-kpis span {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.7px;
+  color: var(--ink-light-muted);
+  text-transform: uppercase;
+}
+.stress-kpis strong {
+  display: block;
+  font-family: var(--serif);
+  font-size: 22px;
+  font-weight: 400;
+  color: var(--paper);
+  margin: 4px 0 2px;
+}
+.stress-kpis strong.warn-hi { color: #FDE440; }
+.stress-kpis strong.warn-red { color: #FCA5A5; }
+.stress-kpis small {
+  display: block;
+  font-size: 11px;
+  color: var(--ink-light-muted);
+}
+.st-corr-box {
+  margin-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  font-size: 12px;
+  color: var(--ink-light-muted);
+}
+.exit-sig-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  align-items: flex-start;
+}
+.ext-pill {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 6px;
+  display: inline-block;
+  letter-spacing: 0.3px;
+}
+.ext-pill.tight { background: rgba(86, 210, 112, 0.25); color: #113619; }
+.ext-pill.ok { background: rgba(67, 62, 60, 0.1); color: #433E3C; }
+.ext-pill.hot { background: rgba(185, 83, 74, 0.2); color: #7C231D; }

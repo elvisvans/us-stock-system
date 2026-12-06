@@ -174,6 +174,15 @@ def generate_buy_opportunities(
         if stop_pct <= 5.0:
             reasons.append(f"極緊風控優勢：止損距離僅 {stop_pct:.1f}%（理想 ≤5%，盈虧比極佳）")
 
+        ext_atr = c.get("ext_21ema_atr")
+        if ext_atr is not None:
+            if ext_atr > 3.0:
+                reasons.append(f"⚠️ 乖離偏高：距 21EMA 達 {ext_atr:+.1f}× ATR（宜等回踩勿追高）")
+            elif ext_atr <= 1.5:
+                reasons.append(f"低乖離優勢：距 21EMA 僅 {ext_atr:+.1f}× ATR（貼線低風險區）")
+        if c.get("rs_new_high_before_price"):
+            reasons.append("★ RS 先行創高：大盤整理期間 RS 線先創 60 日新高（潛在領頭羊）")
+
         conf = min(
             99.0,
             round(
@@ -201,6 +210,10 @@ def generate_buy_opportunities(
                 "price": c["price"],
                 "ret_1d": c["ret_1d"],
                 "sector_tag": f"{c['sector_etf']}" + (" ★" if c.get("sector_aligned") else ""),
+                "ext_21ema_atr": c.get("ext_21ema_atr"),
+                "atr_pct": c.get("atr_pct"),
+                "beta_spy": c.get("beta_spy"),
+                "rs_new_high_before_price": bool(c.get("rs_new_high_before_price", False)),
                 "entry_price": round(entry_px, 2),
                 "max_chase_limit": max_limit,
                 "stop_price": round(stop_px, 2),
@@ -278,6 +291,13 @@ def generate_buy_opportunities(
         if r.get("rs_new_high"):
             reasons.append("★ 對 SPY 相對強弱線創近 60 日新高（領頭板塊確認）")
 
+        ext_atr_e = r.get("ext_21ema_atr")
+        if ext_atr_e is not None:
+            if ext_atr_e > 3.0:
+                reasons.append(f"⚠️ 乖離偏高：距 21EMA 達 {ext_atr_e:+.1f}× ATR（宜等回踩）")
+            elif ext_atr_e <= 1.5:
+                reasons.append(f"低乖離優勢：距 21EMA 僅 {ext_atr_e:+.1f}× ATR（貼線低風險區）")
+
         conf = min(96.0, round(d_score - (8.0 if dist50 > 9.0 else 0.0) - (15.0 if (light == "RED" and not is_defensive) else 0.0), 1))
         sizing = calculate_position_size(
             engine_type="ETF_DEEMER",
@@ -302,6 +322,10 @@ def generate_buy_opportunities(
                 "price": px,
                 "ret_1d": r["ret_1d"],
                 "sector_tag": r["category"],
+                "ext_21ema_atr": r.get("ext_21ema_atr"),
+                "atr_pct": r.get("atr_pct"),
+                "beta_spy": r.get("beta_spy"),
+                "rs_new_high_before_price": False,
                 "entry_price": round(px, 2),
                 "max_chase_limit": round(px * 1.005, 2),
                 "stop_price": stop_px,
@@ -424,6 +448,66 @@ def generate_buy_opportunities(
     qqq_row = next((r for r in etf_res.get("rankings", []) if r["symbol"] == "QQQ"), None)
     top_sec_names = [s["symbol"] for s in etf_res.get("top_sectors", [])[:5]]
 
+    # ------------------------------------------------------------------
+    # 4. Red-Light Stealth Watchlist: RS New High BEFORE Price New High
+    # ------------------------------------------------------------------
+    rs_early_raw = [
+        c for c in vcp_res.get("candidates", [])
+        if (c.get("rs_new_high_before_price") or (c.get("rs_line_60d_high") and float(c.get("rs_rank", 0)) >= 80))
+        and not c.get("earnings_warning")
+    ]
+    rs_early_raw.sort(
+        key=lambda x: (
+            1 if x.get("rs_new_high_before_price") else 0,
+            float(x.get("rs_rank", 0)),
+            -float(x.get("right_range_10d_pct", 99)),
+        ),
+        reverse=True,
+    )
+    rs_early_leaders: List[Dict[str, Any]] = []
+    for c in rs_early_raw[:12]:
+        px = float(c["price"])
+        piv = float(c.get("pivot_buy") or px)
+        stp = float(c.get("suggested_stop") or round(px * 0.94, 2))
+        if stp >= piv:
+            stp = round(piv * 0.94, 2)
+        rsh = max(0.01, piv - stp)
+        ext_v = c.get("ext_21ema_atr")
+        rs_early_leaders.append({
+            "symbol": c["symbol"],
+            "name": c.get("name", c["symbol"]),
+            "engine_type": "VCP_SWING",
+            "broker": cfg["account"].get("core_swing_broker", "IBKR"),
+            "horizon": "蓄勢觀察 · 等待大盤轉強 / FTD",
+            "action_code": "RS_EARLY_LEADER",
+            "action_zh": "RS 先行創 60 日新高",
+            "confidence": round(float(c.get("vcp_score", 0)), 1),
+            "grade": c.get("grade", ""),
+            "rs_rank": c.get("rs_rank", 0),
+            "price": px,
+            "ret_1d": c.get("ret_1d", 0),
+            "below_52w_high_pct": c.get("below_52w_high_pct", 0),
+            "sector_tag": f"{c.get('sector_etf', 'US')}" + (" ★" if c.get("sector_aligned") else ""),
+            "ext_21ema_atr": ext_v,
+            "atr_pct": c.get("atr_pct"),
+            "beta_spy": c.get("beta_spy"),
+            "entry_price": round(piv, 2),
+            "max_chase_limit": round(piv * 1.008, 2),
+            "stop_price": round(stp, 2),
+            "stop_dist_pct": round(((piv - stp) / piv) * 100.0, 2),
+            "target_1r": round(piv + rsh, 2),
+            "target_2r": round(piv + 2 * rsh, 2),
+            "target_3r": round(piv + 3 * rsh, 2),
+            "order_hint": f"列入牛市反轉首選清單；樞紐 ${piv:.2f} / 參考止損 ${stp:.2f}",
+            "metrics_summary": f"RS {c.get('rs_rank', 0):.0f} | 距52W高 -{c.get('below_52w_high_pct', 0):.1f}% | 10D振幅 {c.get('right_range_10d_pct', 0):.1f}%",
+            "reasons": [
+                f"對 SPY 相對強弱線距 60 日高僅 {c.get('rs_dist_60h_pct', 0):+.1f}%（領先股價創高）",
+                f"股價仍距 52 週高點 -{c.get('below_52w_high_pct', 0):.1f}%，處於抗跌築底結構",
+                f"波動收斂 {c.get('contractions', '--')} ｜ 距 21EMA {ext_v:+.1f}× ATR" if ext_v is not None else f"波動收斂 {c.get('contractions', '--')}",
+            ],
+            "caution": "大盤紅燈期勿提前滿倉追進；等 FTD 或個股放量突破樞紐時優先上車。",
+        })
+
     vcp_shown = vcp_buys[:12]
     etf_shown = etf_buys[:7]
     sc_shown = smallcap_buys[:12]
@@ -451,6 +535,7 @@ def generate_buy_opportunities(
             "vcp_buys": len(vcp_shown),
             "etf_buys": len(etf_shown),
             "smallcap_buys": len(sc_shown),
+            "rs_early_leaders": len(rs_early_leaders),
             "avoid_traps": len(traps_shown),
             "stocks_scanned": vcp_res.get("total_scanned", 0),
         },
@@ -458,6 +543,7 @@ def generate_buy_opportunities(
         "vcp_buys": vcp_shown,
         "etf_buys": etf_shown,
         "smallcap_buys": sc_shown,
+        "rs_early_leaders": rs_early_leaders,
         "avoid_traps": traps_shown,
         "disclaimer": "以上買入候選均依 Walter Deemer / Mark Minervini / 威科夫 / Elder / SEC EDGAR 量化規則自動篩出，僅供個人交易研究與作戰規劃，下單前請務必看圖確認型態、新聞與嚴格掛好止損單。",
     }

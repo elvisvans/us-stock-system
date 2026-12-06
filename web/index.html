@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,400&family=Noto+Serif+TC:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=6" />
+  <link rel="stylesheet" href="./styles.css?v=7" />
 </head>
 <body>
   <div class="page-shell">
@@ -111,6 +111,7 @@
           <div class="posture-top">
             <span class="tag tag-mint" id="op-count-badge">LOADING</span>
             <div class="posture-actions">
+              <button class="btn btn-sm btn-outline-light" onclick="copyMorningDeskNote()">COPY DESK NOTE</button>
               <button class="btn btn-sm btn-outline-light" onclick="copyTvList('picks')">COPY TRADINGVIEW LIST</button>
               <button class="btn btn-sm btn-outline-light hidden" id="btn-live-quote-now" onclick="refreshLiveQuotes(true)">LIVE QUOTES</button>
             </div>
@@ -124,9 +125,16 @@
             <button class="chip-btn" data-op-filter="VCP" onclick="setOpFilter('VCP', this)">VCP 樞紐 · IBKR <span id="cnt-vcp"></span></button>
             <button class="chip-btn" data-op-filter="ETF" onclick="setOpFilter('ETF', this)">強勢 ETF · IBKR <span id="cnt-etf"></span></button>
             <button class="chip-btn" data-op-filter="SC" onclick="setOpFilter('SC', this)">小盤／EP · 富途 <span id="cnt-sc"></span></button>
+            <button class="chip-btn chip-rs" data-op-filter="RS_EARLY" onclick="setOpFilter('RS_EARLY', this)">RS 先行創高 <span id="cnt-rs"></span></button>
             <button class="chip-btn chip-danger" data-op-filter="AVOID" onclick="setOpFilter('AVOID', this)">避雷警示 <span id="cnt-avoid"></span></button>
             <span class="sizing-caption" id="op-sizing-note">依實際資金與漸進敞口換算</span>
           </div>
+        </div>
+
+        <!-- ACTIVE EXIT DESK ALERT STRIP (shown only when open trades trigger signals) -->
+        <div id="ov-exit-alert-strip" class="exit-alert-strip hidden">
+          <div id="ov-exit-alert-text"></div>
+          <button class="btn btn-sm btn-outline-light" onclick="switchTab('journal')">前往持倉監控 →</button>
         </div>
 
         <!-- 3-COLUMN BUY OPPORTUNITY EDITORIAL CARDS -->
@@ -194,6 +202,36 @@
           </div>
         </div>
 
+        <!-- INSTITUTIONAL MACRO DESK: O'NEIL D-DAYS / FTD + CROSS-ASSET + EVENT CALENDAR -->
+        <div class="bento-2 macro-bento">
+          <div class="sheet sheet-paper">
+            <div class="sheet-header">
+              <div>
+                <span class="tag tag-terracotta" id="macro-dd-badge">O'NEIL D-DAYS / FTD</span>
+                <h3 class="serif-card-title" style="margin-top:8px">機構派發日與跨資產溫度計</h3>
+              </div>
+              <span class="micro-label">25D 滾動 · +5% 自動失效</span>
+            </div>
+            <div id="macro-dd-grid" class="dd-grid">
+              <div class="body-muted">載入 SPY / QQQ 派發日數據中...</div>
+            </div>
+            <div class="micro-label" style="margin:14px 0 8px">CROSS-ASSET RISK STRIP · 跨資產風險指標</div>
+            <div id="macro-cross-grid" class="cross-grid"></div>
+          </div>
+
+          <div class="sheet sheet-obsidian">
+            <div class="sheet-header">
+              <div>
+                <span class="tag tag-butter" id="macro-cal-flag">MACRO CALENDAR</span>
+                <h3 class="serif-card-title light" style="margin-top:8px">美國重磅宏觀事件日曆</h3>
+              </div>
+              <span class="micro-label" style="color:var(--ink-light-muted)">UTC+8 · HKT</span>
+            </div>
+            <p class="small-note light" id="macro-cal-advice" style="margin-bottom:12px">載入 FOMC / CPI / PPI / NFP / PCE 排程中...</p>
+            <div id="macro-cal-list" class="cal-list"></div>
+          </div>
+        </div>
+
         <!-- 2-COLUMN BENTO: TOP SECTORS + CHECKLIST -->
         <div class="bento-2">
           <div class="sheet sheet-paper">
@@ -251,6 +289,48 @@
             </table>
           </div>
         </div>
+        <!-- FORWARD SIGNAL AUDIT LEDGER (T+1 / T+5 / T+10 / T+20 REAL TRACKING) -->
+        <div class="sheet sheet-paper">
+          <div class="sheet-header">
+            <div>
+              <span class="tag tag-lavender">FORWARD ALPHA AUDIT</span>
+              <h3 class="serif-card-title" style="margin-top:8px">系統訊號真實勝率回填追蹤</h3>
+            </div>
+            <span class="micro-label" id="audit-summary-note">無未來函數 · 每日收盤自動回填</span>
+          </div>
+          <div id="audit-engine-kpis" class="audit-engine-grid"></div>
+          <div class="filter-bar light-filters" style="margin-top:14px">
+            <button class="chip-btn-light active" data-audit-filter="ALL" onclick="setAuditFilter('ALL', this)">全部訊號</button>
+            <button class="chip-btn-light" data-audit-filter="ETF_DEEMER" onclick="setAuditFilter('ETF_DEEMER', this)">Deemer ETF</button>
+            <button class="chip-btn-light" data-audit-filter="VCP_SWING" onclick="setAuditFilter('VCP_SWING', this)">VCP Swing</button>
+            <button class="chip-btn-light" data-audit-filter="EP_GAP" onclick="setAuditFilter('EP_GAP', this)">C2 EP</button>
+            <button class="chip-btn-light" data-audit-filter="SMALLCAP_INTRA" onclick="setAuditFilter('SMALLCAP_INTRA', this)">C1 小盤</button>
+          </div>
+          <div class="table-wrap" style="margin-top:10px">
+            <table class="data-table compact">
+              <thead>
+                <tr>
+                  <th>訊號日</th>
+                  <th>代號</th>
+                  <th>引擎</th>
+                  <th>燈號</th>
+                  <th>基準進場</th>
+                  <th>止損 / 2R</th>
+                  <th>天數</th>
+                  <th>現價報酬</th>
+                  <th>T+1</th>
+                  <th>T+5</th>
+                  <th>T+10</th>
+                  <th>MFE / MAE (R)</th>
+                  <th>結果</th>
+                </tr>
+              </thead>
+              <tbody id="audit-tbody">
+                <tr><td colspan="13" class="body-muted">等待首日訊號快照建立...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
       </section>
 
       <!-- TAB 2: DEEMER ETF -->
@@ -285,7 +365,25 @@
             </div>
           </div>
 
-          <div class="sub-block">
+          <div class="sub-block rrg-block">
+            <div class="rrg-head">
+              <div>
+                <div class="micro-label">RELATIVE ROTATION GRAPH · 5 週資金輪動軌跡（基準 SPY = 100 · 點擊圓點看圖）</div>
+                <div class="small-note" id="rrg-hover-info" style="margin-top:3px">滑過任一 ETF 查看 RS-Ratio / RS-Momentum 與象限方向</div>
+              </div>
+              <div class="filter-bar light-filters" style="margin:0">
+                <button class="chip-btn-light active" data-rrg-filter="sector" onclick="setRrgFilter('sector', this)">11 大標普板塊</button>
+                <button class="chip-btn-light" data-rrg-filter="theme" onclick="setRrgFilter('theme', this)">主題與跨資產</button>
+                <button class="chip-btn-light" data-rrg-filter="all" onclick="setRrgFilter('all', this)">全部顯示</button>
+              </div>
+            </div>
+            <div class="rrg-svg-wrap">
+              <svg id="rrg-svg" viewBox="0 0 760 390" role="img" aria-label="ETF Relative Rotation Graph"></svg>
+            </div>
+            <div id="rrg-quad-summary" class="rrg-quad-summary"></div>
+          </div>
+
+          <div class="sub-block" style="margin-top:14px">
             <div class="micro-label" style="margin-bottom:10px">DOWN-DAY RESILIENCE · 大盤下跌日最抗跌 TOP 8（點擊看圖）</div>
             <div id="etf-downday-cards" class="chip-row"></div>
           </div>
@@ -348,6 +446,7 @@
             <button class="chip-btn-light active" data-vcp-filter="ALL" onclick="setVcpFilter('ALL', this)">全部 Stage-2 通過</button>
             <button class="chip-btn-light" data-vcp-filter="ACTIONABLE" onclick="setVcpFilter('ACTIONABLE', this)">貼近樞紐 / 突破中</button>
             <button class="chip-btn-light" data-vcp-filter="SECTOR" onclick="setVcpFilter('SECTOR', this)">★ 強勢板塊共振</button>
+            <button class="chip-btn-light" data-vcp-filter="RS_EARLY" onclick="setVcpFilter('RS_EARLY', this)">★ RS 先行創高</button>
             <button class="chip-btn-light" data-vcp-filter="TIGHT8" onclick="setVcpFilter('TIGHT8', this)">止損 ≤ 8% 且量縮</button>
           </div>
 
@@ -486,7 +585,10 @@
                 <span class="tag tag-lavender">BRENT PENFOLD</span>
                 <h3 class="serif-card-title" style="margin-top:8px">期望值與分引擎覆盤</h3>
               </div>
-              <div style="display:flex;gap:6px">
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <button class="btn btn-sm btn-outline" onclick="exportJournalJsonBackup()" title="匯出完整設定與交易日誌備份">備份 JSON</button>
+                <button class="btn btn-sm btn-outline" onclick="triggerJournalJsonImport()" title="從 JSON 備份還原跨裝置日誌">還原 JSON</button>
+                <input type="file" id="journal-import-file" accept=".json,application/json" class="hidden" onchange="handleJournalJsonImport(event)" />
                 <button class="btn btn-sm btn-outline" onclick="exportJournalCsvAction()">CSV</button>
                 <a id="btn-export-excel" class="btn btn-sm btn-solid" href="./api/export/excel">EXCEL</a>
               </div>
@@ -521,27 +623,45 @@
           </div>
         </div>
 
+        <!-- PORTFOLIO CORRELATION, CONCENTRATION & OVERNIGHT GAP STRESS TEST -->
+        <div class="sheet sheet-taupe" id="portfolio-stress-sheet">
+          <div class="sheet-header">
+            <div>
+              <span class="tag tag-butter">PORTFOLIO RISK DESK</span>
+              <h3 class="serif-card-title light" style="margin-top:8px">組合相關性、板塊集中度與隔夜跳空壓力測試</h3>
+            </div>
+            <span class="micro-label" style="color:var(--ink-light-muted)">60D PEARSON · BETA-WEIGHTED SPY</span>
+          </div>
+          <div class="stress-kpis">
+            <div><span>Beta 加權 SPY 曝險</span><strong class="num" id="st-beta-exp">0.0%</strong><small id="st-beta-sub">等效 $0 SPY</small></div>
+            <div><span>最大單一板塊集中</span><strong class="num" id="st-top-sec">--</strong><small id="st-top-sec-sub">上限 ≤ 35% 桶資金</small></div>
+            <div><span>SPY 跳空 -3% 衝擊</span><strong class="num" id="st-gap-spy">$0</strong><small id="st-gap-spy-sub">0.00% 總資金</small></div>
+            <div><span>極端 -1.5×ATR 穿損</span><strong class="num" id="st-gap-atr">$0</strong><small id="st-gap-atr-sub">模擬跳空擊穿硬止損</small></div>
+          </div>
+          <div id="st-corr-alerts" class="st-corr-box"></div>
+        </div>
+
         <div class="sheet sheet-paper">
           <div class="sheet-header">
             <div>
-              <span class="tag tag-mint">ACTIVE RISK</span>
-              <h3 class="serif-card-title" style="margin-top:8px">現有持倉監控</h3>
+              <span class="tag tag-mint">ACTIVE RISK · EXIT DESK</span>
+              <h3 class="serif-card-title" style="margin-top:8px">現有持倉監控與動態移動止損</h3>
             </div>
-            <span class="micro-label">移至保本即時釋放 Elder 6% 熱度</span>
+            <span class="micro-label">自動偵測 +1R BE · +2R 減碼 · 21EMA · Chandelier · 時間止損 · 財報</span>
           </div>
           <div class="table-wrap">
             <table class="data-table">
               <thead>
                 <tr>
                   <th>代號</th>
-                  <th>引擎</th>
-                  <th>券商</th>
+                  <th>引擎 / 券商</th>
                   <th>進場日</th>
-                  <th>股數</th>
-                  <th>進場價</th>
-                  <th>初始止損</th>
-                  <th>目前止損</th>
+                  <th>股數 / 現價</th>
+                  <th>浮動損益 (R)</th>
+                  <th>進場 / 目前止損</th>
+                  <th>移動止損參考</th>
                   <th>未保護風險</th>
+                  <th>Exit Desk 動態訊號</th>
                   <th>評級 / 備註</th>
                   <th>管理</th>
                 </tr>
@@ -715,6 +835,22 @@ Body:   {"ref":"main"}</pre>
         </div>
       </div>
 
+      <div class="config-section">
+        <h4>4. 主動推播簡報（Telegram / Discord · 選配）</h4>
+        <p class="small-note" style="margin:4px 0 8px">
+          於 GitHub Repo 的 <code>Settings → Secrets → Actions</code> 新增以下任一組 Secret，即啟用智慧防洗版推播（平日 <strong>20:25–21:20 HKT</strong> 晨會簡報，及大盤變燈／FTD 確認／A+ VCP 突破即時告警）：
+        </p>
+        <div class="order-box" style="margin:6px 0 0">
+          <div class="order-box-header">
+            <span class="micro-label" style="color:#c7beba">GITHUB SECRETS KEYS</span>
+            <button class="btn btn-sm btn-outline-light" onclick="copyMorningDeskNote()">複製今日晨會簡報</button>
+          </div>
+          <pre>TELEGRAM_BOT_TOKEN  (向 @BotFather 申請)
+TELEGRAM_CHAT_ID    (向 @userinfobot 查詢)
+DISCORD_WEBHOOK_URL (頻道整合 → Webhook URL)</pre>
+        </div>
+      </div>
+
       <div class="modal-actions" style="justify-content:space-between;flex-wrap:wrap">
         <button class="btn btn-outline" onclick="openGithubActionsAndWatch()">免 TOKEN：開 GITHUB 手動觸發 ↗</button>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -742,6 +878,6 @@ Body:   {"ref":"main"}</pre>
     </div>
   </div>
 
-  <script src="./app.js?v=6"></script>
+  <script src="./app.js?v=7"></script>
 </body>
 </html>

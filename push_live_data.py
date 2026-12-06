@@ -108,6 +108,7 @@ def main() -> int:
     tmp_dir = Path(tempfile.mkdtemp(prefix="us_stock_livedata_"))
     bundle_dir = tmp_dir / "bundle"
     prev_hist = tmp_dir / "prev_history.json"
+    prev_led = tmp_dir / "prev_ledger.json"
     try:
         _run(["git", "-c", "http.sslBackend=openssl", "fetch", "origin", "live-data", "--depth=1"], check=False, timeout=45)
         show_res = _run(["git", "show", "origin/live-data:scan_history.json"], check=False, timeout=15)
@@ -115,7 +116,12 @@ def main() -> int:
         if has_prev:
             prev_hist.write_text(show_res.stdout, encoding="utf-8")
 
-        # 3. Build data-only bundle with rolling 72-entry history
+        led_res = _run(["git", "show", "origin/live-data:signal_ledger.json"], check=False, timeout=15)
+        has_led = led_res.returncode == 0 and led_res.stdout.strip().startswith("{")
+        if has_led:
+            prev_led.write_text(led_res.stdout, encoding="utf-8")
+
+        # 3. Build data-only bundle with rolling 72-entry history + forward signal audit ledger
         sys.path.insert(0, str(ROOT))
         from build_pages import build_pages
 
@@ -123,8 +129,16 @@ def main() -> int:
             bundle_dir,
             data_only=True,
             prev_history=prev_hist if has_prev else None,
+            prev_ledger=prev_led if has_led else None,
             event_override=args.event,
             record_history=True,
+        )
+
+        # Optional Telegram / Discord push if user configured env vars locally
+        _run(
+            [sys.executable, str(ROOT / "cli.py"), "notify", "--prev-history", str(prev_hist if has_prev else "")],
+            check=False,
+            timeout=25,
         )
 
         # 4. Push single-commit orphan branch to origin/live-data

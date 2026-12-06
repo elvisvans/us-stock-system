@@ -77,8 +77,10 @@ def _detect_vcp_and_wyckoff(df: pd.DataFrame, pace_mult: float = 1.0) -> Dict[st
 
     # ATR compression & ADR%
     atr10 = float(_compute_atr(df, 10).iloc[-1])
+    atr14 = float(_compute_atr(df, 14).iloc[-1])
     atr50 = float(_compute_atr(df, 50).iloc[-1])
     atr_ratio = (atr10 / atr50) if atr50 > 0 else 1.0
+    atr_pct = (atr14 / last * 100.0) if last > 0 else 0.0
     adr20_pct = float(((high - low) / close * 100.0).tail(20).mean())
 
     # Wyckoff Volume Dry-Up & Accumulation Footprint (exclude partial today bar if mid-session)
@@ -112,7 +114,10 @@ def _detect_vcp_and_wyckoff(df: pd.DataFrame, pace_mult: float = 1.0) -> Dict[st
 
     ema10 = float(close.ewm(span=10, adjust=False).mean().iloc[-1])
     ema21 = float(close.ewm(span=21, adjust=False).mean().iloc[-1])
+    sma50_v = float(close.rolling(min(50, len(close))).mean().iloc[-1])
     dist_ema21_pct = ((last / ema21) - 1.0) * 100.0 if ema21 > 0 else 0.0
+    ext_21ema_atr = ((last - ema21) / atr14) if atr14 > 1e-6 else 0.0
+    dist_sma50_pct = ((last / sma50_v) - 1.0) * 100.0 if sma50_v > 0 else 0.0
 
     eff_rvol = max(today_rvol, projected_rvol)
     if -0.5 <= dist_to_pivot_pct <= 4.5 and eff_rvol >= 1.35 and float(close.iloc[-1]) > float(df["open"].iloc[-1]):
@@ -170,6 +175,8 @@ def _detect_vcp_and_wyckoff(df: pd.DataFrame, pace_mult: float = 1.0) -> Dict[st
         "right_range_5d_pct": round(t4_5d, 1),
         "contraction_steps": contraction_steps,
         "atr_squeeze_ratio": round(atr_ratio, 2),
+        "atr14": round(atr14, 3),
+        "atr_pct": round(atr_pct, 2),
         "adr20_pct": round(adr20_pct, 2),
         "vol_dryup_ratio": round(vol_dryup_ratio, 2),
         "today_rvol": round(today_rvol, 2),
@@ -178,7 +185,10 @@ def _detect_vcp_and_wyckoff(df: pd.DataFrame, pace_mult: float = 1.0) -> Dict[st
         "quiet_days_10d": quiet_days_10d,
         "ema10": round(ema10, 2),
         "ema21": round(ema21, 2),
+        "sma50": round(sma50_v, 2),
         "dist_ema21_pct": round(dist_ema21_pct, 2),
+        "ext_21ema_atr": round(ext_21ema_atr, 2),
+        "dist_sma50_pct": round(dist_sma50_pct, 2),
         "pivot_buy": pivot_buy,
         "dist_to_pivot_pct": round(dist_to_pivot_pct, 2),
         "suggested_stop": suggested_stop,
@@ -288,10 +298,15 @@ def run_minervini_vcp_scan(
     symbols = list(meta_map.keys())
     if demo:
         data_map = _load_demo_stocks(list(meta_map.values()))
+        spy_df = generate_demo_ohlcv("SPY", profile="benchmark_spy", days=260, seed=1000)[0]
     else:
-        data_map = fetch_batch_ohlcv(symbols, range_str="1y", force_refresh=force_refresh, max_workers=14)
+        fetch_list = list(dict.fromkeys(symbols + ["SPY"]))
+        data_map = fetch_batch_ohlcv(fetch_list, range_str="1y", force_refresh=force_refresh, max_workers=14)
+        spy_df = data_map["SPY"][0] if "SPY" in data_map else None
 
     top_sectors = set(_load_top_sectors_from_latest())
+    ref_dates = spy_df["date"].tail(60).dt.strftime("%Y-%m-%d").tolist() if spy_df is not None else []
+    stock_tech: Dict[str, Dict[str, Any]] = {}
 
     # Step 1: Compute IBD raw RS across all fetched stocks so percentile ranking is accurate
     rs_raw_map: Dict[str, float] = {}
@@ -392,6 +407,38 @@ def run_minervini_vcp_scan(
         ret_1d = chart_meta.get("regularMarketChangePercent")
         ret_1d_val = round(float(ret_1d), 2) if ret_1d is not None else round(_ret(close, 1), 2)
 
+        # RS line vs SPY (detect RS New High BEFORE Price New High — red-light leader tell)
+        rs_line_60h = False
+        rs_dist_60h_pct = -99.0
+        if spy_df is not None and len(df) >= 65:
+            rm = pd.merge(
+                df[["date", "close"]].rename(columns={"close": "s"}),
+                spy_df[["date", "close"]].rename(columns={"close": "b"}),
+                on="date",
+                how="inner",
+            ).tail(65)
+            if len(rm) >= 55:
+                rline = rm["s"] / rm["b"]
+                r60_max = float(rline.tail(60).max())
+                rcur = float(rline.iloc[-1])
+                rs_dist_60h_pct = ((rcur / r60_max) - 1.0) * 100.0 if r60_max > 0 else -99.0
+                rs_line_60h = bool(rs_dist_60h_pct >= -1.5)
+        rs_new_high_before_price = bool(
+            rs_line_60h and (2.5 <= below_52w_high_pct <= 24.0) and rs_rank >= 75.0
+        )
+
+        from engine.technicals_store import build_symbol_tech_entry, compute_beta_vs_spy
+        beta_spy = compute_beta_vs_spy(df, spy_df, window=60)
+        if ref_dates:
+            t_ent = build_symbol_tech_entry(
+                df, spy_df, ref_dates,
+                sector=broad_sector or sector_etf,
+                group=sector_etf,
+                days_to_earnings=dte,
+            )
+            if t_ent:
+                stock_tech[sym] = t_ent
+
         candidates.append(
             {
                 "symbol": sym,
@@ -410,6 +457,10 @@ def run_minervini_vcp_scan(
                 "days_to_earnings": dte,
                 "earnings_warning": earnings_warning,
                 "rs_rank": rs_rank,
+                "rs_line_60d_high": rs_line_60h,
+                "rs_dist_60h_pct": round(rs_dist_60h_pct, 2),
+                "rs_new_high_before_price": rs_new_high_before_price,
+                "beta_spy": beta_spy,
                 "template_score": f"{template_passed}/8",
                 "template_passed": template_passed,
                 "template_checks": checks,
@@ -423,6 +474,11 @@ def run_minervini_vcp_scan(
         )
 
     candidates.sort(key=lambda x: (x["vcp_score"], x["rs_rank"]), reverse=True)
+    if stock_tech:
+        from engine.technicals_store import save_or_merge_technicals
+        save_or_merge_technicals(stock_tech, ref_dates=ref_dates if ref_dates else None, reset=False)
+
+    rs_early_count = sum(1 for c in candidates if c.get("rs_new_high_before_price"))
     actionable = [
         c
         for c in candidates
@@ -438,6 +494,7 @@ def run_minervini_vcp_scan(
         "dynamic_discovered": discovered_count,
         "stage2_passed": len(candidates),
         "actionable_count": len(actionable),
+        "rs_early_leaders_count": rs_early_count,
         "deemer_top_sectors_used": sorted(list(top_sectors)),
         "candidates": candidates,
     }
