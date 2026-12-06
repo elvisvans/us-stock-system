@@ -1401,7 +1401,7 @@ function renderOpportunitiesBoard() {
       ? `<span class="ext-pill ${extVal > 2.8 ? 'hot' : (extVal <= 1.5 ? 'tight' : 'ok')}">21E ${extVal >= 0 ? '+' : ''}${Number(extVal).toFixed(1)}×ATR</span>`
       : '';
     const betaBadge = (p.beta_spy != null && !isNaN(p.beta_spy))
-      ? `<span class="badge badge-neutral">β ${Number(p.beta_spy).toFixed(2)}</span>`
+      ? `<span class="badge badge-neutral" style="text-transform:none">β ${Number(p.beta_spy).toFixed(2)}</span>`
       : '';
 
     const actText = liveCrossPivot ? '⚡ 即時剛突破樞紐！' : p.action_zh;
@@ -2751,26 +2751,76 @@ function renderRrgChart() {
     <text x="14" y="${cy}" text-anchor="middle" fill="#615A57" font-size="10.5" font-weight="600" transform="rotate(-90 14 ${cy})">RS-MOMENTUM →</text>
   `;
 
+  // Draw trails first so dots & labels always sit crisp on top
   pts.forEach(p => {
     const col = qColors[p.quadrant] || '#433E3C';
     const tr = p.trail || [[p.x, p.y]];
     if (tr.length >= 2) {
       const poly = tr.map(([tx, ty]) => `${mapX(tx).toFixed(1)},${mapY(ty).toFixed(1)}`).join(' ');
-      out += `<polyline points="${poly}" fill="none" stroke="${col}" stroke-width="1.6" stroke-opacity="0.48" />`;
+      out += `<polyline points="${poly}" fill="none" stroke="${col}" stroke-width="1.6" stroke-opacity="0.45" />`;
       tr.slice(0, -1).forEach(([tx, ty], idx) => {
-        const op = 0.22 + (idx / tr.length) * 0.4;
-        out += `<circle cx="${mapX(tx).toFixed(1)}" cy="${mapY(ty).toFixed(1)}" r="2.2" fill="${col}" fill-opacity="${op.toFixed(2)}" />`;
+        const op = 0.2 + (idx / tr.length) * 0.38;
+        out += `<circle cx="${mapX(tx).toFixed(1)}" cy="${mapY(ty).toFixed(1)}" r="2.1" fill="${col}" fill-opacity="${op.toFixed(2)}" />`;
       });
     }
+  });
+
+  // Deterministic label collision avoidance (keeps clustered sector tickers legible)
+  const placedBoxes = [];
+  const labelHits = (bx, by, bw, bh) => placedBoxes.some(b =>
+    bx < b.x + b.w && bx + bw > b.x && by < b.y + b.h && by + bh > b.y
+  );
+  const candidateOffsets = [
+    [9, 3.5, 'start'],
+    [-9, 3.5, 'end'],
+    [0, -10, 'middle'],
+    [0, 16, 'middle'],
+    [11, -10, 'start'],
+    [-11, -10, 'end'],
+    [11, 16, 'start'],
+    [-11, 16, 'end'],
+    [14, -20, 'start'],
+    [-14, 24, 'end'],
+  ];
+
+  // Sort left-to-right so label placement stays stable
+  const sortedPts = [...pts].sort((a, b) => a.x - b.x || a.y - b.y);
+  sortedPts.forEach(p => {
+    const col = qColors[p.quadrant] || '#433E3C';
     const px = mapX(p.x);
     const py = mapY(p.y);
-    const lblX = px + (px > padL + pw - 58 ? -9 : 9);
-    const anchor = px > padL + pw - 58 ? 'end' : 'start';
+    const lw = Math.max(26, p.symbol.length * 7.4 + 4);
+    const lh = 13;
+
+    let chosen = null;
+    for (const [dx, dy, anchor] of candidateOffsets) {
+      const lx = px + dx;
+      const ly = py + dy;
+      const bx = anchor === 'start' ? lx : (anchor === 'end' ? lx - lw : lx - lw / 2);
+      const by = ly - 10;
+      if (bx < padL + 3 || bx + lw > padL + pw - 3 || by < padT + 20 || by + lh > padT + ph - 16) continue;
+      if (!labelHits(bx, by, lw, lh)) {
+        chosen = { lx, ly, anchor, bx, by, dist: Math.hypot(dx, dy) };
+        break;
+      }
+    }
+    if (!chosen) {
+      const flip = px > padL + pw - 58;
+      const lx = px + (flip ? -9 : 9);
+      const anchor = flip ? 'end' : 'start';
+      chosen = { lx, ly: py + 3.5, anchor, bx: flip ? lx - lw : lx, by: py - 6.5, dist: 9 };
+    }
+    placedBoxes.push({ x: chosen.bx, y: chosen.by, w: lw, h: lh });
+
+    const leader = chosen.dist > 14
+      ? `<line x1="${px.toFixed(1)}" y1="${py.toFixed(1)}" x2="${chosen.lx.toFixed(1)}" y2="${(chosen.ly - 3).toFixed(1)}" stroke="#8B827E" stroke-width="0.8" stroke-opacity="0.7" />`
+      : '';
     const safeName = String(p.name || p.symbol).replace(/'/g, '');
     out += `
       <g onclick="openLiveChart('${p.symbol}')" onmouseenter="showRrgHover('${p.symbol}','${safeName}',${p.x},${p.y},'${p.quadrant}',${p.deemer_score})" style="cursor:pointer">
-        <circle class="rrg-dot" cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="5.6" fill="${col}" stroke="#F0E7E4" stroke-width="1.6" />
-        <text x="${lblX.toFixed(1)}" y="${(py + 3.5).toFixed(1)}" text-anchor="${anchor}" fill="#2A2B2F" font-size="11" font-weight="700">${p.symbol}</text>
+        ${leader}
+        <circle class="rrg-dot" cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="5.5" fill="${col}" stroke="#F0E7E4" stroke-width="1.6" />
+        <text x="${chosen.lx.toFixed(1)}" y="${chosen.ly.toFixed(1)}" text-anchor="${chosen.anchor}" fill="#2A2B2F" font-size="10.8" font-weight="700" stroke="#F6EFEA" stroke-width="2.6" paint-order="stroke">${p.symbol}</text>
       </g>
     `;
   });
