@@ -1,0 +1,18 @@
+{
+  "deployed_at": "2026-12-12T10:59:06.309216+00:00",
+  "github_repository": "elvisvans/us-stock-system",
+  "workflow_file": "hourly_scan.yml",
+  "data_branch": "live-data",
+  "github_event": "schedule",
+  "github_run_id": "48966021226",
+  "files": [
+    "deemer_etf_latest.json",
+    "minervini_vcp_latest.json",
+    "smallcap_radar_latest.json",
+    "buy_opportunities_latest.json",
+    "macro_desk_latest.json",
+    "portfolio_technicals_latest.json",
+    "scan_history.json",
+    "signal_ledger.json"
+  ]
+}

@@ -1,0 +1,530 @@
+{
+  "updated_at": "2026-12-12T10:59:06.309216+00:00",
+  "runs": [
+    {
+      "scanned_at": "2026-12-12T10:59:06.309216+00:00",
+      "event": "schedule",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-11",
+      "spy_price": 705.29,
+      "spy_1d": 0.25,
+      "regime_light": "RED",
+      "regime_score": 18.0,
+      "stocks_scanned": 251,
+      "buy_ideas": 20,
+      "vcp_buys": 3,
+      "smallcap_buys": 12,
+      "top_sectors": [
+        "PHO",
+        "IBB",
+        "XLP"
+      ],
+      "top_picks": [
+        "SFIX",
+        "KVHI",
+        "XLP",
+        "INDA"
+      ]
+    },
+    {
+      "scanned_at": "2026-12-11T20:43:49.632693+00:00",
+      "event": "schedule",
+      "session": "REGULAR",
+      "data_as_of": "2026-12-11",
+      "spy_price": 707.17,
+      "spy_1d": 0.52,
+      "regime_light": "RED",
+      "regime_score": 18.4,
+      "stocks_scanned": 257,
+      "buy_ideas": 21,
+      "vcp_buys": 4,
+      "smallcap_buys": 12,
+      "top_sectors": [
+        "PHO",
+        "IBB",
+        "XLP"
+      ],
+      "top_picks": [
+        "SFIX",
+        "MEI",
+        "XLP",
+        "INDA"
+      ]
+    },
+    {
+      "scanned_at": "2026-12-11T03:18:27.992482+00:00",
+      "event": "schedule",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-10",
+      "spy_price": 703.5,
+      "spy_1d": -2.93,
+      "regime_light": "RED",
+      "regime_score": 18.0,
+      "stocks_scanned": 229,
+      "buy_ideas": 19,
+      "vcp_buys": 3,
+      "smallcap_buys": 11,
+      "top_sectors": [
+        "PHO",
+        "IBB",
+        "XLP"
+      ],
+      "top_picks": [
+        "XLP",
+        "SKIL",
+        "VRA",
+        "INDA"
+      ]
+    },
+    {
+      "scanned_at": "2026-12-10T09:25:56.194030+00:00",
+      "event": "schedule",
+      "session": "PRE_MARKET",
+      "data_as_of": "2026-12-09",
+      "spy_price": 724.75,
+      "spy_1d": 0.05,
+      "regime_light": "RED",
+      "regime_score": 21.0,
+      "stocks_scanned": 245,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 12,
+      "top_sectors": [
+        "XLV",
+        "PHO",
+        "IBB"
+      ],
+      "top_picks": [
+        "XLV",
+        "XLP",
+        "AVAV",
+        "NUS"
+      ]
+    },
+    {
+      "scanned_at": "2026-12-09T20:38:57.175243+00:00",
+      "event": "schedule",
+      "session": "REGULAR",
+      "data_as_of": "2026-12-09",
+      "spy_price": 717.69,
+      "spy_1d": -0.92,
+      "regime_light": "RED",
+      "regime_score": 19.5,
+      "stocks_scanned": 245,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 12,
+      "top_sectors": [
+        "XLV",
+        "IBB",
+        "PHO"
+      ],
+      "top_picks": [
+        "XLV",
+        "XLP",
+        "AVAV",
+        "NAVN"
+      ]
+    },
+    {
+      "scanned_at": "2026-12-09T05:34:32.606021+00:00",
+      "event": "schedule",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-08",
+      "spy_price": 724.36,
+      "spy_1d": 0.45,
+      "regime_light": "RED",
+      "regime_score": 19.7,
+      "stocks_scanned": 265,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 12,
+      "top_sectors": [
+        "XLV",
+        "PHO",
+        "IBB"
+      ],
+      "top_picks": [
+        "XLV",
+        "XLP",
+        "MANU",
+        "LUNG"
+      ]
+    },
+    {
+      "scanned_at": "2026-12-08T20:17:33.711575+00:00",
+      "event": "schedule",
+      "session": "REGULAR",
+      "data_as_of": "2026-12-08",
+      "spy_price": 725.07,
+      "spy_1d": 0.54,
+      "regime_light": "RED",
+      "regime_score": 19.7,
+      "stocks_scanned": 259,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 12,
+      "top_sectors": [
+        "XLV",
+        "PHO",
+        "IBB"
+      ],
+      "top_picks": [
+        "XLV",
+        "XLP",
+        "USNA",
+        "GSIT"
+      ]
+    },
+    {
+      "scanned_at": "2026-12-08T07:35:42.714167+00:00",
+      "event": "schedule",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-07",
+      "spy_price": 721.14,
+      "spy_1d": -0.95,
+      "regime_light": "RED",
+      "regime_score": 19.9,
+      "stocks_scanned": 250,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 12,
+      "top_sectors": [
+        "XLV",
+        "PHO",
+        "IBB"
+      ],
+      "top_picks": [
+        "XLV",
+        "XLP",
+        "USNA",
+        "IBB"
+      ]
+    },
+    {
+      "scanned_at": "2026-12-07T21:45:07.608144+00:00",
+      "event": "schedule",
+      "session": "AFTER_HOURS",
+      "data_as_of": "2026-12-07",
+      "spy_price": 721.14,
+      "spy_1d": -0.95,
+      "regime_light": "RED",
+      "regime_score": 19.9,
+      "stocks_scanned": 248,
+      "buy_ideas": 21,
+      "vcp_buys": 4,
+      "smallcap_buys": 12,
+      "top_sectors": [
+        "XLV",
+        "PHO",
+        "IBB"
+      ],
+      "top_picks": [
+        "XLV",
+        "XLP",
+        "IBB",
+        "BLSH"
+      ]
+    },
+    {
+      "scanned_at": "2026-12-07T07:56:35.586746+00:00",
+      "event": "schedule",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-04",
+      "spy_price": 728.08,
+      "spy_1d": -1.5,
+      "regime_light": "RED",
+      "regime_score": 20.8,
+      "stocks_scanned": 264,
+      "buy_ideas": 21,
+      "vcp_buys": 4,
+      "smallcap_buys": 12,
+      "top_sectors": [
+        "PHO",
+        "XLV",
+        "IBB"
+      ],
+      "top_picks": [
+        "XLV",
+        "XLP",
+        "SPWH",
+        "S"
+      ]
+    },
+    {
+      "scanned_at": "2026-12-07T00:06:28.969099+00:00",
+      "event": "schedule",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-04",
+      "spy_price": 728.08,
+      "spy_1d": -1.5,
+      "regime_light": "RED",
+      "regime_score": 20.8,
+      "stocks_scanned": 262,
+      "buy_ideas": 21,
+      "vcp_buys": 4,
+      "smallcap_buys": 12,
+      "top_sectors": [
+        "PHO",
+        "XLV",
+        "IBB"
+      ],
+      "top_picks": [
+        "XLV",
+        "XLP",
+        "SPWH",
+        "S"
+      ]
+    },
+    {
+      "scanned_at": "2026-12-06T17:48:45.211529+00:00",
+      "event": "schedule",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-04",
+      "spy_price": 728.08,
+      "spy_1d": -1.5,
+      "regime_light": "RED",
+      "regime_score": 20.8,
+      "stocks_scanned": 264,
+      "buy_ideas": 21,
+      "vcp_buys": 4,
+      "smallcap_buys": 12,
+      "top_sectors": [
+        "PHO",
+        "XLV",
+        "IBB"
+      ],
+      "top_picks": [
+        "XLV",
+        "XLP",
+        "SPWH",
+        "S"
+      ]
+    },
+    {
+      "scanned_at": "2026-12-06T08:46:08.769089+00:00",
+      "event": "schedule",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-04",
+      "spy_price": 728.08,
+      "spy_1d": -1.5,
+      "regime_light": "RED",
+      "regime_score": 20.8,
+      "stocks_scanned": 264,
+      "buy_ideas": 21,
+      "vcp_buys": 4,
+      "smallcap_buys": 12,
+      "top_sectors": [
+        "PHO",
+        "XLV",
+        "IBB"
+      ],
+      "top_picks": [
+        "XLV",
+        "XLP",
+        "SPWH",
+        "S"
+      ]
+    },
+    {
+      "scanned_at": "2026-12-06T03:33:05.217999+00:00",
+      "event": "push",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-04",
+      "spy_price": 728.08,
+      "spy_1d": -1.5,
+      "regime_light": "RED",
+      "regime_score": 20.8,
+      "stocks_scanned": 264,
+      "buy_ideas": 21,
+      "vcp_buys": 4,
+      "smallcap_buys": 12,
+      "top_sectors": [
+        "PHO",
+        "XLV",
+        "IBB"
+      ],
+      "top_picks": [
+        "XLV",
+        "XLP",
+        "SPWH",
+        "S"
+      ]
+    },
+    {
+      "scanned_at": "2026-12-06T03:28:11.254559+00:00",
+      "event": "push",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-04",
+      "spy_price": 728.08,
+      "spy_1d": -1.5,
+      "regime_light": "RED",
+      "regime_score": 20.8,
+      "stocks_scanned": 265,
+      "buy_ideas": 21,
+      "vcp_buys": 4,
+      "smallcap_buys": 12,
+      "top_sectors": [
+        "PHO",
+        "XLV",
+        "IBB"
+      ],
+      "top_picks": [
+        "XLV",
+        "XLP",
+        "SPWH",
+        "S"
+      ]
+    },
+    {
+      "scanned_at": "2026-12-06T00:54:55.203747+00:00",
+      "event": "schedule",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-04",
+      "spy_price": 728.08,
+      "spy_1d": -1.5,
+      "regime_light": "RED",
+      "regime_score": 20.8,
+      "stocks_scanned": 263,
+      "buy_ideas": 21,
+      "vcp_buys": 4,
+      "smallcap_buys": 12,
+      "top_sectors": [
+        "PHO",
+        "XLV",
+        "IBB"
+      ],
+      "top_picks": [
+        "XLV",
+        "XLP",
+        "SPWH",
+        "S"
+      ]
+    },
+    {
+      "scanned_at": "2026-12-05T19:33:50.586328+00:00",
+      "event": "push",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-04",
+      "spy_price": 728.08,
+      "spy_1d": -1.5,
+      "regime_light": "RED",
+      "regime_score": 20.8,
+      "stocks_scanned": 264,
+      "buy_ideas": 21,
+      "vcp_buys": 4,
+      "smallcap_buys": 12,
+      "top_sectors": [
+        "PHO",
+        "XLV",
+        "IBB"
+      ],
+      "top_picks": [
+        "XLV",
+        "XLP",
+        "SPWH",
+        "S"
+      ]
+    },
+    {
+      "scanned_at": "2026-12-05T19:28:48.424516+00:00",
+      "event": "push",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-04",
+      "spy_price": 728.08,
+      "spy_1d": -1.5,
+      "regime_light": "RED",
+      "regime_score": 20.8,
+      "stocks_scanned": 263,
+      "buy_ideas": 21,
+      "vcp_buys": 4,
+      "smallcap_buys": 12,
+      "top_sectors": [
+        "PHO",
+        "XLV",
+        "IBB"
+      ],
+      "top_picks": [
+        "XLV",
+        "XLP",
+        "SPWH",
+        "S"
+      ]
+    },
+    {
+      "scanned_at": "2026-12-05T19:14:11.362490+00:00",
+      "event": "local_hourly_push",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-04",
+      "spy_price": 728.08,
+      "spy_1d": -1.5,
+      "regime_light": "RED",
+      "regime_score": 20.8,
+      "stocks_scanned": 263,
+      "buy_ideas": 21,
+      "vcp_buys": 4,
+      "smallcap_buys": 12,
+      "top_sectors": [
+        "PHO",
+        "XLV",
+        "IBB"
+      ],
+      "top_picks": [
+        "XLV",
+        "XLP",
+        "SPWH",
+        "S"
+      ]
+    },
+    {
+      "scanned_at": "2026-12-05T19:07:20.905294+00:00",
+      "event": "push",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-04",
+      "spy_price": 728.08,
+      "spy_1d": -1.5,
+      "regime_light": "RED",
+      "regime_score": 20.8,
+      "stocks_scanned": 264,
+      "buy_ideas": 21,
+      "vcp_buys": 4,
+      "smallcap_buys": 12,
+      "top_sectors": [
+        "PHO",
+        "XLV",
+        "IBB"
+      ],
+      "top_picks": [
+        "XLV",
+        "XLP",
+        "SPWH",
+        "JMIA"
+      ]
+    },
+    {
+      "scanned_at": "2026-12-05T18:58:04.721449+00:00",
+      "event": "push",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-04",
+      "spy_price": 728.08,
+      "spy_1d": -1.5,
+      "regime_light": "RED",
+      "regime_score": 20.8,
+      "stocks_scanned": 263,
+      "buy_ideas": 22,
+      "vcp_buys": 4,
+      "smallcap_buys": 13,
+      "top_sectors": [
+        "PHO",
+        "XLV",
+        "IBB"
+      ],
+      "top_picks": [
+        "XLV",
+        "XLP",
+        "SPWH",
+        "S"
+      ]
+    }
+  ]
+}
