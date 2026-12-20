@@ -2043,10 +2043,16 @@ select option { background: #0E101E; color: #F3F5FA; }
 }
 .wl-alert-form {
   display: grid;
-  grid-template-columns: 1.1fr 1.1fr 1fr 1.4fr auto;
+  grid-template-columns: 96px 144px 108px minmax(0, 1fr) auto;
   gap: 8px;
   margin-bottom: 14px;
   align-items: center;
+}
+.wl-alert-form input,
+.wl-alert-form select {
+  min-width: 0;
+  width: 100%;
+  padding: 8px 10px;
 }
 @media (max-width: 680px) { .wl-alert-form { grid-template-columns: 1fr 1fr; } }
 .wl-list { display: flex; flex-direction: column; gap: 8px; }
