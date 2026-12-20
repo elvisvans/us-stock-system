@@ -152,6 +152,13 @@ def update_signal_ledger(
             pass
 
     for s in signals:
+        entry = float(s.get("entry_ref") or 0)
+        stop = float(s.get("stop_price") or 0)
+        if entry > 0 and stop > 0 and entry > stop:
+            r_dist_norm = max(0.0001, float(s.get("r_dist") or (entry - stop)))
+            s["r_dist"] = round(r_dist_norm, 4)
+            s["target_2r"] = round(entry + 2.0 * r_dist_norm, 2)
+
         sym = s["symbol"]
         if sym not in frames:
             continue
@@ -168,10 +175,7 @@ def update_signal_ledger(
             s["days_elapsed"] = 0
             continue
 
-        entry = float(s["entry_ref"])
-        stop = float(s["stop_price"])
         r_dist = max(0.0001, float(s.get("r_dist") or (entry - stop)))
-        # Enforce strict 2.0R definition across all engines (also normalizes legacy small-cap 1.5R rows)
         t2r = round(entry + 2.0 * r_dist, 2)
         s["target_2r"] = t2r
         n_fwd = len(fwd)
