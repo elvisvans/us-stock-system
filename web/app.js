@@ -21,6 +21,7 @@ let STATE = {
   trades: [],
   liveQuotes: {}, // { SYM: { price, change_pct, ts } }
   opFilter: 'TOP',
+  opShowAll: false,
   vcpFilter: 'ALL',
   rrgFilter: 'sector',
   auditFilter: 'ALL',
@@ -52,14 +53,11 @@ const ENGINE_BUCKET_MAP = {
 };
 
 const DAILY_CHECKLIST_ITEMS = [
-  'T-60m (盤前1小時)：查看頂部「🎯 買入機會推薦」與大盤燈號 (綠/黃/紅) 及 Elder 6% 剩餘額度',
-  'T-45m：點各推薦卡的「📈 即時 K 線」或複製清單到 TradingView，精選今日 3–5 檔 Focus List',
-  'T-30m：確認今日 Focus List 無 5–6 日內財報地雷（已自動標記於避雷區，仍建議雙重核對）',
-  'T-20m：點「算倉下單 →」算好股數，於 IBKR 預掛 Buy Stop-Limit ＋ GTC Hard Stop 條件單',
-  'T-15m：若有看中小體量爆升股，確認 SEC EDGAR 424B5/S-3 非高稀釋紅牌',
-  'T+0~T+90m (黃金戰區)：VCP 確認預估量步速 ≥1.5x；小盤僅做 5m ORB / 回踩 VWAP，觸及 -2R 立刻停手',
-  'T+120m (收尾)：日內小盤倉 (C1) 原則清倉不過夜；獲利達 +1R 之波段倉將止損移至保本 (BE)',
-  'T+150m (睡前防線)：確認 IBKR 所有過夜倉皆有 GTC Hard Stop 保護，填寫交易日誌後關機休息',
+  'T-60m｜確認頂部「今日 5 大重點」、大盤燈號與 Elder 6% 剩餘熱度',
+  'T-30m｜點開前 5 大候選 K 線，過濾 5 日內財報或 SEC 高稀釋雷股',
+  'T-15m｜點「算倉 →」輸入股數，在 IBKR 預掛 Buy Stop-Limit + GTC 硬止損',
+  '開盤首 2 小時｜VCP 確認預估量 ≥1.5x；小盤只做 5m ORB / VWAP，觸 -2R 立刻停手',
+  '收尾保護｜獲利達 +1R 移至保本；日內 C1 不過夜，確認所有過夜倉皆掛好硬止損',
 ];
 
 function showToast(msg, ms = 3400) {
@@ -1252,6 +1250,7 @@ async function triggerAutoRefreshTick() {
 function renderAll() {
   updateMarketSessionBadge();
   renderTopBar();
+  renderTop5Briefing();
   renderOpportunitiesBoard();
   renderOverviewTab();
   renderMacroDesk();
@@ -1300,10 +1299,146 @@ function renderTopBar() {
 
 function setOpFilter(f, btn) {
   STATE.opFilter = f;
+  STATE.opShowAll = false;
   document.querySelectorAll('[data-op-filter]').forEach(b => b.classList.remove('active'));
   const target = btn || document.querySelector(`[data-op-filter="${f}"]`);
   if (target) target.classList.add('active');
   renderOpportunitiesBoard();
+}
+
+function toggleOpShowAll() {
+  STATE.opShowAll = !STATE.opShowAll;
+  renderOpportunitiesBoard();
+}
+
+function renderTop5Briefing() {
+  const box = document.getElementById('top5-briefing-grid');
+  if (!box) return;
+  const reg = STATE.etf_scan && STATE.etf_scan.regime;
+  const mac = STATE.macro_desk || {};
+  const dfSpy = (mac.distribution_ftd && mac.distribution_ftd.SPY) || {};
+  const cal = mac.calendar || {};
+  const bo = STATE.buy_opportunities || {};
+  const openTrades = (STATE.trades || []).filter(t => t.status === 'OPEN');
+
+  // Collect urgent Exit Desk alerts (if user has open trades needing action)
+  const urgentExits = [];
+  openTrades.forEach(t => {
+    const ex = evaluateTradeExitSignals(t);
+    ex.alerts.filter(a => a.urgent).forEach(a => urgentExits.push({ sym: t.symbol, label: a.label, r: ex.unrlR }));
+  });
+
+  // Card 01: Market Regime & Exposure Limit
+  const lightZh = !reg ? '載入中' : (reg.light === 'GREEN' ? '綠燈多頭' : reg.light === 'YELLOW' ? '黃燈震盪' : '紅燈防守');
+  const lightBadge = !reg ? 'badge-neutral' : (reg.light === 'GREEN' ? 'badge-green' : reg.light === 'YELLOW' ? 'badge-amber' : 'badge-red');
+  const spyDdTxt = dfSpy.distribution_count != null ? `SPY 派發 ${dfSpy.distribution_count} 日` : '檢視大盤廣度';
+  const c1 = {
+    idx: '01',
+    tag: '市場姿態',
+    tagCls: lightBadge,
+    tone: reg && reg.light === 'RED' ? 'tone-alert' : '',
+    headline: reg ? `${lightZh} ${reg.score}` : '--',
+    metric: reg ? `建議 Level ${reg.recommended_exposure_level} · ${spyDdTxt}` : '等待掃描快照',
+    cta: '看派發日與廣度 →',
+    action: "switchTab('macro')",
+  };
+
+  // Card 02: Urgent Exit Desk Alert OR Next Major Macro Event
+  let c2;
+  if (urgentExits.length) {
+    const u = urgentExits[0];
+    c2 = {
+      idx: '02',
+      tag: `持倉動作 (${urgentExits.length})`,
+      tagCls: 'badge-red',
+      tone: 'tone-alert',
+      headline: `${u.sym} ${u.r != null ? `${u.r >= 0 ? '+' : ''}${u.r.toFixed(1)}R` : ''}`,
+      metric: u.label,
+      cta: '前往 Exit Desk →',
+      action: "switchTab('journal')",
+    };
+  } else if (cal.next_high_event) {
+    const ev = cal.next_high_event;
+    const isHot = cal.risk_flag === 'IMMINENT';
+    const isWarn = cal.risk_flag === 'CAUTION';
+    const eta = ev.hours_away <= 0 ? '剛公布' : (ev.hours_away < 48 ? `${Math.round(ev.hours_away)} 小時後` : `${ev.days_away.toFixed(1)} 天後`);
+    c2 = {
+      idx: '02',
+      tag: '重磅宏觀日曆',
+      tagCls: isHot ? 'badge-red' : (isWarn ? 'badge-amber' : 'badge-blue'),
+      tone: isHot ? 'tone-alert' : (isWarn ? 'tone-caution' : ''),
+      headline: `${ev.code} · ${eta}`,
+      metric: `${ev.datetime_hkt}${ev.overnight_hkt ? ' (凌晨)' : ''}`,
+      cta: '查看完整日曆 →',
+      action: "switchTab('macro')",
+    };
+  } else {
+    c2 = {
+      idx: '02',
+      tag: '宏觀事件風險',
+      tagCls: 'badge-green',
+      tone: '',
+      headline: '近 72h 無雷區',
+      metric: '無 FOMC / CPI / NFP 干擾',
+      cta: '查看宏觀台 →',
+      action: "switchTab('macro')",
+    };
+  }
+
+  // Pick #1 and #2 distinct top opportunities for Cards 03 & 04
+  const picks = bo.top_picks || [];
+  const p1 = picks[0] || null;
+  let p2 = picks.find(p => p1 && p.symbol !== p1.symbol && p.engine_type !== p1.engine_type) || picks[1] || null;
+  if (!p2 && (bo.rs_early_leaders || []).length) p2 = bo.rs_early_leaders[0];
+
+  const makePickCard = (idx, label, item) => {
+    if (!item) {
+      return {
+        idx, tag: label, tagCls: 'badge-neutral', tone: '',
+        headline: '目前空倉觀望', metric: '暫無符合風控條件之標的', cta: '檢視掃描池 →', action: "switchTab('vcp')",
+      };
+    }
+    const cleanAct = String(item.action_zh || '').replace(/^[🔵⚡🎯👀🔥⏳\s]+/u, '');
+    return {
+      idx,
+      tag: `${label} · ${item.broker || 'IBKR'}`,
+      tagCls: item.engine_type === 'ETF_DEEMER' ? 'badge-blue' : (item.engine_type === 'VCP_SWING' ? 'badge-green' : 'badge-amber'),
+      tone: '',
+      headline: `${item.symbol} · $${Number(item.price || item.entry_price).toFixed(2)}`,
+      metric: `進 $${Number(item.entry_price).toFixed(2)} · 損 -${Number(item.stop_dist_pct).toFixed(1)}% · ${cleanAct.slice(0, 10)}`,
+      cta: '開啟 K 線圖 →',
+      action: `openLiveChart('${item.symbol}')`,
+    };
+  };
+  const c3 = makePickCard('03', '首選機會 #1', p1);
+  const c4 = makePickCard('04', p2 && p2.engine_type !== (p1 && p1.engine_type) ? '跨引擎機會 #2' : '強勢機會 #2', p2);
+
+  // Card 05: Top Sector Rotation + Trap Shield
+  const topSecs = ((STATE.etf_scan && STATE.etf_scan.top_sectors) || []).slice(0, 3).map(s => s.symbol);
+  const trapsCnt = (bo.avoid_traps || []).length;
+  const rsCnt = (bo.rs_early_leaders || []).length;
+  const c5 = {
+    idx: '05',
+    tag: '資金輪動與避雷',
+    tagCls: 'badge-green',
+    tone: 'tone-putty',
+    headline: topSecs.length ? topSecs.join(' · ') : '板塊掃描中',
+    metric: `已濾除 ${trapsCnt} 檔避雷 · ${rsCnt} 檔 RS 先行創高`,
+    cta: '看 RRG 輪動圖 →',
+    action: "switchTab('deemer')",
+  };
+
+  box.innerHTML = [c1, c2, c3, c4, c5].map(c => `
+    <div class="top5-card ${c.tone}" onclick="${c.action}" role="button" tabindex="0">
+      <div class="top5-top">
+        <span class="top5-idx">${c.idx}</span>
+        <span class="badge ${c.tagCls}">${c.tag}</span>
+      </div>
+      <div class="top5-headline">${c.headline}</div>
+      <div class="top5-metric">${c.metric}</div>
+      <div class="top5-cta">${c.cta}</div>
+    </div>
+  `).join('');
 }
 
 function renderOpportunitiesBoard() {
@@ -1324,7 +1459,8 @@ function renderOpportunitiesBoard() {
   cBadge.textContent = `已掃 ${cnt.stocks_scanned || 0} 股 + 76 ETF ｜ 推薦 ${cnt.total_buy_ideas || 0} ｜ 避雷 ${cnt.avoid_traps || 0}`;
   cBadge.className = `badge ${pos.light === 'GREEN' ? 'badge-green' : pos.light === 'YELLOW' ? 'badge-amber' : 'badge-red'}`;
 
-  document.getElementById('cnt-top').textContent = `(${(bo.top_picks || []).length})`;
+  const topTot = (bo.top_picks || []).length;
+  document.getElementById('cnt-top').textContent = topTot > 5 ? `(5/${topTot})` : `(${topTot})`;
   document.getElementById('cnt-vcp').textContent = `(${(bo.vcp_buys || []).length})`;
   document.getElementById('cnt-etf').textContent = `(${(bo.etf_buys || []).length})`;
   document.getElementById('cnt-sc').textContent = `(${(bo.smallcap_buys || []).length})`;
@@ -1338,10 +1474,23 @@ function renderOpportunitiesBoard() {
   document.getElementById('op-sizing-note').textContent =
     `股數已依你的資金 (${fmtUsd(cfg.account.total_equity_usd)} · Level ${effLv}) 即時換算`;
 
+  const showMoreWrap = document.getElementById('op-show-more-wrap');
+  const showMoreBtn = document.getElementById('op-show-more-btn');
+
   if (STATE.opFilter === 'AVOID') {
     const traps = bo.avoid_traps || [];
-    grid.innerHTML = traps.map(t => `
-      <div class="op-card trap">
+    const limit = STATE.opShowAll ? traps.length : 6;
+    const shownTraps = traps.slice(0, limit);
+    if (showMoreWrap && showMoreBtn) {
+      if (traps.length > 6) {
+        showMoreWrap.classList.remove('hidden');
+        showMoreBtn.textContent = STATE.opShowAll ? '收合清單 ↑' : `顯示全部避雷（${traps.length} 檔）↓`;
+      } else {
+        showMoreWrap.classList.add('hidden');
+      }
+    }
+    grid.innerHTML = shownTraps.map(t => `
+      <div class="op-card trap slim">
         <div class="op-top">
           <div>
             <span class="op-sym">${t.symbol}</span>
@@ -1366,18 +1515,32 @@ function renderOpportunitiesBoard() {
   else if (STATE.opFilter === 'RS_EARLY') items = bo.rs_early_leaders || [];
 
   if (!items.length) {
-    grid.innerHTML = '<div class="muted" style="padding:12px">此策略分類目前沒有符合嚴格風控門檻的買入機會（寧缺勿濫，保持耐心等待！）。</div>';
+    if (showMoreWrap) showMoreWrap.classList.add('hidden');
+    grid.innerHTML = '<div class="muted" style="padding:12px">此分類目前無符合嚴格風控條件之候選標的（寧缺勿濫）。</div>';
     return;
   }
 
-  grid.innerHTML = items.map(p => {
+  // Default to Top 5 on TOP tab (6 on category tabs) to eliminate visual walls
+  const defaultCap = STATE.opFilter === 'TOP' ? 5 : 6;
+  const shown = STATE.opShowAll ? items : items.slice(0, defaultCap);
+  if (showMoreWrap && showMoreBtn) {
+    if (items.length > defaultCap) {
+      showMoreWrap.classList.remove('hidden');
+      showMoreBtn.textContent = STATE.opShowAll
+        ? '只看精選前 5 ↑'
+        : `展開其餘 ${items.length - defaultCap} 檔（共 ${items.length} 檔）↓`;
+    } else {
+      showMoreWrap.classList.add('hidden');
+    }
+  }
+
+  grid.innerHTML = shown.map((p, idx) => {
     const lq = STATE.liveQuotes[p.symbol];
     const dispPx = lq ? lq.price : Number(p.price);
     const dispChg = (lq && lq.change_pct != null) ? lq.change_pct : Number(p.ret_1d || 0);
     const flashCls = lq ? (lq.dir === 'up' ? 'flash-up' : (lq.dir === 'dn' ? 'flash-dn' : '')) : '';
     const liveCrossPivot = (p.engine_type === 'VCP_SWING' && lq && lq.price >= p.entry_price && p.action_code === 'BUY_STOP_ORDER');
 
-    // Recompute exact suggested shares for user's OWN equity!
     const sz = calcPositionClientSide({
       symbol: p.symbol,
       engine_type: p.engine_type,
@@ -1404,24 +1567,24 @@ function renderOpportunitiesBoard() {
       ? `<span class="badge badge-neutral" style="text-transform:none">β ${Number(p.beta_spy).toFixed(2)}</span>`
       : '';
 
-    const actText = liveCrossPivot ? '⚡ 即時剛突破樞紐！' : p.action_zh;
+    const rawAct = liveCrossPivot ? '即時突破樞紐' : String(p.action_zh || '').replace(/^[🔵⚡🎯👀🔥⏳\s]+/u, '');
+    const coreThesis = (p.reasons && p.reasons[0]) || p.metrics_summary || '';
     const reasonsHtml = (p.reasons || []).map(r => `<li>${r}</li>`).join('');
 
     return `
-      <div class="op-card ${cardCls}">
+      <div class="op-card slim ${cardCls}">
         <div class="op-top">
           <div>
-            <div class="op-sym">${p.symbol}</div>
+            <div class="op-sym"><span class="op-rank-num">#${idx + 1}</span>${p.symbol}</div>
             <div class="op-tags-inline">
               <span class="badge badge-neutral">${p.broker} · ${p.grade}</span>
-              ${p.sector_tag ? `<span class="badge badge-neutral">${p.sector_tag}</span>` : ''}
               ${extBadge}${betaBadge}
             </div>
-            <div class="small-note" style="margin-top:5px">${p.name || ''} · ${p.horizon || ''}</div>
+            <div class="small-note" style="margin-top:4px">${p.name || ''}</div>
           </div>
           <div style="text-align:right">
-            <span class="badge ${actBadge}">${actText}</span>
-            <div class="micro-label" style="margin-top:6px">SCORE ${p.confidence}</div>
+            <span class="badge ${actBadge}">${rawAct}</span>
+            <div class="micro-label" style="margin-top:5px">SCORE ${p.confidence}</div>
           </div>
         </div>
 
@@ -1429,23 +1592,31 @@ function renderOpportunitiesBoard() {
           <span class="op-price">$${dispPx.toFixed(2)}</span>
           <span class="${dispChg >= 0 ? 'pos' : 'neg'}">${fmtPct(dispChg)}</span>
           ${lq ? '<span class="live-pill">LIVE</span>' : ''}
-          <span class="small-note" style="margin:0;width:100%">${p.metrics_summary || ''}</span>
         </div>
 
         <div class="op-levels">
-          <div><span>進場 (上限)</span><strong>$${Number(p.entry_price).toFixed(2)}</strong><span>≤ $${Number(p.max_chase_limit).toFixed(2)}</span></div>
+          <div><span>進場</span><strong>$${Number(p.entry_price).toFixed(2)}</strong><span>上限 $${Number(p.max_chase_limit).toFixed(2)}</span></div>
           <div><span>硬止損</span><strong class="neg">$${Number(p.stop_price).toFixed(2)}</strong><span class="neg">-${Number(p.stop_dist_pct).toFixed(1)}%</span></div>
-          <div><span>+2R 減碼</span><strong class="pos">$${Number(p.target_2r).toFixed(2)}</strong><span>+1R $${Number(p.target_1r).toFixed(2)}</span></div>
-          <div><span>+3R 追蹤</span><strong class="pos">$${Number(p.target_3r).toFixed(2)}</strong><span>${sh} 股</span></div>
+          <div><span>+2R 目標</span><strong class="pos">$${Number(p.target_2r).toFixed(2)}</strong><span>+3R $${Number(p.target_3r).toFixed(2)}</span></div>
+          <div><span>建議倉位</span><strong>${sh} 股</strong><span>${riskDollar || '1R'}</span></div>
         </div>
 
-        <ul class="op-reasons">${reasonsHtml}</ul>
-        <div class="op-hint">${p.order_hint} ${riskDollar ? `（建議 ${sh} 股 · 風險 ${riskDollar}）` : ''}</div>
+        <div class="op-thesis">${coreThesis}</div>
+
+        <details class="op-details">
+          <summary>展開完整理由、掛單指引與風控備註</summary>
+          <div class="op-details-body">
+            <div class="small-note">${p.metrics_summary || ''} · ${p.horizon || ''}</div>
+            <ul class="op-reasons">${reasonsHtml}</ul>
+            <div class="op-hint">${p.order_hint} ${riskDollar ? `（建議 ${sh} 股 · 風險 ${riskDollar}）` : ''}</div>
+            <div class="small-note">${p.caution || ''}</div>
+          </div>
+        </details>
 
         <div class="op-footer">
-          <span class="small-note" style="margin:0;max-width:54%">${p.caution || ''}</span>
+          <span class="small-note" style="margin:0">${p.sector_tag || p.horizon || ''}</span>
           <div style="display:flex;gap:6px;flex-shrink:0">
-            <button class="btn btn-sm btn-outline" onclick="openLiveChart('${p.symbol}')">CHART</button>
+            <button class="btn btn-sm btn-outline" onclick="openLiveChart('${p.symbol}')">K 線</button>
             <button class="btn btn-sm btn-solid" onclick="sendToCalc('${p.symbol}', '${p.engine_type}', ${p.entry_price}, ${p.stop_price})">算倉 →</button>
           </div>
         </div>
@@ -1498,6 +1669,18 @@ function renderOverviewTab() {
     badge.className = `badge ${reg.light === 'GREEN' ? 'badge-green' : reg.light === 'YELLOW' ? 'badge-amber' : 'badge-red'}`;
     document.getElementById('ov-regime-score').textContent = `${reg.score} / 100`;
     document.getElementById('ov-regime-guidance').textContent = reg.guidance;
+    const miniBox = document.getElementById('ov-macro-mini-kpis');
+    if (miniBox) {
+      const df = (STATE.macro_desk && STATE.macro_desk.distribution_ftd) || {};
+      const spyDd = df.SPY && df.SPY.distribution_count != null ? `${df.SPY.distribution_count} 日` : '--';
+      const qqqDd = df.QQQ && df.QQQ.distribution_count != null ? `${df.QQQ.distribution_count} 日` : '--';
+      const br50 = (reg.breadth && reg.breadth.etfs_above_50sma_pct != null) ? `${reg.breadth.etfs_above_50sma_pct}%` : '--';
+      miniBox.innerHTML = `
+        <div><span>SPY 派發日</span><strong class="${(df.SPY && df.SPY.distribution_count >= 5) ? 'neg' : ''}">${spyDd}</strong></div>
+        <div><span>QQQ 派發日</span><strong class="${(df.QQQ && df.QQQ.distribution_count >= 5) ? 'neg' : ''}">${qqqDd}</strong></div>
+        <div><span>ETF > 50MA</span><strong>${br50}</strong></div>
+      `;
+    }
     document.getElementById('ov-regime-signals').innerHTML = Object.entries(reg.signals || {}).map(([k, v]) =>
       `<div class="${v ? 'sig-chip sig-on' : 'sig-chip sig-off'}">${v ? '✓' : '✕'} ${k}</div>`
     ).join('');
@@ -1530,8 +1713,8 @@ function renderOverviewTab() {
     document.getElementById('ov-sc-broker').textContent = sc.broker;
     document.getElementById('ov-sc-equity').textContent = fmtUsd(sc.equity_usd);
     document.getElementById('ov-sc-pos').textContent = `${sc.open_positions} / ${sc.max_positions}`;
-    document.getElementById('ov-sc-daily-r').textContent = `${sc.daily_r > 0 ? '+' : ''}${sc.daily_r}R / -${sc.daily_limit_r}R`;
-    document.getElementById('ov-sc-weekly-r').textContent = `${sc.weekly_r > 0 ? '+' : ''}${sc.weekly_r}R / -${sc.weekly_limit_r}R`;
+    document.getElementById('ov-sc-daily-r').textContent = `今 ${sc.daily_r > 0 ? '+' : ''}${sc.daily_r}R`;
+    document.getElementById('ov-sc-weekly-r').textContent = `週 ${sc.weekly_r > 0 ? '+' : ''}${sc.weekly_r}R`;
     const smp = document.getElementById('ov-sc-month-pnl');
     smp.textContent = fmtUsd(sc.monthly_realized_pnl_usd);
     smp.className = sc.monthly_realized_pnl_usd >= 0 ? 'pos' : 'neg';
@@ -1564,6 +1747,9 @@ function renderOverviewTab() {
 function renderChecklist() {
   const key = 'daily_checklist_' + new Date().toISOString().slice(0, 10);
   const saved = JSON.parse(localStorage.getItem(key) || '{}');
+  const doneCnt = DAILY_CHECKLIST_ITEMS.filter((_, i) => !!saved[i]).length;
+  const tag = document.getElementById('checklist-progress-tag');
+  if (tag) tag.textContent = `DAILY 5 STEPS · ${doneCnt}/${DAILY_CHECKLIST_ITEMS.length} DONE`;
   document.getElementById('daily-checklist').innerHTML = DAILY_CHECKLIST_ITEMS.map((txt, i) => `
     <label class="check-item ${saved[i] ? 'done' : ''}">
       <input type="checkbox" ${saved[i] ? 'checked' : ''} onchange="toggleCheck(${i}, this.checked)" />
@@ -1744,12 +1930,20 @@ function renderSmallCapCards() {
           <div class="small-note">${dil.label_zh || ''} ${dil.edgar_url ? `<a href="${dil.edgar_url}" target="_blank">查看 EDGAR ↗</a>` : ''}</div>
           ${filingsHtml ? `<div class="small-note" style="color:#A9342C">${filingsHtml}</div>` : ''}
         </div>
-        <div class="small-note"><strong>操作建議：</strong>${m.setup_action}</div>
-        ${newsHtml ? `<ul class="sc-news">${newsHtml}</ul>` : ''}
-        ${warnHtml}
+        <div class="small-note"><strong>策略：</strong>${m.setup_action}</div>
+        ${(newsHtml || filingsHtml || warnHtml) ? `
+          <details class="inline-drawer" style="margin-top:8px">
+            <summary>新聞催化與 SEC 申報詳情 (${(m.news || []).length} 新聞 · ${(dil.filings || []).length} 申報)</summary>
+            <div style="margin-top:8px">
+              ${filingsHtml ? `<div class="small-note" style="color:#A9342C;margin-bottom:6px">${filingsHtml}</div>` : ''}
+              ${newsHtml ? `<ul class="sc-news">${newsHtml}</ul>` : ''}
+              ${warnHtml}
+            </div>
+          </details>
+        ` : ''}
         <div style="margin-top:12px;display:flex;justify-content:flex-end;gap:8px">
-          <button class="btn btn-sm btn-outline" onclick="openLiveChart('${m.symbol}')">📈 即時K線</button>
-          <button class="btn btn-sm btn-primary" onclick="sendToCalc('${m.symbol}', '${engineChoice}', ${m.price}, ${estStop})">帶入富途專桶算倉 →</button>
+          <button class="btn btn-sm btn-outline" onclick="openLiveChart('${m.symbol}')">K 線</button>
+          <button class="btn btn-sm btn-solid" onclick="sendToCalc('${m.symbol}', '${engineChoice}', ${m.price}, ${estStop})">算倉 →</button>
         </div>
       </div>
     `;
@@ -1960,6 +2154,7 @@ function renderJournalAndAnalytics() {
   }
 
   renderPortfolioStressDesk(openTrades);
+  renderTop5Briefing();
 
   document.getElementById('closed-trades-tbody').innerHTML = closedTrades.map(t => `
     <tr>
