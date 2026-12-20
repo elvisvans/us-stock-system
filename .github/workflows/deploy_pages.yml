@@ -38,7 +38,7 @@ jobs:
         run: |
           python build_pages.py --out _site --no-history
           if git fetch origin live-data --depth=1 2>/dev/null; then
-            for f in deemer_etf_latest.json minervini_vcp_latest.json smallcap_radar_latest.json buy_opportunities_latest.json scan_history.json manifest.json; do
+            for f in deemer_etf_latest.json minervini_vcp_latest.json smallcap_radar_latest.json buy_opportunities_latest.json macro_desk_latest.json portfolio_technicals_latest.json signal_ledger.json scan_history.json manifest.json; do
               git show "origin/live-data:$f" > "_site/data/$f" 2>/dev/null || true
             done
           fi
