@@ -1,4 +1,4 @@
-name: Hourly US Market Scan (Live Data)
+name: Scheduled US Market Scan (Live Data)
 
 on:
   push:
@@ -7,9 +7,14 @@ on:
   repository_dispatch:
     types: [hourly-scan]
   schedule:
-    # 單一簡潔每小時排程（24/7 每小時 :07 分執行，避開 :00/:30 擁擠尖峰）
-    # 如需「零延遲精準整點」每小時觸發，可搭配免費 cron-job.org 呼叫 workflow_dispatch API（見網頁右上角 🔑 設定）
-    - cron: "7 * * * *"
+    # Target a practical ~15 minute cadence. GitHub scheduled workflows are
+    # best-effort: they can start hours late, and queued runs may be dropped.
+    # Minutes 7/22/37/52 avoid the :00/:30 congestion peak. A freshness gate
+    # skips extra scheduled runs so delayed jobs do not stack full scans.
+    # GitHub cannot guarantee a 15-minute clock. For tighter timing, an
+    # external scheduler can still call workflow_dispatch (optional; needs a
+    # PAT stored outside this repo). See README.
+    - cron: "7,22,37,52 * * * *"
 
 permissions:
   contents: write
@@ -32,21 +37,36 @@ jobs:
           python-version: "3.12"
           cache: "pip"
 
-      - name: Install dependencies
-        run: pip install -r requirements.txt
-
-      - name: Restore previous scan_history and signal_ledger from live-data branch
+      - name: Restore live-data snapshot metadata
         run: |
+          mkdir -p /tmp/live-data
           if git fetch origin live-data --depth=1 2>/dev/null; then
+            git show origin/live-data:manifest.json > /tmp/live-data/manifest.json 2>/dev/null || true
             git show origin/live-data:scan_history.json > /tmp/prev_history.json 2>/dev/null || true
             git show origin/live-data:signal_ledger.json > /tmp/prev_ledger.json 2>/dev/null || true
           fi
 
+      - name: Skip extra scheduled scans when live-data is still fresh
+        id: gate
+        run: |
+          python scan_schedule_gate.py \
+            --event "${{ github.event_name }}" \
+            --manifest /tmp/live-data/manifest.json \
+            --history /tmp/prev_history.json \
+            --min-interval-minutes 15 \
+            --github-output "$GITHUB_OUTPUT"
+
+      - name: Install dependencies
+        if: steps.gate.outputs.should_scan == 'true'
+        run: pip install -r requirements.txt
+
       - name: Run Full 3-Engine Market Scan + Macro Desk + Buy Signals
+        if: steps.gate.outputs.should_scan == 'true'
         run: |
           python cli.py scan-all --expand-finviz --force
 
       - name: Build live-data JSON bundle with heartbeat log and signal audit ledger
+        if: steps.gate.outputs.should_scan == 'true'
         run: |
           ARGS="--out _live_data --data-only"
           if [ -s /tmp/prev_history.json ]; then
@@ -58,6 +78,7 @@ jobs:
           python build_pages.py $ARGS
 
       - name: Optional Smart Desk Alerts (Telegram / Discord)
+        if: steps.gate.outputs.should_scan == 'true'
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
@@ -70,6 +91,7 @@ jobs:
           fi
 
       - name: Publish instant JSON snapshot to live-data branch
+        if: steps.gate.outputs.should_scan == 'true'
         run: |
           cd _live_data
           git init -b live-data
@@ -78,3 +100,8 @@ jobs:
           git add .
           git commit -m "chore(data): live scan snapshot $(date -u +'%Y-%m-%dT%H:%M:%SZ')"
           git push --force "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" live-data
+
+      - name: Record skipped scheduled scan
+        if: steps.gate.outputs.should_scan != 'true'
+        run: |
+          echo "Skipped scheduled scan: ${{ steps.gate.outputs.reason }}"
