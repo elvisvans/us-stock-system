@@ -4,12 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23433E3C'/%3E%3Crect x='6' y='6' width='20' height='20' rx='5' fill='%23F0E7E4'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%2356D270'/%3E%3C/svg%3E" />
-  <title>US Equity System — 三引擎投機指揮中心</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2300F0FF'/%3E%3Cstop offset='100%25' stop-color='%23A855F7'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='%2308080F'/%3E%3Crect x='3' y='3' width='26' height='26' rx='6' fill='none' stroke='url(%23g)' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='5' fill='url(%23g)'/%3E%3C/svg%3E" />
+  <title>MERIDIAN DESK — Quantum 3-Engine Terminal</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,400&family=Noto+Serif+TC:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=12" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css?v=13" />
 </head>
 <body>
   <div class="page-shell">
@@ -21,8 +21,9 @@
       <button class="btn btn-sm btn-outline-light" onclick="hideSyncBanner()">HIDE</button>
     </div>
 
-    <!-- EDITORIAL MASTHEAD CARD (inspired by july.fund hero sheet) -->
+    <!-- QUANTUM GLASS TELEMETRY MASTHEAD -->
     <header class="masthead">
+      <div class="masthead-beam-track"><div id="auto-progress-bar" class="masthead-beam-fill"></div></div>
       <div class="masthead-top-row">
         <div class="masthead-meta-left">
           <span class="tag tag-mint" id="mode-badge">CLOUD</span>
@@ -39,8 +40,11 @@
       </div>
 
       <div class="masthead-center">
-        <h1 class="wordmark">Meridian Desk</h1>
-        <p class="wordmark-sub">美股三引擎投機指揮中心</p>
+        <div class="masthead-brand">
+          <h1 class="wordmark">MERIDIAN DESK</h1>
+          <span class="wordmark-tag">// QUANTUM 3-ENGINE TERMINAL</span>
+        </div>
+        <p class="wordmark-sub">Deemer ETF · Minervini VCP · Small-Cap SEC Shield</p>
       </div>
 
       <div class="masthead-footer">
@@ -190,7 +194,10 @@
               <button class="btn btn-sm btn-outline" onclick="switchTab('macro')">完整宏觀 →</button>
             </div>
             <h3 class="serif-card-title">宏觀市場燈號</h3>
-            <div class="serif-big-metric" id="ov-regime-score">-- / 100</div>
+            <div class="regime-hero-row">
+              <div class="serif-big-metric" id="ov-regime-score">-- / 100</div>
+              <svg id="ov-regime-gauge-svg" class="regime-gauge-svg" viewBox="0 0 72 72" aria-label="大盤燈號儀表"></svg>
+            </div>
             <p class="body-muted compact-guidance" id="ov-regime-guidance">尚未取得大盤燈號。</p>
             <div id="ov-macro-mini-kpis" class="mini-kpi-3"></div>
             <details class="inline-drawer">
@@ -895,7 +902,7 @@
         <p class="small-note">GitHub 內建 schedule 無法保證準點。若需要更穩的觸發，可在 cron-job.org 以你自己的 PAT 呼叫 workflow_dispatch；PAT 不要放進公開倉庫或公開網頁。</p>
         <div class="order-box" style="margin:8px 0 0">
           <div class="order-box-header">
-            <span class="micro-label" style="color:#c7beba">POST CONFIG</span>
+            <span class="micro-label" style="color:var(--cyan-soft)">POST CONFIG</span>
             <button class="btn btn-sm btn-outline-light" onclick="copyCronConfig()">COPY</button>
           </div>
           <pre id="cron-guide-pre">URL:    https://api.github.com/repos/elvisvans/us-stock-system/actions/workflows/hourly_scan.yml/dispatches
@@ -914,7 +921,7 @@ Body:   {"ref":"main"}</pre>
         </p>
         <div class="order-box" style="margin:6px 0 0">
           <div class="order-box-header">
-            <span class="micro-label" style="color:#c7beba">GITHUB SECRETS KEYS</span>
+            <span class="micro-label" style="color:var(--cyan-soft)">GITHUB SECRETS KEYS</span>
             <button class="btn btn-sm btn-outline-light" onclick="copyMorningDeskNote()">複製今日晨會簡報</button>
           </div>
           <pre>TELEGRAM_BOT_TOKEN  (向 @BotFather 申請)
@@ -950,6 +957,6 @@ DISCORD_WEBHOOK_URL (頻道整合 → Webhook URL)</pre>
     </div>
   </div>
 
-  <script src="./app.js?v=12"></script>
+  <script src="./app.js?v=13"></script>
 </body>
 </html>

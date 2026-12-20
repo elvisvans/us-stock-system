@@ -1247,6 +1247,13 @@ function updateCountdownLabel() {
   const m = Math.floor(REFRESH_REMAINING_SEC / 60);
   const s = REFRESH_REMAINING_SEC % 60;
   document.getElementById('refresh-countdown').textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  const bar = document.getElementById('auto-progress-bar');
+  const sel = document.getElementById('auto-refresh-select');
+  if (bar && sel) {
+    const totalSec = Math.max(1, (parseInt(sel.value, 10) || 0) * 60);
+    const pct = totalSec > 1 ? Math.max(4, Math.min(100, (REFRESH_REMAINING_SEC / totalSec) * 100)) : 0;
+    bar.style.width = `${pct.toFixed(1)}%`;
+  }
 }
 
 async function triggerAutoRefreshTick() {
@@ -1377,6 +1384,9 @@ function renderTop5Briefing() {
     metric: reg ? `建議 Level ${reg.recommended_exposure_level} · ${spyDdTxt}` : '等待掃描快照',
     cta: '看派發日與廣度 →',
     action: "switchTab('macro')",
+    gaugeScore: reg ? Number(reg.score || 0) : null,
+    gaugeColor: reg ? (reg.light === 'GREEN' ? '#34D399' : reg.light === 'YELLOW' ? '#FBBF24' : '#FB7185') : '#64748B',
+    gaugeLvl: reg ? `L${reg.recommended_exposure_level}` : '--',
   };
 
   // Card 02: Urgent Exit Desk Alert OR Next Major Macro Event
@@ -1466,17 +1476,27 @@ function renderTop5Briefing() {
     action: "switchTab('deemer')",
   };
 
-  box.innerHTML = [c1, c2, c3, c4, c5].map(c => `
-    <div class="top5-card ${c.tone}" onclick="${c.action}" role="button" tabindex="0">
-      <div class="top5-top">
-        <span class="top5-idx">${c.idx}</span>
-        <span class="badge ${c.tagCls}">${c.tag}</span>
+  box.innerHTML = [c1, c2, c3, c4, c5].map(c => {
+    const miniGauge = c.gaugeScore != null ? (() => {
+      const circ = 2 * Math.PI * 15;
+      const fill = Math.max(0, Math.min(100, c.gaugeScore)) / 100 * circ;
+      return `<svg width="38" height="38" viewBox="0 0 38 38" style="flex-shrink:0"><circle cx="19" cy="19" r="15" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="3.5"/><circle cx="19" cy="19" r="15" fill="none" stroke="${c.gaugeColor}" stroke-width="3.5" stroke-dasharray="${fill.toFixed(1)} ${circ.toFixed(1)}" stroke-linecap="round" transform="rotate(-90 19 19)"/><text x="19" y="22.5" text-anchor="middle" fill="#F3F5FA" font-family="JetBrains Mono,monospace" font-size="9.5" font-weight="700">${c.gaugeLvl}</text></svg>`;
+    })() : '';
+    return `
+      <div class="top5-card ${c.tone}" onclick="${c.action}" role="button" tabindex="0">
+        <div class="top5-top">
+          <span class="top5-idx">${c.idx}</span>
+          <span class="badge ${c.tagCls}">${c.tag}</span>
+        </div>
+        <div class="top5-headline-row">
+          <div class="top5-headline">${c.headline}</div>
+          ${miniGauge}
+        </div>
+        <div class="top5-metric">${c.metric}</div>
+        <div class="top5-cta">${c.cta}</div>
       </div>
-      <div class="top5-headline">${c.headline}</div>
-      <div class="top5-metric">${c.metric}</div>
-      <div class="top5-cta">${c.cta}</div>
-    </div>
-  `).join('');
+    `;
+  }).join('');
 }
 
 function renderOpportunitiesBoard() {
@@ -1709,6 +1729,18 @@ function renderOverviewTab() {
     badge.textContent = reg.light_zh;
     badge.className = `badge ${reg.light === 'GREEN' ? 'badge-green' : reg.light === 'YELLOW' ? 'badge-amber' : 'badge-red'}`;
     document.getElementById('ov-regime-score').textContent = `${reg.score} / 100`;
+    const gSvg = document.getElementById('ov-regime-gauge-svg');
+    if (gSvg) {
+      const scVal = Math.max(0, Math.min(100, Number(reg.score || 0)));
+      const col = reg.light === 'GREEN' ? '#34D399' : (reg.light === 'YELLOW' ? '#FBBF24' : '#FB7185');
+      const r = 27; const circ = 2 * Math.PI * r;
+      const dash = (scVal / 100) * circ;
+      gSvg.innerHTML = `
+        <circle cx="36" cy="36" r="${r}" fill="none" stroke="rgba(255,255,255,0.09)" stroke-width="6" />
+        <circle cx="36" cy="36" r="${r}" fill="none" stroke="${col}" stroke-width="6" stroke-dasharray="${dash.toFixed(1)} ${circ.toFixed(1)}" stroke-linecap="round" transform="rotate(-90 36 36)" style="filter:drop-shadow(0 0 6px ${col}88)" />
+        <text x="36" y="39.5" text-anchor="middle" fill="#F3F5FA" font-family="JetBrains Mono,monospace" font-size="13" font-weight="700">L${reg.recommended_exposure_level}</text>
+      `;
+    }
     document.getElementById('ov-regime-guidance').textContent = reg.guidance;
     const miniBox = document.getElementById('ov-macro-mini-kpis');
     if (miniBox) {
@@ -1898,7 +1930,7 @@ function renderVcpTable() {
     const alignLabel = c.sector_aligned
       ? (c.aligned_via && c.aligned_via !== c.sector_etf ? `<span class="badge badge-green">★${c.aligned_via}</span>` : '<span class="badge badge-green">★強勢</span>')
       : '';
-    const earnTag = c.earnings_warning ? `<div class="small-note" style="color:#A9342C">⏰ ${c.days_to_earnings}天後財報</div>` : '';
+    const earnTag = c.earnings_warning ? `<div class="small-note" style="color:#FB7185">⏰ ${c.days_to_earnings}天後財報</div>` : '';
     const rsEarlyTag = c.rs_new_high_before_price
       ? '<div style="margin-top:2px"><span class="badge badge-blue">RS先行創高</span></div>'
       : (c.rs_line_60d_high ? '<div style="margin-top:2px"><span class="badge badge-neutral">RS 60H</span></div>' : '');
@@ -1969,14 +2001,14 @@ function renderSmallCapCards() {
         <div style="margin-bottom:8px">
           <span class="badge ${dCls}">SEC 稀釋防線：${dil.risk_level || 'UNKNOWN'}</span>
           <div class="small-note">${dil.label_zh || ''} ${dil.edgar_url ? `<a href="${dil.edgar_url}" target="_blank">查看 EDGAR ↗</a>` : ''}</div>
-          ${filingsHtml ? `<div class="small-note" style="color:#A9342C">${filingsHtml}</div>` : ''}
+          ${filingsHtml ? `<div class="small-note" style="color:#FB7185">${filingsHtml}</div>` : ''}
         </div>
         <div class="small-note"><strong>策略：</strong>${m.setup_action}</div>
         ${(newsHtml || filingsHtml || warnHtml) ? `
           <details class="inline-drawer" style="margin-top:8px">
             <summary>新聞催化與 SEC 申報詳情 (${(m.news || []).length} 新聞 · ${(dil.filings || []).length} 申報)</summary>
             <div style="margin-top:8px">
-              ${filingsHtml ? `<div class="small-note" style="color:#A9342C;margin-bottom:6px">${filingsHtml}</div>` : ''}
+              ${filingsHtml ? `<div class="small-note" style="color:#FB7185;margin-bottom:6px">${filingsHtml}</div>` : ''}
               ${newsHtml ? `<ul class="sc-news">${newsHtml}</ul>` : ''}
               ${warnHtml}
             </div>
@@ -2046,9 +2078,10 @@ async function runRiskCalc() {
   const extraWarnings = buildPreTradeInstitutionalWarnings(payload.symbol, res);
   const allWarnings = [...(res.warnings || []), ...extraWarnings];
   document.getElementById('calc-warnings').innerHTML = allWarnings.map(w => {
-    const bg = w.level === 'red' ? 'rgba(185,83,74,0.16)' : w.level === 'amber' ? 'rgba(253,228,64,0.35)' : 'rgba(198,191,250,0.4)';
-    const col = w.level === 'red' ? '#7C231D' : w.level === 'amber' ? '#2E2909' : '#322B66';
-    return `<div style="padding:8px 11px;margin:6px 0;border-radius:8px;background:${bg};color:${col};font-size:12px;font-weight:500">• ${w.text}</div>`;
+    const bg = w.level === 'red' ? 'rgba(244,63,94,0.16)' : w.level === 'amber' ? 'rgba(245,158,11,0.16)' : 'rgba(168,85,247,0.18)';
+    const bd = w.level === 'red' ? 'rgba(251,113,133,0.4)' : w.level === 'amber' ? 'rgba(251,191,36,0.38)' : 'rgba(196,181,253,0.38)';
+    const col = w.level === 'red' ? '#FDA4AF' : w.level === 'amber' ? '#FDE68A' : '#DDD6FE';
+    return `<div style="padding:8px 11px;margin:6px 0;border-radius:10px;background:${bg};border:1px solid ${bd};color:${col};font-size:12px;font-weight:500">• ${w.text}</div>`;
   }).join('');
 
   const tk = res.order_ticket;
@@ -2218,7 +2251,7 @@ function renderJournalAndAnalytics() {
 function renderEquityCurve(points) {
   const svg = document.getElementById('equity-curve-svg');
   if (!points.length) {
-    svg.innerHTML = `<text x="280" y="80" text-anchor="middle" fill="#766F6C" font-size="12.5">完成第一筆平倉後，自動繪製累積 R 資金曲線</text>`;
+    svg.innerHTML = `<text x="280" y="80" text-anchor="middle" fill="#64748B" font-size="12.5" font-family="Inter,Noto Sans TC,sans-serif">完成第一筆平倉後，自動繪製累積 R 資金曲線</text>`;
     return;
   }
   const vals = [0, ...points.map(p => p.cum_r)];
@@ -2233,14 +2266,24 @@ function renderEquityCurve(points) {
   ]);
   const zeroY = H - pad - ((0 - minV) / span) * (H - 2 * pad);
   const pathD = coords.map((p, i) => `${i === 0 ? 'M' : 'L'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+  const areaD = `${pathD} L${coords[coords.length - 1][0].toFixed(1)},${zeroY.toFixed(1)} L${coords[0][0].toFixed(1)},${zeroY.toFixed(1)} Z`;
   const lastVal = vals[vals.length - 1];
-  const strokeCol = lastVal >= 0 ? '#156930' : '#A9342C';
+  const strokeCol = lastVal >= 0 ? '#34D399' : '#FB7185';
+  const lastPt = coords[coords.length - 1];
 
   svg.innerHTML = `
-    <line x1="${pad}" y1="${zeroY.toFixed(1)}" x2="${W - pad}" y2="${zeroY.toFixed(1)}" stroke="#9E9590" stroke-dasharray="4 4" stroke-width="1" />
-    <path d="${pathD}" fill="none" stroke="${strokeCol}" stroke-width="2.2" />
-    ${coords.slice(1).map((p, idx) => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.2" fill="${strokeCol}"><title>${points[idx].symbol}: ${points[idx].r_multiple}R</title></circle>`).join('')}
-    <text x="${W - pad}" y="16" text-anchor="end" fill="${strokeCol}" font-size="12" font-weight="700">累積 ${lastVal >= 0 ? '+' : ''}${lastVal.toFixed(2)}R</text>
+    <defs>
+      <linearGradient id="eqNeonGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="${strokeCol}" stop-opacity="0.34" />
+        <stop offset="100%" stop-color="${strokeCol}" stop-opacity="0.02" />
+      </linearGradient>
+    </defs>
+    <line x1="${pad}" y1="${zeroY.toFixed(1)}" x2="${W - pad}" y2="${zeroY.toFixed(1)}" stroke="rgba(148,163,184,0.3)" stroke-dasharray="4 4" stroke-width="1" />
+    <path d="${areaD}" fill="url(#eqNeonGrad)" />
+    <path d="${pathD}" fill="none" stroke="${strokeCol}" stroke-width="2.4" style="filter:drop-shadow(0 0 6px ${strokeCol}88)" />
+    ${coords.slice(1).map((p, idx) => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.4" fill="${strokeCol}" stroke="#08080F" stroke-width="1.2"><title>${points[idx].symbol}: ${points[idx].r_multiple}R</title></circle>`).join('')}
+    <circle cx="${lastPt[0].toFixed(1)}" cy="${lastPt[1].toFixed(1)}" r="6" fill="none" stroke="${strokeCol}" stroke-opacity="0.45" stroke-width="1.5" />
+    <text x="${W - pad}" y="16" text-anchor="end" fill="${strokeCol}" font-family="JetBrains Mono,monospace" font-size="12" font-weight="700">累積 ${lastVal >= 0 ? '+' : ''}${lastVal.toFixed(2)}R</text>
   `;
 }
 
@@ -2941,7 +2984,7 @@ function renderRrgChart() {
   if (!svg) return;
   const ptsAll = (STATE.etf_scan && Array.isArray(STATE.etf_scan.rrg_points)) ? STATE.etf_scan.rrg_points : [];
   if (!ptsAll.length) {
-    svg.innerHTML = '<text x="380" y="195" text-anchor="middle" fill="#766F6C" font-size="13">尚未計算 RRG 輪動數據（請重新掃描 ETF）</text>';
+    svg.innerHTML = '<text x="380" y="195" text-anchor="middle" fill="#64748B" font-size="13">尚未計算 RRG 輪動數據（請重新掃描 ETF）</text>';
     if (qBox) qBox.innerHTML = '';
     return;
   }
@@ -2969,38 +3012,40 @@ function renderRrgChart() {
   const mapY = y => cy - ((y - 100) / maxDevY) * (ph / 2);
 
   const qColors = {
-    LEADING: '#156930',
-    IMPROVING: '#463C9E',
-    WEAKENING: '#9A7600',
-    LAGGING: '#A9342C',
+    LEADING: '#34D399',
+    IMPROVING: '#22D3EE',
+    WEAKENING: '#FBBF24',
+    LAGGING: '#FB7185',
   };
 
   let out = `
-    <rect x="${padL}" y="${padT}" width="${pw / 2}" height="${ph / 2}" fill="rgba(198,191,250,0.18)" />
-    <rect x="${cx}" y="${padT}" width="${pw / 2}" height="${ph / 2}" fill="rgba(86,210,112,0.16)" />
-    <rect x="${padL}" y="${cy}" width="${pw / 2}" height="${ph / 2}" fill="rgba(185,83,74,0.12)" />
-    <rect x="${cx}" y="${cy}" width="${pw / 2}" height="${ph / 2}" fill="rgba(253,228,64,0.16)" />
-    <line x1="${cx}" y1="${padT}" x2="${cx}" y2="${padT + ph}" stroke="#8B827E" stroke-dasharray="4 4" stroke-width="1.2" />
-    <line x1="${padL}" y1="${cy}" x2="${padL + pw}" y2="${cy}" stroke="#8B827E" stroke-dasharray="4 4" stroke-width="1.2" />
-    <rect x="${padL}" y="${padT}" width="${pw}" height="${ph}" fill="none" stroke="#C7BEBA" stroke-width="1" />
-    <text x="${padL + 10}" y="${padT + 18}" fill="#463C9E" font-size="10.5" font-weight="700" letter-spacing="1.2">IMPROVING · 轉強佈局</text>
-    <text x="${padL + pw - 10}" y="${padT + 18}" text-anchor="end" fill="#156930" font-size="10.5" font-weight="700" letter-spacing="1.2">LEADING · 領漲主升</text>
-    <text x="${padL + 10}" y="${padT + ph - 10}" fill="#A9342C" font-size="10.5" font-weight="700" letter-spacing="1.2">LAGGING · 落後弱勢</text>
-    <text x="${padL + pw - 10}" y="${padT + ph - 10}" text-anchor="end" fill="#8A6800" font-size="10.5" font-weight="700" letter-spacing="1.2">WEAKENING · 動能趨緩</text>
-    <text x="${cx}" y="${H - 9}" text-anchor="middle" fill="#615A57" font-size="10.5" font-weight="600">RS-RATIO (相對趨勢強弱 · 基準 SPY = 100) →</text>
-    <text x="14" y="${cy}" text-anchor="middle" fill="#615A57" font-size="10.5" font-weight="600" transform="rotate(-90 14 ${cy})">RS-MOMENTUM →</text>
+    <rect x="${padL}" y="${padT}" width="${pw / 2}" height="${ph / 2}" fill="rgba(34,211,238,0.06)" />
+    <rect x="${cx}" y="${padT}" width="${pw / 2}" height="${ph / 2}" fill="rgba(52,211,153,0.07)" />
+    <rect x="${padL}" y="${cy}" width="${pw / 2}" height="${ph / 2}" fill="rgba(251,113,133,0.06)" />
+    <rect x="${cx}" y="${cy}" width="${pw / 2}" height="${ph / 2}" fill="rgba(251,191,36,0.06)" />
+    <circle cx="${cx}" cy="${cy}" r="66" fill="none" stroke="rgba(148,163,184,0.14)" stroke-width="1" />
+    <circle cx="${cx}" cy="${cy}" r="132" fill="none" stroke="rgba(148,163,184,0.1)" stroke-width="1" />
+    <line x1="${cx}" y1="${padT}" x2="${cx}" y2="${padT + ph}" stroke="rgba(148,163,184,0.34)" stroke-dasharray="4 4" stroke-width="1.2" />
+    <line x1="${padL}" y1="${cy}" x2="${padL + pw}" y2="${cy}" stroke="rgba(148,163,184,0.34)" stroke-dasharray="4 4" stroke-width="1.2" />
+    <rect x="${padL}" y="${padT}" width="${pw}" height="${ph}" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="1" />
+    <text x="${padL + 10}" y="${padT + 18}" fill="#22D3EE" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="700" letter-spacing="1">IMPROVING · 轉強佈局</text>
+    <text x="${padL + pw - 10}" y="${padT + 18}" text-anchor="end" fill="#34D399" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="700" letter-spacing="1">LEADING · 領漲主升</text>
+    <text x="${padL + 10}" y="${padT + ph - 10}" fill="#FB7185" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="700" letter-spacing="1">LAGGING · 落後弱勢</text>
+    <text x="${padL + pw - 10}" y="${padT + ph - 10}" text-anchor="end" fill="#FBBF24" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="700" letter-spacing="1">WEAKENING · 動能趨緩</text>
+    <text x="${cx}" y="${H - 9}" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="600">RS-RATIO (相對趨勢強弱 · 基準 SPY = 100) →</text>
+    <text x="14" y="${cy}" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="600" transform="rotate(-90 14 ${cy})">RS-MOMENTUM →</text>
   `;
 
-  // Draw trails first so dots & labels always sit crisp on top
+  // Draw glowing comet trails first so dots & labels sit cleanly on top
   pts.forEach(p => {
-    const col = qColors[p.quadrant] || '#433E3C';
+    const col = qColors[p.quadrant] || '#67E8F9';
     const tr = p.trail || [[p.x, p.y]];
     if (tr.length >= 2) {
       const poly = tr.map(([tx, ty]) => `${mapX(tx).toFixed(1)},${mapY(ty).toFixed(1)}`).join(' ');
-      out += `<polyline points="${poly}" fill="none" stroke="${col}" stroke-width="1.6" stroke-opacity="0.45" />`;
+      out += `<polyline points="${poly}" fill="none" stroke="${col}" stroke-width="1.8" stroke-opacity="0.58" />`;
       tr.slice(0, -1).forEach(([tx, ty], idx) => {
-        const op = 0.2 + (idx / tr.length) * 0.38;
-        out += `<circle cx="${mapX(tx).toFixed(1)}" cy="${mapY(ty).toFixed(1)}" r="2.1" fill="${col}" fill-opacity="${op.toFixed(2)}" />`;
+        const op = 0.25 + (idx / tr.length) * 0.45;
+        out += `<circle cx="${mapX(tx).toFixed(1)}" cy="${mapY(ty).toFixed(1)}" r="2.2" fill="${col}" fill-opacity="${op.toFixed(2)}" />`;
       });
     }
   });
@@ -3026,7 +3071,7 @@ function renderRrgChart() {
   // Sort left-to-right so label placement stays stable
   const sortedPts = [...pts].sort((a, b) => a.x - b.x || a.y - b.y);
   sortedPts.forEach(p => {
-    const col = qColors[p.quadrant] || '#433E3C';
+    const col = qColors[p.quadrant] || '#67E8F9';
     const px = mapX(p.x);
     const py = mapY(p.y);
     const lw = Math.max(26, p.symbol.length * 7.4 + 4);
@@ -3053,14 +3098,14 @@ function renderRrgChart() {
     placedBoxes.push({ x: chosen.bx, y: chosen.by, w: lw, h: lh });
 
     const leader = chosen.dist > 14
-      ? `<line x1="${px.toFixed(1)}" y1="${py.toFixed(1)}" x2="${chosen.lx.toFixed(1)}" y2="${(chosen.ly - 3).toFixed(1)}" stroke="#8B827E" stroke-width="0.8" stroke-opacity="0.7" />`
+      ? `<line x1="${px.toFixed(1)}" y1="${py.toFixed(1)}" x2="${chosen.lx.toFixed(1)}" y2="${(chosen.ly - 3).toFixed(1)}" stroke="rgba(148,163,184,0.6)" stroke-width="0.85" />`
       : '';
     const safeName = String(p.name || p.symbol).replace(/'/g, '');
     out += `
       <g onclick="openLiveChart('${p.symbol}')" onmouseenter="showRrgHover('${p.symbol}','${safeName}',${p.x},${p.y},'${p.quadrant}',${p.deemer_score})" style="cursor:pointer">
         ${leader}
-        <circle class="rrg-dot" cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="5.5" fill="${col}" stroke="#F0E7E4" stroke-width="1.6" />
-        <text x="${chosen.lx.toFixed(1)}" y="${chosen.ly.toFixed(1)}" text-anchor="${chosen.anchor}" fill="#2A2B2F" font-size="10.8" font-weight="700" stroke="#F6EFEA" stroke-width="2.6" paint-order="stroke">${p.symbol}</text>
+        <circle class="rrg-dot" cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="5.5" fill="${col}" stroke="#0A0C16" stroke-width="1.6" style="filter:drop-shadow(0 0 5px ${col}99)" />
+        <text x="${chosen.lx.toFixed(1)}" y="${chosen.ly.toFixed(1)}" text-anchor="${chosen.anchor}" fill="#F3F5FA" font-family="JetBrains Mono,monospace" font-size="10.8" font-weight="700" stroke="#0A0C16" stroke-width="3" paint-order="stroke">${p.symbol}</text>
       </g>
     `;
   });
@@ -3071,10 +3116,10 @@ function renderRrgChart() {
     const groups = { LEADING: [], IMPROVING: [], WEAKENING: [], LAGGING: [] };
     pts.forEach(p => { if (groups[p.quadrant]) groups[p.quadrant].push(p.symbol); });
     const meta = [
-      ['LEADING', 'Leading 領漲', '#156930'],
-      ['IMPROVING', 'Improving 轉強', '#463C9E'],
-      ['WEAKENING', 'Weakening 趨緩', '#8A6800'],
-      ['LAGGING', 'Lagging 落後', '#A9342C'],
+      ['LEADING', 'Leading 領漲', '#34D399'],
+      ['IMPROVING', 'Improving 轉強', '#22D3EE'],
+      ['WEAKENING', 'Weakening 趨緩', '#FBBF24'],
+      ['LAGGING', 'Lagging 落後', '#FB7185'],
     ];
     qBox.innerHTML = meta.map(([k, lbl, col]) => `
       <div class="rrg-qbox">
