@@ -230,26 +230,29 @@ def fetch_batch_ohlcv(
 
 
 def fetch_yahoo_screener(scr_id: str, count: int = 50, timeout: int = 12) -> List[Dict[str, Any]]:
-    """Fetch live structured quotes from Yahoo Finance predefined screeners."""
+    """Fetch live structured quotes from Yahoo Finance predefined screeners with retry backoff."""
     urls = [
         f"https://query1.finance.yahoo.com/v1/finance/screener/predefined/saved?scrIds={scr_id}&count={count}",
         f"https://query2.finance.yahoo.com/v1/finance/screener/predefined/saved?scrIds={scr_id}&count={count}",
     ]
-    for url in urls:
-        try:
-            resp = requests.get(url, headers=DEFAULT_HEADERS, timeout=timeout)
-            if resp.status_code != 200:
+    for attempt in range(2):
+        for url in urls:
+            try:
+                resp = requests.get(url, headers=DEFAULT_HEADERS, timeout=timeout)
+                if resp.status_code != 200:
+                    continue
+                quotes = (
+                    resp.json()
+                    .get("finance", {})
+                    .get("result", [{}])[0]
+                    .get("quotes", [])
+                )
+                if quotes:
+                    return quotes
+            except Exception:
                 continue
-            quotes = (
-                resp.json()
-                .get("finance", {})
-                .get("result", [{}])[0]
-                .get("quotes", [])
-            )
-            if quotes:
-                return quotes
-        except Exception:
-            continue
+        if attempt == 0:
+            time.sleep(0.4)
     return []
 
 
@@ -273,9 +276,9 @@ def fetch_dynamic_market_screeners() -> Dict[str, Dict[str, Any]]:
     ]
     merged: Dict[str, Dict[str, Any]] = {}
     with ThreadPoolExecutor(max_workers=5) as pool:
-        futs = {pool.submit(fetch_yahoo_screener, sid, cnt): sid for sid, cnt in scr_ids}
-        for fut in as_completed(futs):
-            sid = futs[fut]
+        futs = [(sid, pool.submit(fetch_yahoo_screener, sid, cnt)) for sid, cnt in scr_ids]
+        # Iterate in deterministic scr_ids order (not as_completed) so duplicate ticker metadata never drifts
+        for sid, fut in futs:
             try:
                 quotes = fut.result() or []
             except Exception:
@@ -475,8 +478,15 @@ def check_sec_dilution(
 
     try:
         url = f"https://data.sec.gov/submissions/CIK{cik_str}.json"
-        resp = requests.get(url, headers={"User-Agent": user_agent}, timeout=12)
-        if resp.status_code != 200:
+        resp = None
+        for attempt in range(2):
+            r_try = requests.get(url, headers={"User-Agent": user_agent}, timeout=12)
+            if r_try.status_code == 200:
+                resp = r_try
+                break
+            if attempt == 0 and r_try.status_code in (429, 500, 502, 503, 504):
+                time.sleep(0.5)
+        if resp is None:
             return result
         sub = resp.json()
         recent = sub.get("filings", {}).get("recent", {})

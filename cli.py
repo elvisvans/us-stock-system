@@ -58,7 +58,7 @@ def _print_smallcap_summary(res: dict) -> None:
         print(
             f"  {m['symbol']:5s} | ${m['price']:6.2f} ({m['change_pct']:+6.1f}%) | "
             f"pRVOL={m.get('projected_rvol', m['rvol']):5.1f}x | Cap={mcap:7s} | "
-            f"Score={m['readiness_score']:3d} | SEC={dil:6s} | {m['setup_type']}"
+            f"Score={m['readiness_score']:4.1f} | SEC={dil:6s} | {m['setup_type']}"
         )
 
 

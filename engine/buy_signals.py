@@ -424,24 +424,47 @@ def generate_buy_opportunities(
                 "stop_price": stop_px,
                 "stop_dist_pct": round(stop_dist, 2),
                 "target_1r": round(px + risk_sh, 2),
-                "target_2r": round(px + 1.5 * risk_sh, 2),
+                "target_1_5r": round(px + 1.5 * risk_sh, 2),
+                "target_2r": round(px + 2.0 * risk_sh, 2),
                 "target_3r": round(px + 3.0 * risk_sh, 2),
+                "partial_tp_label": "+1.5R 減半",
+                "partial_tp_price": round(px + 1.5 * risk_sh, 2),
+                "eff_rvol": round(eff_rvol, 2),
+                "market_cap_m": m.get("market_cap_m"),
                 "suggested_shares_default": sizing.get("recommended_shares", 0),
-                "order_hint": f"富途 15% 專桶：等 5m ORB 或回踩 VWAP 進場，止損 ${stop_px:.2f}，+1.5R 先出一半",
+                "order_hint": f"富途 15% 專桶：等 5m ORB 或回踩 VWAP 進場，止損 ${stop_px:.2f}，+1.5R (${round(px + 1.5 * risk_sh, 2):.2f}) 先出一半",
                 "metrics_summary": f"漲幅 {chg:+.1f}% | 預估RVOL {eff_rvol:.1f}x | SEC {dil_lv}",
                 "reasons": reasons,
                 "caution": "嚴禁攤平虧損！小盤單日達 -2R 立即關機停手。" + (" 存在 S-3 貨架註冊，見好就收。" if dil_lv == "MEDIUM" else ""),
             }
         )
 
-    smallcap_buys.sort(key=lambda x: x["confidence"], reverse=True)
+    # Deterministic multi-key sort so identical-tier small-caps never shuffle between runs
+    smallcap_buys.sort(
+        key=lambda x: (
+            float(x["confidence"]),
+            float(x.get("eff_rvol") or 0),
+            float(x.get("ret_1d") or 0),
+            -(float(x["market_cap_m"]) if x.get("market_cap_m") is not None else 999999.0),
+            x["symbol"],
+        ),
+        reverse=True,
+    )
 
     # Combined Top Picks (balanced across user's 85% Swing / 15% Small-Cap profile)
     if light == "RED":
         top_picks = (etf_buys[:4] + vcp_buys[:2] + smallcap_buys[:2])
     else:
         top_picks = (vcp_buys[:5] + etf_buys[:3] + smallcap_buys[:3])
-    top_picks.sort(key=lambda x: x["confidence"], reverse=True)
+    top_picks.sort(
+        key=lambda x: (
+            float(x["confidence"]),
+            2 if x.get("engine_type") == "ETF_DEEMER" else (1 if x.get("engine_type") == "VCP_SWING" else 0),
+            -float(x.get("stop_dist_pct") or 99),
+            x["symbol"],
+        ),
+        reverse=True,
+    )
     top_picks = top_picks[:9]
 
     spy_row = next((r for r in etf_res.get("rankings", []) if r["symbol"] == "SPY"), None)

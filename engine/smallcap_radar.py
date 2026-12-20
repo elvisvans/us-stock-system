@@ -230,34 +230,31 @@ def _evaluate_mover(
         setup_type = "C1_LOW_FLOAT_RUNNER (小體量催化爆升)"
         setup_action = "僅限開盤首 2 小時日內操作（5m ORB / 回踩 VWAP），+1.5R 減半，原則不過夜"
 
-    score = 42
+    # Continuous nuanced readiness score (avoids artificial 100-pt tie clustering across multiple movers)
+    score = 40.0
     if 10 <= eff_chg <= 60:
-        score += 20
+        score += 14.0 + min(8.0, (eff_chg - 10.0) * 0.25)
     elif eff_chg > 60:
-        score += 10
-    elif eff_chg >= 6:
-        score += 12
+        score += 10.0
+    elif eff_chg >= 5:
+        score += 6.0 + (eff_chg - 5.0) * 1.4
 
-    if eff_rvol >= 5.0:
-        score += 22
-    elif eff_rvol >= 3.0:
-        score += 15
-    elif eff_rvol >= 1.8:
-        score += 8
+    if eff_rvol >= 1.5:
+        score += min(22.0, 5.0 + eff_rvol * 2.4)
 
     if market_cap_m is not None and market_cap_m <= 1500:
-        score += 5
+        score += 4.5 if market_cap_m <= 300 else 3.0
 
     if news:
-        score += 10
+        score += 7.0
     if dilution["risk_level"] == "LOW":
-        score += 10
+        score += 8.0
     elif dilution["risk_level"] == "MEDIUM":
-        score -= 10
+        score -= 10.0
     elif dilution["risk_level"] == "HIGH":
-        score -= 35
+        score -= 35.0
 
-    score = max(5, min(100, score))
+    score = round(max(5.0, min(99.5, score)), 1)
 
     return {
         "symbol": sym,
@@ -382,7 +379,7 @@ def run_smallcap_radar(
             sort_key = eff_chg * 1.4 + min(30.0, rvol_est * 3.0)
             ranked_quotes.append((sort_key, sym, q, price, chg, vol, avg_v, mcap_m, ext_p, ext_c, ext_lbl))
 
-        ranked_quotes.sort(key=lambda x: x[0], reverse=True)
+        ranked_quotes.sort(key=lambda x: (-x[0], x[1]))
         for _sk, sym, q, price, chg, vol, avg_v, mcap_m, ext_p, ext_c, ext_lbl in ranked_quotes[:max_candidates]:
             seen.add(sym)
             raw_jobs.append(
@@ -482,16 +479,25 @@ def run_smallcap_radar(
             ext_label=job["ext_label"],
         )
 
-    # Concurrent enrichment (respect SEC 10 req/sec limit with max_workers=4)
-    with ThreadPoolExecutor(max_workers=4) as pool:
+    # Concurrent enrichment (respect SEC 10 req/sec limit with max_workers=3, preserve deterministic order)
+    with ThreadPoolExecutor(max_workers=3) as pool:
         futs = [pool.submit(_run_job, j) for j in raw_jobs]
-        for fut in as_completed(futs):
+        for fut in futs:
             try:
                 movers.append(fut.result())
             except Exception:
                 continue
 
-    movers.sort(key=lambda x: x["readiness_score"], reverse=True)
+    movers.sort(
+        key=lambda x: (
+            float(x["readiness_score"]),
+            float(x.get("projected_rvol") or x.get("rvol") or 0),
+            float(x.get("change_pct") or 0),
+            -(float(x["market_cap_m"]) if x.get("market_cap_m") is not None else 999999.0),
+            x["symbol"],
+        ),
+        reverse=True,
+    )
 
     output = {
         "status": "ok",

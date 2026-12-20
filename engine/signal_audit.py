@@ -102,7 +102,7 @@ def update_signal_ledger(
             if entry <= 0 or stop <= 0 or stop >= entry:
                 continue
             r_dist = round(entry - stop, 4)
-            target_2r = float(item.get("target_2r") or round(entry + 2.0 * r_dist, 2))
+            target_2r = round(entry + 2.0 * r_dist, 2)
             signals.insert(0, {
                 "id": f"{m_date}_{sym}",
                 "market_date": m_date,
@@ -170,8 +170,10 @@ def update_signal_ledger(
 
         entry = float(s["entry_ref"])
         stop = float(s["stop_price"])
-        t2r = float(s["target_2r"])
         r_dist = max(0.0001, float(s.get("r_dist") or (entry - stop)))
+        # Enforce strict 2.0R definition across all engines (also normalizes legacy small-cap 1.5R rows)
+        t2r = round(entry + 2.0 * r_dist, 2)
+        s["target_2r"] = t2r
         n_fwd = len(fwd)
         s["days_elapsed"] = n_fwd
 

@@ -1399,13 +1399,16 @@ function renderTop5Briefing() {
         headline: '目前空倉觀望', metric: '暫無符合風控條件之標的', cta: '檢視掃描池 →', action: "switchTab('vcp')",
       };
     }
+    const isScTp = item.target_1_5r != null;
+    const tpLbl = isScTp ? '1.5R' : '2R';
+    const tpVal = isScTp ? Number(item.target_1_5r) : Number(item.target_2r);
     return {
       idx,
       tag: `${label} · ${item.broker || 'IBKR'}`,
       tagCls: item.engine_type === 'ETF_DEEMER' ? 'badge-blue' : (item.engine_type === 'VCP_SWING' ? 'badge-green' : 'badge-amber'),
       tone: '',
       headline: `${item.symbol} · $${Number(item.price || item.entry_price).toFixed(2)}`,
-      metric: `進 $${Number(item.entry_price).toFixed(2)} · 損 -${Number(item.stop_dist_pct).toFixed(1)}% · 2R $${Number(item.target_2r).toFixed(2)}`,
+      metric: `進 $${Number(item.entry_price).toFixed(2)} · 損 -${Number(item.stop_dist_pct).toFixed(1)}% · ${tpLbl} $${tpVal.toFixed(2)}`,
       cta: '開啟 K 線圖 →',
       action: `openLiveChart('${item.symbol}')`,
     };
@@ -1597,7 +1600,10 @@ function renderOpportunitiesBoard() {
         <div class="op-levels">
           <div><span>進場</span><strong>$${Number(p.entry_price).toFixed(2)}</strong><span>上限 $${Number(p.max_chase_limit).toFixed(2)}</span></div>
           <div><span>硬止損</span><strong class="neg">$${Number(p.stop_price).toFixed(2)}</strong><span class="neg">-${Number(p.stop_dist_pct).toFixed(1)}%</span></div>
-          <div><span>+2R 目標</span><strong class="pos">$${Number(p.target_2r).toFixed(2)}</strong><span>+3R $${Number(p.target_3r).toFixed(2)}</span></div>
+          ${p.target_1_5r != null
+            ? `<div><span>+1.5R 減半</span><strong class="pos">$${Number(p.target_1_5r).toFixed(2)}</strong><span>2R $${Number(p.target_2r).toFixed(2)} · 3R $${Number(p.target_3r).toFixed(2)}</span></div>`
+            : `<div><span>+2R 目標</span><strong class="pos">$${Number(p.target_2r).toFixed(2)}</strong><span>+3R $${Number(p.target_3r).toFixed(2)}</span></div>`
+          }
           <div><span>建議倉位</span><strong>${sh} 股</strong><span>${riskDollar || '1R'}</span></div>
         </div>
 
@@ -2835,10 +2841,14 @@ function renderSignalAudit() {
     EP_GAP: 'C2 EP 跳空',
     SMALLCAP_INTRA: 'C1 小盤',
   };
+  const fmtSignedR = (v, d = 2) => {
+    const n = Number(v);
+    return `${n >= 0 ? '+' : ''}${n.toFixed(d)}R`;
+  };
   kpiBox.innerHTML = (led.by_engine || []).map(st => {
     const wrTxt = st.win_rate_t5 != null ? `${st.win_rate_t5}%` : '待 T+5';
     const avg5 = st.avg_ret_t5 != null ? `${st.avg_ret_t5 >= 0 ? '+' : ''}${st.avg_ret_t5}%` : '--';
-    const mfeTxt = st.avg_mfe_r != null ? `+${st.avg_mfe_r}R / ${st.avg_mae_r}R` : '累積中';
+    const mfeTxt = st.avg_mfe_r != null ? `${fmtSignedR(st.avg_mfe_r, 2)} / ${fmtSignedR(st.avg_mae_r, 2)}` : '累積中';
     return `
       <div class="audit-kpi">
         <div class="audit-kpi-head">
@@ -2860,7 +2870,7 @@ function renderSignalAudit() {
     const outTxt = s.outcome === 'TARGET_2R' ? '🎯 達 +2R' : (s.outcome === 'STOP_HIT' ? '⛔ 觸止損' : (s.outcome === 'EXPIRED_20D' ? '滿 20D' : '追蹤中'));
     const ltCls = s.regime_light === 'GREEN' ? 'badge-green' : (s.regime_light === 'YELLOW' ? 'badge-amber' : 'badge-red');
     const mfeMae = s.mfe_r != null
-      ? `<span class="pos">+${Number(s.mfe_r).toFixed(1)}R</span> / <span class="neg">${Number(s.mae_r).toFixed(1)}R</span>`
+      ? `<span class="${Number(s.mfe_r) >= 0 ? 'pos' : 'neg'}">${fmtSignedR(s.mfe_r, 1)}</span> / <span class="${Number(s.mae_r) >= 0 ? 'pos' : 'neg'}">${fmtSignedR(s.mae_r, 1)}</span>`
       : '<span class="muted">待收盤</span>';
     return `
       <tr>

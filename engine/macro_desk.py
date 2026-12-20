@@ -53,6 +53,22 @@ PPI_DATES: List[str] = [
     "2027-09-10", "2027-10-15", "2027-11-12", "2027-12-15",
 ]
 
+# Official BLS Employment Situation (Nonfarm Payrolls / NFP) release dates (08:30 ET)
+NFP_EXACT: Dict[Tuple[int, int], str] = {
+    (2027, 1): "2027-01-08",
+    (2027, 2): "2027-02-05",
+    (2027, 3): "2027-03-05",
+    (2027, 4): "2027-04-02",
+    (2027, 5): "2027-05-07",
+    (2027, 6): "2027-06-04",
+    (2027, 7): "2027-07-02",
+    (2027, 8): "2027-08-06",
+    (2027, 9): "2027-09-03",
+    (2027, 10): "2027-10-08",
+    (2027, 11): "2027-11-05",
+    (2027, 12): "2027-12-03",
+}
+
 # Official BEA PCE date for Dec 2026 (shifted before Christmas Eve)
 PCE_EXACT: Dict[Tuple[int, int], str] = {
     (2026, 12): "2026-12-23",
@@ -118,13 +134,18 @@ def build_macro_calendar(now_utc: Optional[datetime] = None, max_items: int = 8)
     # Add NFP (1st Friday), PCE (exact or last Friday), and Quad Witching (3rd Friday Mar/Jun/Sep/Dec)
     for year in (now.year, now.year + 1):
         for month in range(1, 13):
-            nfp_d = _nth_weekday(year, month, calendar.FRIDAY, 1)
-            # If Jan 1 is Friday, NFP shifts to 2nd Friday
-            if month == 1 and nfp_d.day == 1:
-                nfp_d = _nth_weekday(year, month, calendar.FRIDAY, 2)
+            if (year, month) in NFP_EXACT:
+                nfp_str = NFP_EXACT[(year, month)]
+                nfp_est = False
+            else:
+                nfp_d = _nth_weekday(year, month, calendar.FRIDAY, 1)
+                if month == 1 and nfp_d.day == 1:
+                    nfp_d = _nth_weekday(year, month, calendar.FRIDAY, 2)
+                nfp_str = nfp_d.isoformat()
+                nfp_est = True
             events.append(_make_event(
-                "NFP", "美國非農就業報告 (NFP)", nfp_d.isoformat(), 8, 30, "HIGH",
-                "盤前重磅就業數據，波動劇烈", now, estimated=True,
+                "NFP", "美國非農就業報告 (NFP)", nfp_str, 8, 30, "HIGH",
+                "盤前重磅就業數據，波動劇烈", now, estimated=nfp_est,
             ))
 
             if (year, month) in PCE_EXACT:
