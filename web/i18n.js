@@ -8,6 +8,7 @@ const EV_I18N_EN = {
   // Masthead & Controls
   brandSub: 'Deemer ETF · Minervini VCP · Small-Cap SEC Shield · Crypto',
   btnAccount: 'Account',
+  btnShowTape: 'Show Ticker',
   btnCheckSnap: 'Check Snap',
   btnLiveSetup: 'Live Setup',
   btnDemoScan: 'Demo Scan',

@@ -386,12 +386,20 @@ function applyModeUi() {
 // =========================================================================
 // TradingView Official Free Real-Time Ticker Tape & Live Chart Drawer
 // =========================================================================
+function syncTapeToggleBtn(isHidden) {
+  const btn = document.getElementById('btn-show-tape');
+  if (btn) btn.classList.toggle('hidden', !isHidden);
+}
+
 function initTickerTape(forceReload = false) {
   const wrap = document.getElementById('tv-tape-wrap');
   if (localStorage.getItem(LS_KEYS.hideTape) === '1') {
     wrap.classList.add('hidden');
+    syncTapeToggleBtn(true);
     return;
   }
+  wrap.classList.remove('hidden');
+  syncTapeToggleBtn(false);
   const container = document.getElementById('tv-ticker-container');
   if (!container) return;
   if (!forceReload && container.dataset.loaded === '1') return;
@@ -528,6 +536,13 @@ function toggleTickerTape() {
   const wrap = document.getElementById('tv-tape-wrap');
   const hidden = wrap.classList.toggle('hidden');
   localStorage.setItem(LS_KEYS.hideTape, hidden ? '1' : '0');
+  syncTapeToggleBtn(hidden);
+  if (!hidden) {
+    initTickerTape(false);
+    showToast(tr('已重新顯示即時跑馬燈', 'Ticker tape restored'));
+  } else {
+    showToast(tr('已隱藏跑馬燈，可隨時按上方「顯示跑馬燈」恢復', 'Ticker hidden — click "Show Ticker" above to restore'));
+  }
 }
 
 function openLiveChart(symbol) {
