@@ -1331,7 +1331,8 @@ function renderTop5Briefing() {
   // Card 01: Market Regime & Exposure Limit
   const lightZh = !reg ? '載入中' : (reg.light === 'GREEN' ? '綠燈多頭' : reg.light === 'YELLOW' ? '黃燈震盪' : '紅燈防守');
   const lightBadge = !reg ? 'badge-neutral' : (reg.light === 'GREEN' ? 'badge-green' : reg.light === 'YELLOW' ? 'badge-amber' : 'badge-red');
-  const spyDdTxt = dfSpy.distribution_count != null ? `SPY 派發 ${dfSpy.distribution_count} 日` : '檢視大盤廣度';
+  const ftdTxt = dfSpy.ftd_state === 'FTD_CONFIRMED' ? ' · FTD 確認' : '';
+  const spyDdTxt = dfSpy.distribution_count != null ? `SPY 派發 ${dfSpy.distribution_count} 日${ftdTxt}` : '檢視大盤廣度';
   const c1 = {
     idx: '01',
     tag: '市場姿態',
@@ -1398,14 +1399,13 @@ function renderTop5Briefing() {
         headline: '目前空倉觀望', metric: '暫無符合風控條件之標的', cta: '檢視掃描池 →', action: "switchTab('vcp')",
       };
     }
-    const cleanAct = String(item.action_zh || '').replace(/^[🔵⚡🎯👀🔥⏳\s]+/u, '');
     return {
       idx,
       tag: `${label} · ${item.broker || 'IBKR'}`,
       tagCls: item.engine_type === 'ETF_DEEMER' ? 'badge-blue' : (item.engine_type === 'VCP_SWING' ? 'badge-green' : 'badge-amber'),
       tone: '',
       headline: `${item.symbol} · $${Number(item.price || item.entry_price).toFixed(2)}`,
-      metric: `進 $${Number(item.entry_price).toFixed(2)} · 損 -${Number(item.stop_dist_pct).toFixed(1)}% · ${cleanAct.slice(0, 10)}`,
+      metric: `進 $${Number(item.entry_price).toFixed(2)} · 損 -${Number(item.stop_dist_pct).toFixed(1)}% · 2R $${Number(item.target_2r).toFixed(2)}`,
       cta: '開啟 K 線圖 →',
       action: `openLiveChart('${item.symbol}')`,
     };
