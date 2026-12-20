@@ -26,7 +26,10 @@ let STATE = {
   opShowAll: false,
   vcpFilter: 'ALL',
   rrgFilter: 'sector',
+  heatmapMetric: 'ret_20d',
   auditFilter: 'ALL',
+  watchlistTab: 'watchlist',
+  xraySym: '',
   lastCalc: null,
   scanning: false,
 };
@@ -54,6 +57,9 @@ const LS_KEYS = {
   workerUrl: 'us_stock_sys_worker_url_v1',
   hideTape: 'us_stock_sys_hide_tape_v1',
   lang: 'ev_capital_lang_v1',
+  watchlist: 'ev_capital_watchlist_v1',
+  alerts: 'ev_capital_alerts_v1',
+  alertSound: 'ev_capital_alert_sound_v1',
 };
 
 const DAILY_CHECKLIST_ITEMS_EN = [
@@ -75,6 +81,33 @@ function chartIconBtn(symbol) {
   const safeSym = String(symbol || '').replace(/'/g, '');
   const title = isEn() ? `Open ${safeSym} live chart` : `開啟 ${safeSym} 即時 K 線圖`;
   return `<button class="ticker-chart-btn" onclick="openLiveChart('${safeSym}')" title="${title}" aria-label="${title}"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="1.5,11.5 5.5,7.5 8.5,10 14.5,4"/><polyline points="10.5,4 14.5,4 14.5,8"/></svg></button>`;
+}
+
+function loadWatchlist() {
+  try {
+    const arr = JSON.parse(localStorage.getItem(LS_KEYS.watchlist) || '[]');
+    return Array.isArray(arr) ? arr.map(s => String(s).trim().toUpperCase()).filter(Boolean) : [];
+  } catch { return []; }
+}
+
+function saveWatchlist(arr) {
+  const uniq = Array.from(new Set((arr || []).map(s => String(s).trim().toUpperCase()).filter(Boolean)));
+  try { localStorage.setItem(LS_KEYS.watchlist, JSON.stringify(uniq)); } catch {}
+  return uniq;
+}
+
+function isStarred(symbol) {
+  const s = String(symbol || '').trim().toUpperCase();
+  return loadWatchlist().includes(s);
+}
+
+function starIconBtn(symbol) {
+  const safeSym = String(symbol || '').trim().toUpperCase().replace(/'/g, '');
+  const on = isStarred(safeSym);
+  const title = on
+    ? tr(`從自選移除 ${safeSym}`, `Remove ${safeSym} from watchlist`)
+    : tr(`加入星號自選 ${safeSym}`, `Star ${safeSym} to watchlist`);
+  return `<button class="star-btn ${on ? 'starred' : ''}" data-star-sym="${safeSym}" onclick="event.stopPropagation();toggleWatchlist('${safeSym}')" title="${title}" aria-label="${title}">${on ? '★' : '☆'}</button>`;
 }
 
 function applyLanguage() {
@@ -499,6 +532,7 @@ async function fetchCryptoPrices() {
         }).filter(x => x.price != null);
         if (STATE.cryptoPrices.length) {
           renderCryptoBar(`BINANCE · ${fmtHktClock(new Date())}`);
+          if (typeof checkPriceAlerts === 'function') checkPriceAlerts();
           return;
         }
       }
@@ -523,6 +557,7 @@ async function fetchCryptoPrices() {
       }).filter(x => x.price != null);
       if (STATE.cryptoPrices.length) {
         renderCryptoBar(`COINGECKO · ${fmtHktClock(new Date())}`);
+        if (typeof checkPriceAlerts === 'function') checkPriceAlerts();
         return;
       }
     }
@@ -1074,13 +1109,17 @@ async function loadOverview(opts = {}) {
 function collectPrioritySymbols() {
   const syms = new Set(['SPY', 'QQQ', 'IWM']);
   (STATE.trades || []).filter(t => t.status === 'OPEN').forEach(t => syms.add(t.symbol));
+  loadWatchlist().filter(s => !CRYPTO_DEFAULTS.some(c => c.symbol === s)).forEach(s => syms.add(s));
+  if (typeof loadPriceAlerts === 'function') {
+    loadPriceAlerts().filter(a => !a.triggeredAt && !CRYPTO_DEFAULTS.some(c => c.symbol === a.symbol)).forEach(a => syms.add(a.symbol));
+  }
   const bo = STATE.buy_opportunities;
   if (bo) {
     (bo.top_picks || []).forEach(p => syms.add(p.symbol));
     (bo.vcp_buys || []).slice(0, 8).forEach(p => syms.add(p.symbol));
     (bo.smallcap_buys || []).slice(0, 6).forEach(p => syms.add(p.symbol));
   }
-  return Array.from(syms).slice(0, 22);
+  return Array.from(syms).slice(0, 26);
 }
 
 async function refreshLiveQuotes(manual = false) {
@@ -1127,10 +1166,11 @@ async function refreshLiveQuotes(manual = false) {
           };
         }
       });
-      if (txtEl) txtEl.textContent = `即時跳價 ${updatedCount} 檔 (${fmtHktClock(new Date())})`;
+      if (txtEl) txtEl.textContent = tr(`即時跳價 ${updatedCount} 檔 (${fmtHktClock(new Date())})`, `Live quotes ${updatedCount} (${fmtHktClock(new Date())})`);
       renderOpportunitiesBoard();
       renderVcpTable();
-      if (manual) showToast(`⚡ 已更新 ${updatedCount} 檔即時報價！`);
+      if (typeof checkPriceAlerts === 'function') checkPriceAlerts();
+      if (manual) showToast(tr(`⚡ 已更新 ${updatedCount} 檔即時報價！`, `⚡ Updated ${updatedCount} live quotes!`));
     } else if (manual) {
       showToast('暫未取得即時報價，請確認 API Key 或 Worker 網址是否正確。');
     }
@@ -1504,13 +1544,21 @@ function renderAll() {
   renderOverviewTab();
   renderMacroDesk();
   renderScanHistory();
+  renderRegimeTrendCharts();
   renderSignalAudit();
   renderRrgChart();
+  renderSectorHeatmap();
   renderEtfTable();
   renderVcpTable();
   renderSmallCapCards();
   renderJournalAndAnalytics();
   renderChecklist();
+  updateWatchlistBadge();
+  checkPriceAlerts();
+  const wlMod = document.getElementById('modal-watchlist');
+  if (wlMod && !wlMod.classList.contains('hidden')) renderWatchlistModal();
+  const xrMod = document.getElementById('modal-xray');
+  if (xrMod && !xrMod.classList.contains('hidden') && STATE.xraySym) inspectXrayTicker(STATE.xraySym);
 }
 
 function renderTopBar() {
@@ -1854,7 +1902,7 @@ function renderOpportunitiesBoard() {
       <div class="op-card slim ${cardCls}">
         <div class="op-top">
           <div>
-            <div class="op-sym"><span class="op-rank-num">#${idx + 1}</span>${p.symbol}</div>
+            <div class="op-sym"><span class="op-rank-num">#${idx + 1}</span><span class="ticker-inline">${p.symbol}${starIconBtn(p.symbol)}</span></div>
             <div class="op-tags-inline">
               <span class="badge badge-neutral">${p.broker} · ${loc(p.grade)}</span>
               ${extBadge}${betaBadge}
@@ -1898,6 +1946,7 @@ function renderOpportunitiesBoard() {
         <div class="op-footer">
           <span class="small-note" style="margin:0">${loc(p.sector_tag || p.horizon || '')}</span>
           <div style="display:flex;gap:6px;flex-shrink:0">
+            <button class="btn btn-sm btn-outline" onclick="openAlertPreset('${p.symbol}', 'above', ${Number(p.entry_price).toFixed(2)}, '${p.engine_type} Pivot')" title="${tr('設突破提醒', 'Set Pivot Alert')}">🔔</button>
             <button class="btn btn-sm btn-outline" onclick="openLiveChart('${p.symbol}')">${tr('K 線', 'Chart')}</button>
             <button class="btn btn-sm btn-solid" onclick="sendToCalc('${p.symbol}', '${p.engine_type}', ${p.entry_price}, ${p.stop_price})">${tr('算倉 →', 'Size →')}</button>
           </div>
@@ -2098,7 +2147,7 @@ function renderEtfTable() {
   tbody.innerHTML = rows.map((r, i) => `
     <tr>
       <td>${i + 1}</td>
-      <td><span class="ticker-inline"><strong>${r.symbol}</strong>${chartIconBtn(r.symbol)}</span></td>
+      <td><span class="ticker-inline"><strong>${r.symbol}</strong>${chartIconBtn(r.symbol)}${starIconBtn(r.symbol)}</span></td>
       <td>${loc(r.name)}</td>
       <td><span class="muted">${r.category}</span></td>
       <td>$${r.price.toFixed(2)}</td>
@@ -2168,7 +2217,7 @@ function renderVcpTable() {
 
     return `
       <tr>
-        <td><span class="ticker-inline"><strong>${c.symbol}</strong>${chartIconBtn(c.symbol)}</span><div class="small-note">${loc(c.theme || '')}</div>${earnTag}</td>
+        <td><span class="ticker-inline"><strong>${c.symbol}</strong>${chartIconBtn(c.symbol)}${starIconBtn(c.symbol)}</span><div class="small-note">${loc(c.theme || '')}</div>${earnTag}</td>
         <td><span class="badge ${gCls}">${loc(c.grade)}</span></td>
         <td><strong>${c.vcp_score}</strong></td>
         <td>${c.rs_rank}${rsEarlyTag}</td>
@@ -2214,7 +2263,7 @@ function renderSmallCapCards() {
       <div class="card">
         <div class="card-header">
           <div>
-            <h3><span class="ticker-inline">${m.symbol}${chartIconBtn(m.symbol)}</span> <span class="muted" style="font-weight:400">${m.company}</span></h3>
+            <h3><span class="ticker-inline">${m.symbol}${chartIconBtn(m.symbol)}${starIconBtn(m.symbol)}</span> <span class="muted" style="font-weight:400">${m.company}</span></h3>
             <span class="badge badge-blue">${loc(m.setup_type)}</span>
           </div>
           <span class="badge ${m.readiness_score >= 70 ? 'badge-green' : m.readiness_score >= 50 ? 'badge-amber' : 'badge-red'}">${tr('備戰分', 'Score')} ${m.readiness_score}</span>
@@ -3424,6 +3473,8 @@ function exportJournalJsonBackup() {
     exported_at: new Date().toISOString(),
     config: STATE.config || defaultCloudConfig(),
     trades: STATE.trades || [],
+    watchlist: loadWatchlist(),
+    alerts: typeof loadPriceAlerts === 'function' ? loadPriceAlerts() : [],
     checklist: (() => {
       try { return JSON.parse(localStorage.getItem('us_stock_sys_checklist_v1') || '{}'); } catch { return {}; }
     })(),
@@ -3468,6 +3519,8 @@ async function handleJournalJsonImport(evt) {
     if (STATE.mode === 'cloud') {
       saveCloudTrades(data.trades);
       if (data.config && data.config.account) saveCloudConfig(data.config);
+      if (Array.isArray(data.watchlist)) saveWatchlist(data.watchlist);
+      if (Array.isArray(data.alerts) && typeof savePriceAlerts === 'function') savePriceAlerts(data.alerts);
       if (data.checklist && typeof data.checklist === 'object') {
         localStorage.setItem('us_stock_sys_checklist_v1', JSON.stringify(data.checklist));
       }
@@ -3480,6 +3533,722 @@ async function handleJournalJsonImport(evt) {
     showToast('匯入 JSON 失敗：' + err.message);
   }
 }
+
+// =========================================================================
+// v18 Feature 1: Global Ticker X-Ray & Command Bar (Ctrl+K)
+// =========================================================================
+function resolveTickerProfile(rawSym) {
+  const sym = String(rawSym || '').trim().toUpperCase();
+  if (!sym) return null;
+
+  const cryptoDef = CRYPTO_DEFAULTS.find(c => c.symbol === sym || c.binance === sym || c.tv_symbol === sym);
+  const cryptoLive = (STATE.cryptoPrices || []).find(c => c.symbol === (cryptoDef ? cryptoDef.symbol : sym))
+    || ((STATE.macro_desk && STATE.macro_desk.crypto_snapshot) || []).find(c => c.symbol === (cryptoDef ? cryptoDef.symbol : sym));
+
+  if (cryptoDef || cryptoLive) {
+    const cSym = cryptoDef ? cryptoDef.symbol : cryptoLive.symbol;
+    return {
+      symbol: cSym,
+      tvSymbol: (cryptoDef && cryptoDef.tv_symbol) || `BINANCE:${cSym}USDT`,
+      isCrypto: true,
+      name: (cryptoDef && cryptoDef.name) || (cryptoLive && cryptoLive.name) || cSym,
+      engine: 'CRYPTO_24_7',
+      price: cryptoLive ? Number(cryptoLive.price) : null,
+      chg1d: cryptoLive && cryptoLive.change_24h != null ? Number(cryptoLive.change_24h) : null,
+      isLive: true,
+      scoreLabel: '24/7 SPOT',
+      scoreVal: 'LIVE',
+      rsVal: '--',
+      extAtr: null,
+      beta: null,
+      entry: null,
+      stop: null,
+      target2r: null,
+      secRisk: 'N/A',
+      dte: null,
+      notes: [],
+    };
+  }
+
+  const lq = STATE.liveQuotes[sym];
+  const etf = ((STATE.etf_scan && STATE.etf_scan.rankings) || []).find(r => r.symbol === sym);
+  const vcp = ((STATE.vcp_scan && STATE.vcp_scan.candidates) || []).find(c => c.symbol === sym);
+  const sc = ((STATE.smallcap_scan && STATE.smallcap_scan.movers) || []).find(m => m.symbol === sym);
+  const bo = STATE.buy_opportunities || {};
+  const pick = [...(bo.top_picks || []), ...(bo.vcp_buys || []), ...(bo.etf_buys || []), ...(bo.smallcap_buys || []), ...(bo.rs_early_leaders || [])].find(p => p.symbol === sym);
+  const trap = (bo.avoid_traps || []).find(t => t.symbol === sym);
+  const tech = getSymbolTech(sym);
+
+  const price = (lq && lq.price > 0) ? Number(lq.price)
+    : (pick && pick.price) ? Number(pick.price)
+    : (vcp && vcp.price) ? Number(vcp.price)
+    : (etf && etf.price) ? Number(etf.price)
+    : (sc && sc.price) ? Number(sc.price)
+    : (tech && tech.p) ? Number(tech.p) : null;
+
+  const chg1d = (lq && lq.change_pct != null) ? Number(lq.change_pct)
+    : (pick && pick.ret_1d != null) ? Number(pick.ret_1d)
+    : (vcp && vcp.ret_1d != null) ? Number(vcp.ret_1d)
+    : (etf && etf.ret_1d != null) ? Number(etf.ret_1d)
+    : (sc && sc.change_pct != null) ? Number(sc.change_pct) : null;
+
+  const engine = pick ? pick.engine_type : (vcp ? 'VCP_SWING' : (etf ? 'ETF_DEEMER' : (sc ? ((sc.setup_type || '').startsWith('C2') ? 'EP_GAP' : 'SMALLCAP_INTRA') : 'CUSTOM')));
+  const name = (pick && pick.name) || (etf && etf.name) || (sc && sc.company) || (vcp && vcp.theme) || (tech && tech.grp) || tr('美股標的', 'US Equity');
+  const entry = pick ? Number(pick.entry_price) : (vcp ? Number(vcp.pivot_buy) : price);
+  const stop = pick ? Number(pick.stop_price) : (vcp ? Number(vcp.suggested_stop) : null);
+  const target2r = pick ? Number(pick.target_2r) : (vcp ? Number(vcp.target_2r) : null);
+  const extAtr = (pick && pick.ext_21ema_atr != null) ? Number(pick.ext_21ema_atr)
+    : (vcp && vcp.ext_21ema_atr != null) ? Number(vcp.ext_21ema_atr)
+    : (tech && tech.ext != null) ? Number(tech.ext) : null;
+  const beta = (pick && pick.beta_spy != null) ? Number(pick.beta_spy) : (tech && tech.beta != null ? Number(tech.beta) : null);
+  const dte = (vcp && vcp.days_to_earnings != null) ? vcp.days_to_earnings : (tech && tech.dte != null ? tech.dte : null);
+  const secRisk = (sc && sc.dilution && sc.dilution.risk_level) || (trap && trap.trap_type ? 'TRAP' : null);
+
+  // Pairwise 60D correlation vs open trades
+  const openTrades = (STATE.trades || []).filter(t => t.status === 'OPEN' && t.symbol !== sym);
+  let maxCorr = null;
+  let maxCorrSym = '';
+  for (const ot of openTrades) {
+    const r = computePearson60(sym, ot.symbol);
+    if (r != null && (maxCorr == null || r > maxCorr)) {
+      maxCorr = r;
+      maxCorrSym = ot.symbol;
+    }
+  }
+
+  const notes = [];
+  if (pick && Array.isArray(pick.reasons)) pick.reasons.forEach(r => notes.push(loc(r)));
+  else if (etf) notes.push(`Deemer ${etf.deemer_score} · SCTR ${etf.sctr_score} · 20D ${fmtPct(etf.ret_20d)} · ${loc(etf.trend_state)}`);
+  else if (vcp) notes.push(`${loc(vcp.grade)} · ${loc(vcp.setup_status)} · ${vcp.contractions}`);
+  else if (sc) notes.push(`${loc(sc.setup_type)} · RVOL ${sc.projected_rvol || sc.rvol}x · ${loc(sc.setup_action)}`);
+  if (trap) notes.push(`⚠ ${loc(trap.trap_type)}: ${loc(trap.reason)}`);
+
+  return {
+    symbol: sym,
+    tvSymbol: sym,
+    isCrypto: false,
+    name: loc(name),
+    engine,
+    price,
+    chg1d,
+    isLive: !!lq,
+    scoreLabel: vcp ? 'VCP Score' : (etf ? 'Deemer' : (sc ? tr('備戰分', 'Readiness') : 'Score')),
+    scoreVal: pick ? pick.confidence : (vcp ? vcp.vcp_score : (etf ? etf.deemer_score : (sc ? sc.readiness_score : '--'))),
+    rsVal: vcp ? `RS ${vcp.rs_rank}` : (etf ? `20D ${fmtPct(etf.ret_20d)}` : (sc ? `RVOL ${sc.projected_rvol || sc.rvol}x` : '--')),
+    extAtr,
+    beta,
+    maxCorr,
+    maxCorrSym,
+    entry,
+    stop,
+    target2r,
+    secRisk,
+    dte,
+    notes,
+  };
+}
+
+function collectAllSearchCandidates() {
+  const map = new Map();
+  const add = (sym, tag) => {
+    const s = String(sym || '').trim().toUpperCase();
+    if (s && !map.has(s)) map.set(s, tag);
+  };
+  loadWatchlist().forEach(s => add(s, '★'));
+  ((STATE.buy_opportunities && STATE.buy_opportunities.top_picks) || []).slice(0, 8).forEach(p => add(p.symbol, p.engine_type));
+  ((STATE.vcp_scan && STATE.vcp_scan.candidates) || []).slice(0, 30).forEach(c => add(c.symbol, 'VCP'));
+  ((STATE.etf_scan && STATE.etf_scan.rankings) || []).slice(0, 76).forEach(r => add(r.symbol, 'ETF'));
+  ((STATE.smallcap_scan && STATE.smallcap_scan.movers) || []).forEach(m => add(m.symbol, 'SC'));
+  CRYPTO_DEFAULTS.forEach(c => add(c.symbol, 'CRYPTO'));
+  return Array.from(map.entries()).map(([symbol, tag]) => ({ symbol, tag }));
+}
+
+function openXrayModal(initialSym = '') {
+  const modal = document.getElementById('modal-xray');
+  const inp = document.getElementById('xray-input');
+  if (!modal || !inp) return;
+  modal.classList.remove('hidden');
+  inp.value = initialSym ? String(initialSym).toUpperCase() : (STATE.xraySym || '');
+  onXrayInput();
+  if (inp.value) inspectXrayTicker(inp.value);
+  else {
+    const firstPick = (STATE.buy_opportunities && STATE.buy_opportunities.top_picks && STATE.buy_opportunities.top_picks[0]);
+    if (firstPick) inspectXrayTicker(firstPick.symbol);
+  }
+  setTimeout(() => { inp.focus(); inp.select(); }, 30);
+}
+
+function onXrayInput() {
+  const inp = document.getElementById('xray-input');
+  const box = document.getElementById('xray-suggest-list');
+  if (!inp || !box) return;
+  const q = inp.value.trim().toUpperCase();
+  const all = collectAllSearchCandidates();
+  const matches = q
+    ? all.filter(x => x.symbol.includes(q)).slice(0, 10)
+    : all.slice(0, 10);
+  box.innerHTML = matches.map(m =>
+    `<button class="xray-pill" onclick="document.getElementById('xray-input').value='${m.symbol}';inspectXrayTicker('${m.symbol}')"><strong>${m.symbol}</strong><span class="muted">${m.tag}</span></button>`
+  ).join('') + (q && !matches.some(m => m.symbol === q)
+    ? `<button class="xray-pill" onclick="inspectXrayTicker('${q}')"><strong>${q}</strong><span class="muted">${tr('直接透視', 'Inspect')}</span></button>`
+    : '');
+}
+
+function inspectXrayTicker(rawSym) {
+  const sym = String(rawSym || '').trim().toUpperCase();
+  const box = document.getElementById('xray-result-box');
+  if (!box) return;
+  if (!sym) {
+    box.innerHTML = `<div class="small-note">${tr('輸入任一代號（如 NVDA、HALO、XLC、BTC）立即檢視整合量化數據。', 'Enter any symbol (e.g. NVDA, HALO, XLC, BTC) for an instant X-Ray breakdown.')}</div>`;
+    return;
+  }
+  STATE.xraySym = sym;
+  const p = resolveTickerProfile(sym);
+  if (!p) return;
+
+  const pxTxt = p.price != null ? (p.isCrypto ? fmtCryptoPrice(p.price) : `$${p.price.toFixed(2)}`) : tr('查無快照（可直接開圖）', 'No snapshot (Open chart)');
+  const chgTxt = p.chg1d != null ? `<span class="${p.chg1d >= 0 ? 'pos' : 'neg'}">${fmtPct(p.chg1d)}</span>` : '';
+  const extTxt = p.extAtr != null ? `${p.extAtr >= 0 ? '+' : ''}${p.extAtr.toFixed(1)}× ATR` : '--';
+  const extCls = p.extAtr != null ? (p.extAtr > 2.8 ? 'neg' : (p.extAtr <= 1.5 ? 'pos' : '')) : '';
+  const betaCorrTxt = p.beta != null
+    ? `β ${p.beta.toFixed(2)}${p.maxCorr != null ? ` · r=${p.maxCorr.toFixed(2)} (${p.maxCorrSym})` : ''}`
+    : (p.maxCorr != null ? `r=${p.maxCorr.toFixed(2)} (${p.maxCorrSym})` : '--');
+  const lvlTxt = (p.entry && p.stop)
+    ? `$${p.entry.toFixed(2)} / $${p.stop.toFixed(2)}`
+    : (p.entry ? `$${p.entry.toFixed(2)}` : '--');
+  const guardTxt = p.dte != null && p.dte >= 0
+    ? tr(`${p.dte} 天後財報`, `Earnings in ${p.dte}d`)
+    : (p.secRisk ? `SEC: ${p.secRisk}` : tr('無即時警示', 'Clear'));
+
+  const canCalc = !p.isCrypto && p.entry && p.stop && p.entry > p.stop;
+  const defaultAlertPx = p.entry || p.price || '';
+
+  box.innerHTML = `
+    <div class="xray-card">
+      <div class="xray-head">
+        <div>
+          <div class="xray-sym-big">${p.symbol} ${starIconBtn(p.symbol)} <span class="badge badge-blue">${p.engine}</span></div>
+          <div class="small-note" style="margin-top:4px">${p.name}</div>
+        </div>
+        <div style="text-align:right">
+          <div class="op-price">${pxTxt}</div>
+          <div>${chgTxt} ${p.isLive ? '<span class="live-pill">LIVE</span>' : ''}</div>
+        </div>
+      </div>
+
+      <div class="xray-kpi-grid">
+        <div class="xray-kpi"><span>${p.scoreLabel}</span><strong>${p.scoreVal}</strong></div>
+        <div class="xray-kpi"><span>${tr('動能 / RS', 'MOMENTUM / RS')}</span><strong>${p.rsVal}</strong></div>
+        <div class="xray-kpi"><span>${tr('距 21EMA 乖離', '21EMA EXTENSION')}</span><strong class="${extCls}">${extTxt}</strong></div>
+        <div class="xray-kpi"><span>${tr('Beta 與持倉相關性', 'BETA & CORR')}</span><strong>${betaCorrTxt}</strong></div>
+        <div class="xray-kpi"><span>${tr('進場 / 硬止損', 'ENTRY / STOP')}</span><strong>${lvlTxt}</strong></div>
+        <div class="xray-kpi"><span>${tr('財報 / SEC 防線', 'EARNINGS / SEC')}</span><strong>${guardTxt}</strong></div>
+      </div>
+
+      ${p.notes.length ? `<ul class="op-reasons" style="margin-bottom:6px">${p.notes.slice(0, 4).map(n => `<li>${n}</li>`).join('')}</ul>` : ''}
+
+      <div class="xray-actions">
+        <button class="btn btn-sm btn-solid" onclick="closeModal('modal-xray');openLiveChart('${p.tvSymbol}')">${tr('📈 開啟即時 K 線', '📈 Open Live Chart')}</button>
+        ${canCalc ? `<button class="btn btn-sm btn-outline" onclick="closeModal('modal-xray');sendToCalc('${p.symbol}', '${p.engine === 'CUSTOM' ? 'VCP_SWING' : p.engine}', ${p.entry}, ${p.stop})">${tr('🧮 送入算倉', '🧮 Send to Calc')}</button>` : ''}
+        <button class="btn btn-sm btn-outline" onclick="closeModal('modal-xray');openAlertPreset('${p.symbol}', 'above', '${defaultAlertPx ? Number(defaultAlertPx).toFixed(2) : ''}', 'X-Ray Alert')">${tr('🔔 設到價提醒', '🔔 Set Alert')}</button>
+        ${!p.isCrypto ? `<a class="btn btn-sm btn-outline" target="_blank" href="https://finviz.com/quote.ashx?t=${encodeURIComponent(p.symbol)}">FINVIZ ↗</a>` : ''}
+        ${!p.isCrypto ? `<a class="btn btn-sm btn-outline" target="_blank" href="https://www.sec.gov/edgar/browse/?CIK=${encodeURIComponent(p.symbol)}">SEC EDGAR ↗</a>` : ''}
+      </div>
+    </div>
+  `;
+}
+
+// =========================================================================
+// v18 Feature 2: Personal Watchlist & Live Price Alerts (Audio + Browser Push)
+// =========================================================================
+function loadPriceAlerts() {
+  try {
+    const arr = JSON.parse(localStorage.getItem(LS_KEYS.alerts) || '[]');
+    return Array.isArray(arr) ? arr : [];
+  } catch { return []; }
+}
+
+function savePriceAlerts(arr) {
+  try { localStorage.setItem(LS_KEYS.alerts, JSON.stringify(arr || [])); } catch {}
+}
+
+function isAlertSoundOn() {
+  return localStorage.getItem(LS_KEYS.alertSound) !== '0';
+}
+
+function toggleAlertSound() {
+  const next = !isAlertSoundOn();
+  try { localStorage.setItem(LS_KEYS.alertSound, next ? '1' : '0'); } catch {}
+  updateAlertControlsUi();
+  if (next) playCyberChime();
+  showToast(next ? tr('已開啟到價提示音', 'Alert chime enabled') : tr('已靜音到價提示音', 'Alert chime muted'));
+}
+
+function updateAlertControlsUi() {
+  const sBtn = document.getElementById('btn-alert-sound');
+  if (sBtn) sBtn.textContent = isAlertSoundOn() ? '🔊' : '🔇';
+  const nBtn = document.getElementById('btn-notify-perm');
+  if (nBtn && typeof Notification !== 'undefined') {
+    if (Notification.permission === 'granted') nBtn.textContent = tr('✓ 通知已開', '✓ Alerts On');
+    else if (Notification.permission === 'denied') nBtn.textContent = tr('通知已封鎖', 'Blocked');
+    else nBtn.textContent = tr('啟用通知', 'Enable Alerts');
+  }
+}
+
+async function requestAlertNotificationPerm() {
+  if (typeof Notification === 'undefined') {
+    showToast(tr('此瀏覽器不支援系統通知，將改用頁面彈窗與提示音。', 'Browser notifications unavailable; using in-page alerts & chime.'));
+    return;
+  }
+  try {
+    const perm = await Notification.requestPermission();
+    updateAlertControlsUi();
+    if (perm === 'granted') {
+      playCyberChime();
+      showToast(tr('已啟用瀏覽器到價通知！', 'Browser price notifications enabled!'));
+    } else {
+      showToast(tr('未授權系統通知，觸發時仍會響提示音與彈窗。', 'Notification permission not granted; chime & banner remain active.'));
+    }
+  } catch {}
+}
+
+function playCyberChime() {
+  if (!isAlertSoundOn()) return;
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = new Ctx();
+    const now = ctx.currentTime;
+    [880, 1318.5].forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + idx * 0.12);
+      gain.gain.setValueAtTime(0.001, now + idx * 0.12);
+      gain.gain.exponentialRampToValueAtTime(0.11, now + idx * 0.12 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.12 + 0.28);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + idx * 0.12);
+      osc.stop(now + idx * 0.12 + 0.3);
+    });
+    setTimeout(() => { try { ctx.close(); } catch {} }, 800);
+  } catch {}
+}
+
+function updateWatchlistBadge() {
+  const wl = loadWatchlist();
+  const alerts = loadPriceAlerts();
+  const triggered = alerts.filter(a => !!a.triggeredAt).length;
+  const active = alerts.filter(a => !a.triggeredAt).length;
+  const badge = document.getElementById('wl-badge-count');
+  if (badge) {
+    badge.textContent = triggered > 0 ? `!${triggered}` : String(wl.length + active);
+    badge.classList.toggle('ringing', triggered > 0);
+  }
+  const sCnt = document.getElementById('wl-star-cnt');
+  const aCnt = document.getElementById('wl-alert-cnt');
+  if (sCnt) sCnt.textContent = String(wl.length);
+  if (aCnt) aCnt.textContent = String(alerts.length);
+}
+
+function toggleWatchlist(rawSym) {
+  const sym = String(rawSym || '').trim().toUpperCase();
+  if (!sym) return;
+  let wl = loadWatchlist();
+  const exists = wl.includes(sym);
+  if (exists) wl = wl.filter(x => x !== sym);
+  else wl.unshift(sym);
+  saveWatchlist(wl);
+
+  // Sync all visible star buttons immediately
+  document.querySelectorAll(`[data-star-sym="${sym}"]`).forEach(btn => {
+    const on = !exists;
+    btn.classList.toggle('starred', on);
+    btn.textContent = on ? '★' : '☆';
+  });
+  updateWatchlistBadge();
+  const mod = document.getElementById('modal-watchlist');
+  if (mod && !mod.classList.contains('hidden')) renderWatchlistModal();
+  showToast(exists
+    ? tr(`已從星號自選移除 ${sym}`, `Removed ${sym} from watchlist`)
+    : tr(`★ 已加入星號自選：${sym}`, `★ Added ${sym} to watchlist`));
+}
+
+function addManualWatchlist() {
+  const inp = document.getElementById('wl-add-sym');
+  if (!inp) return;
+  const raw = inp.value.trim().toUpperCase();
+  if (!raw) return;
+  const syms = raw.split(/[,\s]+/).map(s => s.trim()).filter(Boolean);
+  const wl = loadWatchlist();
+  syms.forEach(s => { if (!wl.includes(s)) wl.unshift(s); });
+  saveWatchlist(wl);
+  inp.value = '';
+  updateWatchlistBadge();
+  renderWatchlistModal();
+  showToast(tr(`★ 已加入自選：${syms.join(', ')}`, `★ Added to watchlist: ${syms.join(', ')}`));
+}
+
+function copyWatchlistTv() {
+  const wl = loadWatchlist();
+  if (!wl.length) {
+    showToast(tr('自選清單為空', 'Watchlist is empty'));
+    return;
+  }
+  navigator.clipboard.writeText(wl.join(',')).then(() =>
+    showToast(tr(`已複製 ${wl.length} 檔自選代號至剪貼簿！`, `Copied ${wl.length} watchlist tickers!`))
+  );
+}
+
+function openWatchlistModal(tab = 'watchlist') {
+  const mod = document.getElementById('modal-watchlist');
+  if (!mod) return;
+  mod.classList.remove('hidden');
+  updateAlertControlsUi();
+  switchWatchlistTab(tab);
+}
+
+function switchWatchlistTab(tab) {
+  STATE.watchlistTab = tab === 'alerts' ? 'alerts' : 'watchlist';
+  const tw = document.getElementById('wl-tab-watchlist');
+  const ta = document.getElementById('wl-tab-alerts');
+  const pw = document.getElementById('wl-panel-watchlist');
+  const pa = document.getElementById('wl-panel-alerts');
+  if (tw) tw.classList.toggle('active', STATE.watchlistTab === 'watchlist');
+  if (ta) ta.classList.toggle('active', STATE.watchlistTab === 'alerts');
+  if (pw) pw.classList.toggle('hidden', STATE.watchlistTab !== 'watchlist');
+  if (pa) pa.classList.toggle('hidden', STATE.watchlistTab !== 'alerts');
+  renderWatchlistModal();
+}
+
+function openAlertPreset(sym, dir = 'above', price = '', note = '') {
+  openWatchlistModal('alerts');
+  const sEl = document.getElementById('al-sym');
+  const dEl = document.getElementById('al-dir');
+  const pEl = document.getElementById('al-price');
+  const nEl = document.getElementById('al-note');
+  if (sEl) sEl.value = String(sym || '').toUpperCase();
+  if (dEl) dEl.value = dir === 'below' ? 'below' : 'above';
+  if (pEl) pEl.value = price !== '' && price != null ? String(price) : '';
+  if (nEl) nEl.value = note || '';
+  if (pEl) setTimeout(() => pEl.focus(), 40);
+}
+
+function addPriceAlertFromForm() {
+  const sym = (document.getElementById('al-sym').value || '').trim().toUpperCase();
+  const dir = document.getElementById('al-dir').value === 'below' ? 'below' : 'above';
+  const target = parseFloat(document.getElementById('al-price').value);
+  const note = (document.getElementById('al-note').value || '').trim();
+  if (!sym || !isFinite(target) || target <= 0) {
+    showToast(tr('請輸入有效代號與目標價！', 'Enter a valid ticker and target price!'));
+    return;
+  }
+  const alerts = loadPriceAlerts();
+  alerts.unshift({
+    id: Date.now() + Math.floor(Math.random() * 1000),
+    symbol: sym,
+    dir,
+    target,
+    note,
+    createdAt: new Date().toISOString(),
+    triggeredAt: null,
+  });
+  savePriceAlerts(alerts);
+  document.getElementById('al-price').value = '';
+  document.getElementById('al-note').value = '';
+  checkPriceAlerts();
+  updateWatchlistBadge();
+  renderWatchlistModal();
+  showToast(tr(`🔔 已新增提醒：${sym} ${dir === 'above' ? '≥' : '≤'} $${target}`, `🔔 Alert set: ${sym} ${dir === 'above' ? '≥' : '≤'} $${target}`));
+}
+
+function resetPriceAlert(id) {
+  const alerts = loadPriceAlerts();
+  const item = alerts.find(a => a.id === id);
+  if (item) { item.triggeredAt = null; savePriceAlerts(alerts); }
+  updateWatchlistBadge();
+  renderWatchlistModal();
+}
+
+function deletePriceAlert(id) {
+  savePriceAlerts(loadPriceAlerts().filter(a => a.id !== id));
+  updateWatchlistBadge();
+  renderWatchlistModal();
+}
+
+function checkPriceAlerts() {
+  const alerts = loadPriceAlerts();
+  if (!alerts.length) return;
+  let changed = false;
+  const newlyTriggered = [];
+
+  for (const al of alerts) {
+    if (al.triggeredAt) continue;
+    const p = resolveTickerProfile(al.symbol);
+    if (!p || p.price == null || !isFinite(p.price)) continue;
+    const hit = al.dir === 'above' ? (p.price >= al.target) : (p.price <= al.target);
+    if (hit) {
+      al.triggeredAt = new Date().toISOString();
+      al.triggeredPrice = p.price;
+      changed = true;
+      newlyTriggered.push({ al, px: p.price });
+    }
+  }
+
+  if (changed) {
+    savePriceAlerts(alerts);
+    updateWatchlistBadge();
+    playCyberChime();
+    newlyTriggered.forEach(({ al, px }) => {
+      const msg = tr(
+        `🔔 到價觸發！${al.symbol} 現價 $${px.toFixed(2)} ${al.dir === 'above' ? '≥' : '≤'} $${al.target}${al.note ? ` (${al.note})` : ''}`,
+        `🔔 ALERT HIT! ${al.symbol} @ $${px.toFixed(2)} ${al.dir === 'above' ? '≥' : '≤'} $${al.target}${al.note ? ` (${al.note})` : ''}`
+      );
+      showToast(msg, 6500);
+      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+        try { new Notification('EV Capital — Live Alert', { body: msg }); } catch {}
+      }
+    });
+    const mod = document.getElementById('modal-watchlist');
+    if (mod && !mod.classList.contains('hidden')) renderWatchlistModal();
+  }
+}
+
+function renderWatchlistModal() {
+  updateWatchlistBadge();
+  const wlBox = document.getElementById('wl-star-list');
+  const alBox = document.getElementById('wl-alert-list');
+
+  if (wlBox) {
+    const wl = loadWatchlist();
+    if (!wl.length) {
+      wlBox.innerHTML = `<div class="small-note">${tr('尚無星號自選標的。點任何卡片或表格上的 ☆ 即可加入！', 'No starred tickers yet. Click ☆ on any card or table row to add!')}</div>`;
+    } else {
+      wlBox.innerHTML = wl.map(sym => {
+        const p = resolveTickerProfile(sym) || { symbol: sym, tvSymbol: sym, name: '', price: null, chg1d: null, engine: 'CUSTOM' };
+        const px = p.price != null ? (p.isCrypto ? fmtCryptoPrice(p.price) : `$${p.price.toFixed(2)}`) : '--';
+        const chg = p.chg1d != null ? `<span class="${p.chg1d >= 0 ? 'pos' : 'neg'}">${fmtPct(p.chg1d)}</span>` : '';
+        const canCalc = !p.isCrypto && p.entry && p.stop && p.entry > p.stop;
+        return `
+          <div class="wl-row">
+            <div>
+              <span class="ticker-inline"><strong>${p.symbol}</strong>${chartIconBtn(p.tvSymbol)}<span class="badge badge-neutral">${p.engine}</span></span>
+              <div class="small-note">${p.name || ''} ${p.entry && p.stop ? `· ${tr('樞紐', 'Pivot')} $${p.entry.toFixed(2)} / ${tr('損', 'Stop')} $${p.stop.toFixed(2)}` : ''}</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+              <div style="text-align:right;font-family:var(--mono)"><strong>${px}</strong> <span style="font-size:11.5px">${chg}</span></div>
+              <button class="btn btn-sm btn-outline" onclick="openAlertPreset('${p.symbol}', 'above', '${(p.entry || p.price) ? Number(p.entry || p.price).toFixed(2) : ''}', 'Watchlist')">🔔</button>
+              ${canCalc ? `<button class="btn btn-sm btn-primary" onclick="closeModal('modal-watchlist');sendToCalc('${p.symbol}', '${p.engine === 'CUSTOM' ? 'VCP_SWING' : p.engine}', ${p.entry}, ${p.stop})">${tr('算倉', 'Size')}</button>` : ''}
+              <button class="btn btn-sm btn-outline" onclick="closeModal('modal-watchlist');openXrayModal('${p.symbol}')">X-Ray</button>
+              <button class="btn btn-sm btn-danger" onclick="toggleWatchlist('${p.symbol}')">✕</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+  }
+
+  if (alBox) {
+    const alerts = loadPriceAlerts();
+    if (!alerts.length) {
+      alBox.innerHTML = `<div class="small-note">${tr('尚無設定到價提醒。可支援 24/7 加密貨幣（BTC/ETH/SOL/BNB/XRP）及美股樞紐突破價。', 'No active price alerts yet. Supports 24/7 crypto (BTC/ETH/SOL/BNB/XRP) and US equity pivots.')}</div>`;
+    } else {
+      alBox.innerHTML = alerts.map(al => {
+        const p = resolveTickerProfile(al.symbol);
+        const curPx = p && p.price != null ? p.price : null;
+        const distPct = (curPx != null && al.target > 0) ? ((al.target / curPx) - 1) * 100 : null;
+        const absDist = distPct != null ? Math.abs(distPct) : 100;
+        const prog = al.triggeredAt ? 100 : Math.max(8, Math.min(98, Math.round(100 - Math.min(absDist, 15) / 15 * 92)));
+        const dirLbl = al.dir === 'above' ? '≥' : '≤';
+        const statusHtml = al.triggeredAt
+          ? `<span class="badge badge-red">${tr('已觸發', 'TRIGGERED')} · ${fmtHktShort(al.triggeredAt)}</span>`
+          : `<span class="badge badge-green">${tr('監控中', 'ACTIVE')}</span>`;
+        const distTxt = distPct != null
+          ? tr(`現價 $${curPx.toFixed(curPx >= 100 ? 2 : 3)} · 距目標 ${distPct >= 0 ? '+' : ''}${distPct.toFixed(2)}%`, `Last $${curPx.toFixed(curPx >= 100 ? 2 : 3)} · Dist ${distPct >= 0 ? '+' : ''}${distPct.toFixed(2)}%`)
+          : tr('等待報價', 'Awaiting quote');
+
+        return `
+          <div class="wl-row ${al.triggeredAt ? 'triggered' : ''}">
+            <div>
+              <div class="ticker-inline">
+                <strong>${al.symbol} ${dirLbl} $${Number(al.target).toFixed(al.target >= 100 ? 2 : 3)}</strong>
+                ${statusHtml}
+              </div>
+              <div class="small-note">${distTxt}${al.note ? ` · ${al.note}` : ''}</div>
+              <div class="wl-prog-wrap"><div class="wl-prog-fill" style="width:${prog}%"></div></div>
+            </div>
+            <div style="display:flex;gap:6px;align-items:center">
+              ${al.triggeredAt ? `<button class="btn btn-sm btn-outline" onclick="resetPriceAlert(${al.id})">${tr('重置', 'Reset')}</button>` : ''}
+              <button class="btn btn-sm btn-danger" onclick="deletePriceAlert(${al.id})">✕</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+  }
+}
+
+// =========================================================================
+// v18 Feature 3: Sector & Theme Neon Heatmap + Regime Score Trajectory Curve
+// =========================================================================
+const HEATMAP_SYMBOLS = [
+  // 11 SPDR US Sectors
+  'XLK', 'XLC', 'XLF', 'XLV', 'XLI', 'XLY', 'XLP', 'XLE', 'XLU', 'XLB', 'XLRE',
+  // 13 Key Institutional Themes & Cross-Asset
+  'SMH', 'IGV', 'CIBR', 'XBI', 'IBB', 'ITA', 'URA', 'GLD', 'SLV', 'USO', 'TLT', 'IBIT', 'UUP',
+];
+
+function setHeatmapMetric(metric, btn) {
+  STATE.heatmapMetric = metric;
+  document.querySelectorAll('[data-hm-metric]').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  renderSectorHeatmap();
+}
+
+function renderSectorHeatmap() {
+  const grid = document.getElementById('sector-heatmap-grid');
+  if (!grid) return;
+  const ranks = (STATE.etf_scan && STATE.etf_scan.rankings) || [];
+  if (!ranks.length) {
+    grid.innerHTML = `<div class="small-note">${tr('尚無 ETF 掃描數據。', 'No ETF scan data yet.')}</div>`;
+    return;
+  }
+  const bySym = Object.fromEntries(ranks.map(r => [r.symbol, r]));
+  const metric = STATE.heatmapMetric || 'ret_20d';
+  const items = HEATMAP_SYMBOLS.map(s => bySym[s]).filter(Boolean);
+  items.sort((a, b) => Number(b[metric] || 0) - Number(a[metric] || 0));
+
+  grid.innerHTML = items.map(r => {
+    const val = Number(r[metric] || 0);
+    let bg, bd, valCol, disp;
+    if (metric === 'deemer_score') {
+      disp = val.toFixed(1);
+      if (val >= 75) { bg = 'rgba(16, 185, 129, 0.28)'; bd = 'rgba(52, 211, 153, 0.52)'; valCol = '#6EE7B7'; }
+      else if (val >= 55) { bg = 'rgba(0, 240, 255, 0.16)'; bd = 'rgba(0, 240, 255, 0.36)'; valCol = '#67E8F9'; }
+      else if (val >= 40) { bg = 'rgba(245, 158, 11, 0.16)'; bd = 'rgba(251, 191, 36, 0.36)'; valCol = '#FDE68A'; }
+      else { bg = 'rgba(244, 63, 94, 0.22)'; bd = 'rgba(251, 113, 133, 0.45)'; valCol = '#FDA4AF'; }
+    } else {
+      disp = `${val >= 0 ? '+' : ''}${val.toFixed(1)}%`;
+      const scale = metric === 'ret_1d' ? 2.5 : (metric === 'ret_20d' ? 10.0 : 16.0);
+      const alpha = Math.max(0.10, Math.min(0.42, (Math.abs(val) / scale) * 0.34 + 0.08));
+      if (val >= 0) {
+        bg = `rgba(16, 185, 129, ${alpha.toFixed(2)})`;
+        bd = `rgba(52, 211, 153, ${(alpha + 0.16).toFixed(2)})`;
+        valCol = '#6EE7B7';
+      } else {
+        bg = `rgba(244, 63, 94, ${alpha.toFixed(2)})`;
+        bd = `rgba(251, 113, 133, ${(alpha + 0.16).toFixed(2)})`;
+        valCol = '#FDA4AF';
+      }
+    }
+    const shortName = loc(r.name).replace(/\s*\(SPDR\)/g, '');
+    return `
+      <div class="hm-tile" style="background:${bg};border-color:${bd}" onclick="openLiveChart('${r.symbol}')" title="${r.symbol} ${shortName} · Deemer ${r.deemer_score} · 1D ${fmtPct(r.ret_1d)} · 20D ${fmtPct(r.ret_20d)}">
+        <div class="hm-top">
+          <span class="hm-sym">${r.symbol}</span>
+          <span class="hm-val" style="color:${valCol}">${disp}</span>
+        </div>
+        <div class="hm-name">${shortName}</div>
+        <div class="hm-sub">Deemer ${r.deemer_score}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderRegimeTrendCharts() {
+  const runs = (STATE.scan_history || []).filter(r => r && r.regime_score != null);
+  const ovSvg = document.getElementById('ov-regime-trend-svg');
+  const ovDelta = document.getElementById('ov-regime-trend-delta');
+  const macSvg = document.getElementById('macro-regime-trend-svg');
+  const macMeta = document.getElementById('macro-regime-trend-meta');
+
+  // Build chronological points (oldest -> newest, up to 36 runs)
+  let pts = [...runs].reverse().slice(-36).map(r => ({
+    score: Math.max(0, Math.min(100, Number(r.regime_score))),
+    ts: fmtHktShort(r.scanned_at),
+    spy: r.spy_price,
+    light: r.regime_light,
+  }));
+  // Fallback: at least show current regime score if scan_history is empty
+  if (!pts.length && STATE.etf_scan && STATE.etf_scan.regime) {
+    pts = [{ score: Number(STATE.etf_scan.regime.score || 0), ts: 'NOW', spy: null, light: STATE.etf_scan.regime.light }];
+  }
+  if (!pts.length) return;
+
+  const firstSc = pts[0].score;
+  const lastSc = pts[pts.length - 1].score;
+  const delta = lastSc - firstSc;
+  const strokeCol = lastSc >= 70 ? '#34D399' : (lastSc >= 45 ? '#FBBF24' : '#FB7185');
+  const deltaTxt = pts.length > 1
+    ? `${delta >= 0 ? '+' : ''}${delta.toFixed(1)} (${pts.length} ${tr('次掃描', 'runs')})`
+    : `${lastSc.toFixed(1)} / 100`;
+
+  if (ovDelta) {
+    ovDelta.textContent = deltaTxt;
+    ovDelta.style.color = delta >= 0 ? '#6EE7B7' : '#FDA4AF';
+  }
+  if (macMeta) {
+    macMeta.textContent = `${tr('最新', 'Latest')} ${lastSc.toFixed(1)}/100 · ${deltaTxt}`;
+    macMeta.style.color = strokeCol;
+  }
+
+  const drawCurve = (svg, W, H, padX, padY, showZones) => {
+    if (!svg) return;
+    const mapX = i => pts.length === 1 ? W / 2 : padX + (i / (pts.length - 1)) * (W - 2 * padX);
+    const mapY = s => H - padY - (s / 100) * (H - 2 * padY);
+    const y70 = mapY(70);
+    const y45 = mapY(45);
+    const coords = pts.map((p, i) => [mapX(i), mapY(p.score)]);
+    const lineD = coords.length > 1
+      ? coords.map((c, i) => `${i === 0 ? 'M' : 'L'}${c[0].toFixed(1)},${c[1].toFixed(1)}`).join(' ')
+      : `M${padX},${coords[0][1].toFixed(1)} L${W - padX},${coords[0][1].toFixed(1)}`;
+    const areaD = `${lineD} L${coords[coords.length - 1][0].toFixed(1)},${(H - padY).toFixed(1)} L${coords[0][0].toFixed(1)},${(H - padY).toFixed(1)} Z`;
+    const lastPt = coords[coords.length - 1];
+    const gradId = `regGrad_${W}`;
+
+    svg.innerHTML = `
+      <defs>
+        <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${strokeCol}" stop-opacity="0.34" />
+          <stop offset="100%" stop-color="${strokeCol}" stop-opacity="0.02" />
+        </linearGradient>
+      </defs>
+      ${showZones ? `
+        <rect x="${padX}" y="${padY}" width="${W - 2 * padX}" height="${Math.max(0, y70 - padY)}" fill="rgba(16,185,129,0.06)" />
+        <rect x="${padX}" y="${y70}" width="${W - 2 * padX}" height="${Math.max(0, y45 - y70)}" fill="rgba(245,158,11,0.05)" />
+        <rect x="${padX}" y="${y45}" width="${W - 2 * padX}" height="${Math.max(0, (H - padY) - y45)}" fill="rgba(244,63,94,0.06)" />
+        <text x="${padX + 4}" y="${y70 - 3}" fill="#6EE7B7" font-family="JetBrains Mono,monospace" font-size="9">70 GREEN</text>
+        <text x="${padX + 4}" y="${y45 - 3}" fill="#FDE68A" font-family="JetBrains Mono,monospace" font-size="9">45 YELLOW</text>
+      ` : ''}
+      <line x1="${padX}" y1="${y70.toFixed(1)}" x2="${W - padX}" y2="${y70.toFixed(1)}" stroke="rgba(52,211,153,0.28)" stroke-dasharray="3 3" stroke-width="1" />
+      <line x1="${padX}" y1="${y45.toFixed(1)}" x2="${W - padX}" y2="${y45.toFixed(1)}" stroke="rgba(251,191,36,0.28)" stroke-dasharray="3 3" stroke-width="1" />
+      <path d="${areaD}" fill="url(#${gradId})" />
+      <path d="${lineD}" fill="none" stroke="${strokeCol}" stroke-width="${showZones ? 2.4 : 2}" style="filter:drop-shadow(0 0 5px ${strokeCol}88)" />
+      ${showZones ? coords.map((c, idx) => `<circle cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="2.8" fill="${strokeCol}" stroke="#08080F" stroke-width="1"><title>${pts[idx].ts} · Regime ${pts[idx].score}${pts[idx].spy ? ` · SPY $${pts[idx].spy}` : ''}</title></circle>`).join('') : ''}
+      <circle cx="${lastPt[0].toFixed(1)}" cy="${lastPt[1].toFixed(1)}" r="${showZones ? 5 : 3.5}" fill="${strokeCol}" stroke="#08080F" stroke-width="1.4" />
+    `;
+  };
+
+  drawCurve(ovSvg, 320, 54, 6, 5, false);
+  drawCurve(macSvg, 840, 140, 14, 14, true);
+}
+
+// Global keyboard shortcuts: Ctrl+K / Cmd+K opens X-Ray, Escape closes modals
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && String(e.key || '').toLowerCase() === 'k') {
+    e.preventDefault();
+    openXrayModal();
+  } else if (e.key === 'Escape') {
+    ['modal-xray', 'modal-watchlist', 'modal-tv-chart', 'modal-settings', 'modal-close-trade', 'modal-cloud-sync'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el && !el.classList.contains('hidden')) {
+        if (id === 'modal-tv-chart') closeChartModal();
+        else closeModal(id);
+      }
+    });
+  }
+});
 
 document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('calc-level').addEventListener('change', () => { window._userChangedLevel = true; });

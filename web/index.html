@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=17" />
+  <link rel="stylesheet" href="./styles.css?v=18" />
 </head>
 <body>
   <div class="page-shell">
@@ -79,6 +79,12 @@
             </select>
             <span id="refresh-countdown" class="countdown-pill">--:--</span>
           </div>
+          <button class="btn btn-outline" id="btn-cmd-k" onclick="openXrayModal()" title="Ctrl+K">
+            <span>⌕</span><span data-i18n="btnXray">透視</span><span class="kbd-hint">Ctrl+K</span>
+          </button>
+          <button class="btn btn-outline" id="btn-watchlist" onclick="openWatchlistModal('watchlist')">
+            <span>★</span><span data-i18n="btnWatchlist">自選與提醒</span><span id="wl-badge-count" class="alert-badge-pill">0</span>
+          </button>
           <div class="lang-toggle" role="group" aria-label="Language">
             <button id="lang-btn-zh" class="lang-btn active" onclick="setLanguage('zh')">中文</button>
             <button id="lang-btn-en" class="lang-btn" onclick="setLanguage('en')">EN</button>
@@ -217,6 +223,13 @@
             </div>
             <p class="body-muted compact-guidance" id="ov-regime-guidance">尚未取得大盤燈號。</p>
             <div id="ov-macro-mini-kpis" class="mini-kpi-3"></div>
+            <div class="regime-spark-wrap">
+              <div class="regime-spark-head">
+                <span data-i18n="regimeTrendLbl">REGIME TRAJECTORY · 燈號走勢</span>
+                <span id="ov-regime-trend-delta">--</span>
+              </div>
+              <svg id="ov-regime-trend-svg" viewBox="0 0 320 54" preserveAspectRatio="none"></svg>
+            </div>
             <details class="inline-drawer">
               <summary data-i18n="expandBreadth">展開 9 項大盤廣度細項</summary>
               <div id="ov-regime-signals" class="signal-grid" style="margin-top:10px"></div>
@@ -345,6 +358,22 @@
               <svg id="rrg-svg" viewBox="0 0 760 390" role="img" aria-label="ETF Relative Rotation Graph"></svg>
             </div>
             <div id="rrg-quad-summary" class="rrg-quad-summary"></div>
+          </div>
+
+          <div class="sub-block heatmap-block">
+            <div class="rrg-head">
+              <div>
+                <div class="micro-label" data-i18n="hmTitle">SECTOR &amp; THEME NEON HEATMAP · 11 大板塊與熱門主題熱力圖（點擊看圖）</div>
+                <div class="small-note" id="hm-sub-note" data-i18n="hmSub">色彩深度依漲跌幅／強度自動分級，一眼洞察資金流向</div>
+              </div>
+              <div class="filter-bar light-filters" style="margin:0">
+                <button class="chip-btn-light active" data-hm-metric="ret_20d" onclick="setHeatmapMetric('ret_20d', this)">20D%</button>
+                <button class="chip-btn-light" data-hm-metric="ret_1d" onclick="setHeatmapMetric('ret_1d', this)">1D%</button>
+                <button class="chip-btn-light" data-hm-metric="ret_40d" onclick="setHeatmapMetric('ret_40d', this)">40D%</button>
+                <button class="chip-btn-light" data-hm-metric="deemer_score" onclick="setHeatmapMetric('deemer_score', this)">Deemer</button>
+              </div>
+            </div>
+            <div id="sector-heatmap-grid" class="heatmap-grid"></div>
           </div>
 
           <div class="sub-block" style="margin-top:14px">
@@ -702,7 +731,7 @@
               </div>
               <span class="micro-label" style="color:var(--ink-light-muted)">UTC+8 · HKT</span>
             </div>
-            <p class="small-note light" id="macro-cal-advice" style="margin-bottom:12px">載入 FOMC / CPI / PPI / NFP / PCE 排程中...</p>
+            <p class="small-note light" id="macro-cal-advice" data-i18n="macroCalLoading" style="margin-bottom:12px">載入 FOMC / CPI / PPI / NFP / PCE 排程中...</p>
             <div id="macro-cal-list" class="cal-list"></div>
           </div>
         </div>
@@ -772,6 +801,13 @@
               <h3 class="serif-card-title" style="margin-top:8px" data-i18n="cardLogTitle">全市場掃描紀錄</h3>
             </div>
             <span class="micro-label" id="history-source-note">資料源：GitHub live-data</span>
+          </div>
+          <div class="curve-box" style="margin-bottom:14px">
+            <div class="regime-spark-head" style="margin-bottom:6px">
+              <span data-i18n="macroTrendTitle">MARKET REGIME SCORE TRAJECTORY · 大盤燈號歷史走勢 (綠 ≥70 / 黃 45–69 / 紅 &lt;45)</span>
+              <span id="macro-regime-trend-meta">--</span>
+            </div>
+            <svg id="macro-regime-trend-svg" viewBox="0 0 840 140" preserveAspectRatio="none"></svg>
           </div>
           <div class="table-wrap">
             <table class="data-table compact">
@@ -973,7 +1009,71 @@ DISCORD_WEBHOOK_URL (Channel Integrations -> Webhook URL)</pre>
     </div>
   </div>
 
-  <script src="./i18n.js?v=17"></script>
-  <script src="./app.js?v=17"></script>
+  <!-- Global Ticker X-Ray & Command Palette Modal (Ctrl+K) -->
+  <div id="modal-xray" class="modal hidden">
+    <div class="modal-content modal-xray sheet-paper">
+      <div class="sheet-header">
+        <div>
+          <span class="tag tag-lavender">COMMAND BAR · CTRL+K</span>
+          <h3 class="serif-card-title" style="margin-top:6px" data-i18n="modXrayTitle">全域代號快搜與 X-Ray 透視</h3>
+        </div>
+        <button class="btn btn-sm btn-outline" onclick="closeModal('modal-xray')">ESC ✕</button>
+      </div>
+      <div class="xray-search-row">
+        <input type="text" id="xray-input" placeholder="輸入任意美股或幣種代號 (例: NVDA, HALO, XLC, BTC)..." oninput="onXrayInput()" onkeydown="if(event.key==='Enter'){inspectXrayTicker(this.value)}" autocomplete="off" />
+        <button class="btn btn-solid" data-i18n="btnXrayGo" onclick="inspectXrayTicker(document.getElementById('xray-input').value)">透視</button>
+      </div>
+      <div id="xray-suggest-list" class="xray-suggest-list"></div>
+      <div id="xray-result-box"></div>
+    </div>
+  </div>
+
+  <!-- Personal Watchlist & Live Price Alerts Modal -->
+  <div id="modal-watchlist" class="modal hidden">
+    <div class="modal-content modal-lg sheet-paper">
+      <div class="sheet-header">
+        <div>
+          <span class="tag tag-butter">WATCHLIST &amp; LIVE ALERTS</span>
+          <h3 class="serif-card-title" style="margin-top:6px" data-i18n="modWlTitle">個人自選清單與即時到價提醒</h3>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center">
+          <button class="btn btn-sm btn-outline" id="btn-alert-sound" onclick="toggleAlertSound()">🔊</button>
+          <button class="btn btn-sm btn-outline" id="btn-notify-perm" data-i18n="btnEnableNotif" onclick="requestAlertNotificationPerm()">啟用通知</button>
+          <button class="btn btn-sm btn-outline" onclick="closeModal('modal-watchlist')">✕</button>
+        </div>
+      </div>
+
+      <div class="wl-tabs">
+        <button class="chip-btn active" id="wl-tab-watchlist" onclick="switchWatchlistTab('watchlist')"><span data-i18n="wlTabStar">★ 星號自選</span> (<span id="wl-star-cnt">0</span>)</button>
+        <button class="chip-btn" id="wl-tab-alerts" onclick="switchWatchlistTab('alerts')"><span data-i18n="wlTabAlert">🔔 到價提醒</span> (<span id="wl-alert-cnt">0</span>)</button>
+      </div>
+
+      <div id="wl-panel-watchlist">
+        <div class="inline-form" style="margin-bottom:12px">
+          <input type="text" id="wl-add-sym" placeholder="輸入代號加入自選 (例: NVDA, BTC)..." onkeydown="if(event.key==='Enter'){addManualWatchlist()}" />
+          <button class="btn btn-solid" data-i18n="btnAddStar" onclick="addManualWatchlist()">加入星號</button>
+          <button class="btn btn-outline" onclick="copyWatchlistTv()">COPY TV</button>
+        </div>
+        <div id="wl-star-list" class="wl-list"></div>
+      </div>
+
+      <div id="wl-panel-alerts" class="hidden">
+        <div class="wl-alert-form">
+          <input type="text" id="al-sym" placeholder="代號 (HALO / BTC)" />
+          <select id="al-dir">
+            <option value="above" data-i18n="optAlAbove">≥ 突破 (Above)</option>
+            <option value="below" data-i18n="optAlBelow">≤ 跌破 (Below)</option>
+          </select>
+          <input type="number" step="0.01" id="al-price" placeholder="目標價 ($)" />
+          <input type="text" id="al-note" placeholder="備註 (例: VCP 樞紐)" />
+          <button class="btn btn-solid" data-i18n="btnAddAlert" onclick="addPriceAlertFromForm()">新增提醒</button>
+        </div>
+        <div id="wl-alert-list" class="wl-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./i18n.js?v=18"></script>
+  <script src="./app.js?v=18"></script>
 </body>
 </html>
