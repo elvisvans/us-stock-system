@@ -188,7 +188,7 @@ def build_pages(
         print(f"Built live-data JSON bundle at: {out_dir}")
         return
 
-    for fname in ["index.html", "styles.css", "app.js"]:
+    for fname in ["index.html", "styles.css", "i18n.js", "app.js"]:
         shutil.copy2(WEB_DIR / fname, out_dir / fname)
 
     _write_data_bundle(

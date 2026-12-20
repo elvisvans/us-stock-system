@@ -52,14 +52,14 @@ def build_morning_desk_note(
     raw = mac.get("raw") or {}
 
     header_map = {
-        "MORNING_BRIEF": "Meridian Desk｜開盤前晨會簡報",
-        "REGIME_FLIP": "⚠️ Meridian Desk｜大盤燈號切換警示",
-        "FTD_TRIGGER": "🟢 Meridian Desk｜FTD 反彈跟進日確認！",
-        "A_PLUS_BREAKOUT": "🚀 Meridian Desk｜A+ VCP 放量突破警示",
-        "MANUAL": "Meridian Desk｜即時戰情簡報",
+        "MORNING_BRIEF": "EV Capital｜開盤前晨會簡報",
+        "REGIME_FLIP": "⚠️ EV Capital｜大盤燈號切換警示",
+        "FTD_TRIGGER": "🟢 EV Capital｜FTD 反彈跟進日確認！",
+        "A_PLUS_BREAKOUT": "🚀 EV Capital｜A+ VCP 放量突破警示",
+        "MANUAL": "EV Capital｜即時戰情簡報",
     }
     lines: List[str] = [
-        f"【{header_map.get(trigger_reason, 'Meridian Desk 簡報')}】",
+        f"【{header_map.get(trigger_reason, 'EV Capital 簡報')}】",
         f"時間：{now_hkt}（日線：{etf.get('data_as_of', '--')}）",
         "",
         f"■ 大盤燈號：{reg.get('light_zh', '--')} ({reg.get('score', '--')}/100 · Level {reg.get('recommended_exposure_level', '--')})",

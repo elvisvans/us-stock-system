@@ -30,6 +30,7 @@ let STATE = {
   lastCalc: null,
   scanning: false,
 };
+window.STATE = STATE;
 
 let REFRESH_TIMER = null;
 let REFRESH_REMAINING_SEC = 0;
@@ -63,193 +64,12 @@ const DAILY_CHECKLIST_ITEMS_EN = [
   'Closeout | Move stop to breakeven at +1R; no overnight C1 intraday holds; verify all hard stops',
 ];
 
-const I18N = {
-  zh: {
-    brandSub: 'Deemer ETF · Minervini VCP · Small-Cap SEC Shield · Crypto',
-    btnAccount: '帳戶設定',
-    btnCheckSnap: '檢查快照',
-    btnLiveSetup: '即時設定',
-    btnDemoScan: '示範掃描',
-    btnScanNow: '立即掃描',
-    cryptoTitle: 'CRYPTO 24/7',
-    cryptoLoading: '載入即時加密報價中...',
-    tabOverview: '01 · 今日總覽',
-    tabDeemer: '02 · Deemer ETF',
-    tabVcp: '03 · Minervini VCP',
-    tabSmallcap: '04 · 小體量與 SEC',
-    tabJournal: '05 · 算倉與日誌',
-    tabMacro: '06 · 宏觀與驗證',
-    z1Title: '今日 5 大重點訊號',
-    z1Sub: '3 秒掌握燈號、事件、首選機會與資金流向',
-    btnCopyBrief: '複製晨會簡報',
-    btnGoMacro: '宏觀與勝率驗證 →',
-    z2Title: '前 5 大精選買入機會',
-    z2Sub: '依你的資金即時換算股數 · 點卡片「詳情」展開完整分析',
-    fTop: '綜合精選',
-    fVcp: 'VCP 樞紐',
-    fEtf: '強勢 ETF',
-    fSc: '小盤／EP',
-    fRs: 'RS 先行創高',
-    fAvoid: '避雷警示',
-    disclaimer: '量化規則自動篩選，僅供個人研究規劃，下單前請看圖確認並掛好硬止損。',
-    z3Title: '資金防火牆與板塊輪動',
-    z3Sub: '大盤廣度、IBKR / FUTU 實體隔離額度與盤前 5 步檢查',
-    btnGoRrg: 'RRG 輪動圖 →',
-    btnGoJournal: '算倉與持倉 →',
-    btnFullMacro: '完整宏觀 →',
-    cardRegime: '宏觀市場燈號',
-    expandBreadth: '展開 9 項大盤廣度細項',
-    cardCoreFirewall: '主帳戶防火牆',
-    lblAccSize: '帳戶規模',
-    lblInvested: '已投入 / 上限',
-    lblOpenRisk: '未保護開放風險',
-    lblMonthPnl: '本月已實現損益',
-    lblElderHeat: 'Elder 6% 月度熱度',
-    lblBucketSize: '專桶規模',
-    lblOpenPos: '開倉數 / 上限',
-    lblDayWeekPnl: '今日 / 本週損益',
-    lblMonthPnl2: '本月已實現損益',
-    scRulesNote: '嚴禁攤平 · 僅首 2 小時 · 觸 -2R 停手',
-    cardTopSectors: '最強前 5 板塊 ETF',
-    btnFullList: '完整清單 →',
-    cardChecklist: '盤前 5 步快速作戰',
-    t2Title: 'Walter Deemer ETF 相對強弱',
-    btnScanEtf: '即時掃描 ETF',
-    btnForceFetch: '強制重抓',
-    thTicker: '代號',
-    thName: '名稱',
-    thCategory: '類別',
-    thPrice: '價位',
-    thDownDayRs: '下跌日RS',
-    thDualMom: '雙動能',
-    thTrend: '趨勢狀態',
-    t3Title: 'Mark Minervini VCP 波段候選池',
-    btnScanVcp: '即時掃描 VCP',
-    vfAll: '全部 Stage-2 通過',
-    vfAct: '貼近樞紐 / 突破中',
-    vfSec: '★ 強勢板塊共振',
-    vfRs: '★ RS 先行創高',
-    vfTight: '止損 ≤ 8% 且量縮',
-    thGrade: '評級',
-    thScore: '總分',
-    thSector: '板塊',
-    thPx1d: '現價 / 1D%',
-    thStatus: '狀態',
-    thVcp: '波動收縮',
-    thVol: '量縮 / 預估量',
-    thPivot: '樞紐買點',
-    thStop: '建議止損',
-    thAction: '操作',
-    t4Title: '小體量爆升與 EP 跳空雷達',
-    t4Sub: '嚴格過濾小盤股（市值 ≤ $3B）或 EP 催化跳空（漲幅 ≥ 10%，≤ $15B），已自動剔除大型權值股。',
-    btnAutoScan: '自動掃描',
-    btnDeepScan: '深查',
-    t4SecTitle: '增發稀釋地雷速查',
-    t4SecSub: '檢查過去 365 天是否有 424B5 (ATM 增發)、S-3 貨架註冊或 S-1 申報。',
-    t5CalcTitle: '倉位計算器與掛單生成',
-    t5ExpTitle: '期望值與分引擎覆盤',
-    t5StressTitle: '組合相關性、板塊集中度與隔夜跳空壓力測試',
-    t5OpenTitle: '現有持倉監控與動態移動止損',
-    t5ClosedTitle: '歷史平倉日誌',
-    t6MacroTitle: '機構派發日、跨資產與宏觀日曆',
-    t6AuditTitle: '系統訊號真實勝率回填追蹤',
-    t6LogTitle: '掃描心跳紀錄',
-  },
-  en: {
-    brandSub: 'Deemer ETF · Minervini VCP · Small-Cap SEC Shield · Crypto',
-    btnAccount: 'Account',
-    btnCheckSnap: 'Check Snap',
-    btnLiveSetup: 'Live Setup',
-    btnDemoScan: 'Demo Scan',
-    btnScanNow: 'Scan Now',
-    cryptoTitle: 'CRYPTO 24/7',
-    cryptoLoading: 'Loading live crypto quotes...',
-    tabOverview: '01 · Overview',
-    tabDeemer: '02 · Deemer ETF',
-    tabVcp: '03 · Minervini VCP',
-    tabSmallcap: '04 · Small-Cap & SEC',
-    tabJournal: '05 · Sizing & Journal',
-    tabMacro: '06 · Macro & Audit',
-    z1Title: 'Top 5 Executive Signals',
-    z1Sub: 'Regime, macro events, top setups & rotation in 3 seconds',
-    btnCopyBrief: 'Copy Desk Brief',
-    btnGoMacro: 'Macro & Audit →',
-    z2Title: 'Top 5 Actionable Opportunities',
-    z2Sub: 'Auto-sized to your equity · Click Details on any card to expand',
-    fTop: 'Top Picks',
-    fVcp: 'VCP Pivots',
-    fEtf: 'Leading ETFs',
-    fSc: 'Small-Cap / EP',
-    fRs: 'RS Early High',
-    fAvoid: 'Avoid / Traps',
-    disclaimer: 'Quantitative screening for research only. Verify charts and attach hard stops before execution.',
-    z3Title: 'Risk Firewalls & Sector Rotation',
-    z3Sub: 'Market breadth, IBKR / FUTU isolated buckets & 5-step pre-market routine',
-    btnGoRrg: 'RRG Radar →',
-    btnGoJournal: 'Sizing & Positions →',
-    btnFullMacro: 'Full Macro →',
-    cardRegime: 'Market Regime Gauge',
-    expandBreadth: 'Expand 9 Breadth Signals',
-    cardCoreFirewall: 'Core Swing Firewall',
-    lblAccSize: 'Bucket Equity',
-    lblInvested: 'Invested / Cap',
-    lblOpenRisk: 'Unprotected Risk',
-    lblMonthPnl: 'Monthly Realized P&L',
-    lblElderHeat: 'Elder 6% Monthly Heat',
-    lblBucketSize: 'Bucket Equity',
-    lblOpenPos: 'Open / Max Positions',
-    lblDayWeekPnl: 'Daily / Weekly R',
-    lblMonthPnl2: 'Monthly Realized P&L',
-    scRulesNote: 'No averaging down · First 2h only · Halt at -2R',
-    cardTopSectors: 'Top 5 Leading Sector ETFs',
-    btnFullList: 'Full Ranking →',
-    cardChecklist: 'Pre-Market 5-Step Routine',
-    t2Title: 'Walter Deemer ETF Relative Strength',
-    btnScanEtf: 'Scan ETFs',
-    btnForceFetch: 'Force Refresh',
-    thTicker: 'Ticker',
-    thName: 'Name',
-    thCategory: 'Category',
-    thPrice: 'Price',
-    thDownDayRs: 'Down-Day RS',
-    thDualMom: 'Dual Mom',
-    thTrend: 'Trend State',
-    t3Title: 'Mark Minervini VCP Swing Candidates',
-    btnScanVcp: 'Scan VCP',
-    vfAll: 'All Stage-2 Passed',
-    vfAct: 'Near Pivot / Breaking Out',
-    vfSec: '★ Leading Sector',
-    vfRs: '★ RS Early High',
-    vfTight: 'Stop ≤ 8% & Dry-Up',
-    thGrade: 'Grade',
-    thScore: 'Score',
-    thSector: 'Sector',
-    thPx1d: 'Price / 1D%',
-    thStatus: 'Status',
-    thVcp: 'Contractions',
-    thVol: 'Dry-Up / Proj RVOL',
-    thPivot: 'Pivot Buy',
-    thStop: 'Stop Loss',
-    thAction: 'Action',
-    t4Title: 'Small-Cap Momentum & EP Gap Radar',
-    t4Sub: 'Strictly filtered for small-caps (≤ $3B) or EP catalyst gaps (≥ +10%, ≤ $15B). Mega-caps excluded.',
-    btnAutoScan: 'Auto Scan',
-    btnDeepScan: 'Deep Check',
-    t4SecTitle: 'SEC EDGAR Dilution Shield',
-    t4SecSub: 'Inspects past 365 days for 424B5 (ATM offerings), S-3 shelves, or S-1 filings.',
-    t5CalcTitle: 'Position Sizing Calculator & Order Ticket',
-    t5ExpTitle: 'Penfold Expectancy & Engine Review',
-    t5StressTitle: 'Portfolio Correlation, Concentration & Gap Stress Desk',
-    t5OpenTitle: 'Open Positions & Dynamic Trailing Stops',
-    t5ClosedTitle: 'Closed Trade History',
-    t6MacroTitle: 'Distribution Days, Cross-Asset & Macro Calendar',
-    t6AuditTitle: 'Forward Signal Audit & Win-Rate Verification',
-    t6LogTitle: 'Scan Heartbeat Log',
-  },
-};
-
 function isEn() { return STATE.lang === 'en'; }
 function tr(zh, en) { return isEn() ? en : zh; }
+function loc(raw) {
+  if (raw == null) return '';
+  return isEn() && typeof window.evTranslateZhToEn === 'function' ? window.evTranslateZhToEn(raw) : String(raw);
+}
 
 function chartIconBtn(symbol) {
   const safeSym = String(symbol || '').replace(/'/g, '');
@@ -258,35 +78,53 @@ function chartIconBtn(symbol) {
 }
 
 function applyLanguage() {
-  const dict = I18N[STATE.lang] || I18N.zh;
+  const enMap = window.EV_I18N_EN || {};
+  const phMap = window.EV_I18N_PLACEHOLDERS_EN || {};
   document.documentElement.lang = isEn() ? 'en' : 'zh-Hant';
   document.querySelectorAll('[data-i18n]').forEach(el => {
     const key = el.getAttribute('data-i18n');
-    if (dict[key]) el.textContent = dict[key];
+    if (el.dataset.i18nZh === undefined) el.dataset.i18nZh = el.textContent;
+    if (isEn() && enMap[key]) el.textContent = enMap[key];
+    else if (!isEn() && el.dataset.i18nZh !== undefined) el.textContent = el.dataset.i18nZh;
+  });
+  Object.entries(phMap).forEach(([id, enPh]) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (el.dataset.phZh === undefined) el.dataset.phZh = el.getAttribute('placeholder') || '';
+    el.setAttribute('placeholder', isEn() ? enPh : el.dataset.phZh);
   });
   const btnZh = document.getElementById('lang-btn-zh');
   const btnEn = document.getElementById('lang-btn-en');
   if (btnZh) btnZh.classList.toggle('active', !isEn());
   if (btnEn) btnEn.classList.toggle('active', isEn());
-  if (typeof renderChecklist === 'function') renderChecklist();
+
+  if (typeof applyModeUi === 'function') applyModeUi();
+  if (STATE.lastActionsRun && typeof renderCloudActionsBadge === 'function') {
+    renderCloudActionsBadge(STATE.lastActionsRun, STATE.cloudRepo);
+  } else {
+    const cab = document.getElementById('cloud-actions-badge');
+    if (cab && STATE.mode === 'cloud') cab.textContent = tr('雲端排程：點此查看 Actions ↗', 'Cloud Cron: View Actions ↗');
+  }
+  if (typeof renderAll === 'function') renderAll();
   if (typeof renderCryptoBar === 'function') renderCryptoBar();
-  if (STATE.etf_scan && typeof renderEtfTable === 'function') renderEtfTable();
-  if (STATE.vcp_scan && typeof renderVcpTable === 'function') renderVcpTable();
-  if (STATE.trades && typeof renderTrades === 'function') renderTrades();
-  if (STATE.signal_ledger && typeof renderSignalAudit === 'function') renderSignalAudit();
-  if (STATE.buy_opportunities && typeof renderTop5Briefing === 'function') renderTop5Briefing();
+  const cEntry = document.getElementById('calc-entry');
+  const cStop = document.getElementById('calc-stop');
+  if (cEntry && cStop && cEntry.value && cStop.value && typeof runRiskCalc === 'function') {
+    runRiskCalc();
+  }
 }
 
 function setLanguage(lang) {
   STATE.lang = lang === 'en' ? 'en' : 'zh';
-  localStorage.setItem(LS_KEYS.lang, STATE.lang);
+  try { localStorage.setItem(LS_KEYS.lang, STATE.lang); } catch {}
   applyLanguage();
   initTickerTape(true);
   showToast(isEn() ? 'Switched language to English' : '已切換介面為繁體中文');
 }
 
 function initLanguage() {
-  const saved = localStorage.getItem(LS_KEYS.lang);
+  let saved = null;
+  try { saved = localStorage.getItem(LS_KEYS.lang); } catch {}
   STATE.lang = saved === 'en' ? 'en' : 'zh';
   applyLanguage();
 }
@@ -373,15 +211,15 @@ function getLatestDataTimestamp() {
 }
 
 function computeAgeInfo(isoStr) {
-  if (!isoStr) return { text: '尚無數據', cls: 'stale' };
+  if (!isoStr) return { text: tr('尚無數據', 'NO DATA'), cls: 'stale' };
   const diffSec = Math.max(0, Math.floor((Date.now() - new Date(isoStr).getTime()) / 1000));
-  if (diffSec < 120) return { text: '剛剛更新', cls: 'fresh' };
+  if (diffSec < 120) return { text: tr('剛剛更新', 'JUST NOW'), cls: 'fresh' };
   const mins = Math.floor(diffSec / 60);
-  if (mins < 75) return { text: `${mins} 分鐘前`, cls: 'fresh' };
+  if (mins < 75) return { text: tr(`${mins} 分鐘前`, `${mins}m AGO`), cls: 'fresh' };
   const hrs = diffSec / 3600;
-  if (hrs < 3) return { text: `${hrs.toFixed(1)} 小時前`, cls: 'warm' };
-  if (hrs < 24) return { text: `${Math.round(hrs)} 小時前`, cls: 'stale' };
-  return { text: `${Math.floor(hrs / 24)} 天前`, cls: 'stale' };
+  if (hrs < 3) return { text: tr(`${hrs.toFixed(1)} 小時前`, `${hrs.toFixed(1)}h AGO`), cls: 'warm' };
+  if (hrs < 24) return { text: tr(`${Math.round(hrs)} 小時前`, `${Math.round(hrs)}h AGO`), cls: 'stale' };
+  return { text: tr(`${Math.floor(hrs / 24)} 天前`, `${Math.floor(hrs / 24)}d AGO`), cls: 'stale' };
 }
 
 function computeUsMarketSession() {
@@ -520,12 +358,12 @@ function applyModeUi() {
     const hasLq = hasLiveQuoteProvider();
     badge.textContent = hasLq ? 'CLOUD · STREAMING' : 'CLOUD · AUTO';
     badge.className = 'tag tag-mint mode-tag cloud';
-    liveBtn.textContent = hasPat ? '雲端掃描' : '立即掃描';
+    liveBtn.textContent = hasPat ? tr('雲端掃描', 'Cloud Scan') : tr('立即掃描', 'Scan Now');
     demoBtn.classList.add('hidden');
     scopeSel.classList.add('hidden');
     checkBtn.classList.remove('hidden');
     tokBtn.classList.remove('hidden');
-    tokBtn.textContent = (hasPat || hasLq) ? '已授權' : '進階設定';
+    tokBtn.textContent = (hasPat || hasLq) ? tr('已授權', 'Authorized') : tr('進階設定', 'Live Setup');
     cloudWrap.classList.remove('hidden');
     if (excelBtn) excelBtn.classList.add('hidden');
     lqStatus.classList.toggle('hidden', !hasLq);
@@ -533,7 +371,7 @@ function applyModeUi() {
   } else {
     badge.textContent = 'LOCAL · LIVE';
     badge.className = 'tag tag-lavender mode-tag';
-    liveBtn.textContent = '即時全掃';
+    liveBtn.textContent = tr('即時全掃', 'Scan All');
     demoBtn.classList.remove('hidden');
     scopeSel.classList.remove('hidden');
     checkBtn.classList.add('hidden');
@@ -1319,7 +1157,7 @@ async function fetchCloudActionsStatus() {
     let res = await fetch(url, { headers: getGhHeaders(true), cache: 'no-store' });
     if (res.status === 401) res = await fetch(url, { headers: getGhHeaders(false), cache: 'no-store' });
     if (!res.ok) {
-      badge.textContent = '雲端排程：點此查看 Actions ↗';
+      badge.textContent = tr('雲端排程：點此查看 Actions ↗', 'Cloud Cron: View Actions ↗');
       badge.href = `https://github.com/${repo}/actions`;
       badge.className = 'actions-link';
       return null;
@@ -1333,7 +1171,7 @@ async function fetchCloudActionsStatus() {
     }
     return run;
   } catch {
-    badge.textContent = '雲端排程：點此查看 Actions ↗';
+    badge.textContent = tr('雲端排程：點此查看 Actions ↗', 'Cloud Cron: View Actions ↗');
     badge.href = `https://github.com/${repo}/actions`;
     badge.className = 'actions-link';
     return null;
@@ -1344,7 +1182,7 @@ function renderCloudActionsBadge(run, repo) {
   const badge = document.getElementById('cloud-actions-badge');
   if (!badge) return;
   if (!run) {
-    badge.textContent = '雲端排程：尚無執行紀錄';
+    badge.textContent = tr('雲端排程：尚無執行紀錄', 'Cloud Cron: No runs yet');
     badge.href = `https://github.com/${repo}/actions`;
     badge.className = 'actions-link';
     return;
@@ -1352,13 +1190,15 @@ function renderCloudActionsBadge(run, repo) {
   badge.href = run.html_url || `https://github.com/${repo}/actions`;
   if (run.status === 'in_progress' || run.status === 'queued') {
     const sec = Math.max(0, Math.floor((Date.now() - new Date(run.created_at).getTime()) / 1000));
-    badge.textContent = run.status === 'queued' ? `⏳ 雲端排隊中 (${sec}s)` : `🔄 雲端掃描中 (${sec}s)...`;
+    badge.textContent = run.status === 'queued'
+      ? tr(`⏳ 雲端排隊中 (${sec}s)`, `⏳ Cloud queued (${sec}s)`)
+      : tr(`🔄 雲端掃描中 (${sec}s)...`, `🔄 Cloud scanning (${sec}s)...`);
     badge.className = 'actions-link running';
   } else if (run.conclusion === 'success') {
-    badge.textContent = `🟢 雲端上次掃描：成功 (${fmtHktShort(run.updated_at)} HKT)`;
+    badge.textContent = tr(`🟢 雲端上次掃描：成功 (${fmtHktShort(run.updated_at)} HKT)`, `🟢 Last Cloud Scan: OK (${fmtHktShort(run.updated_at)} HKT)`);
     badge.className = 'actions-link ok';
   } else {
-    badge.textContent = `🔴 雲端上次掃描：${run.conclusion || run.status} ↗`;
+    badge.textContent = tr(`🔴 雲端上次掃描：${run.conclusion || run.status} ↗`, `🔴 Last Cloud Scan: ${run.conclusion || run.status} ↗`);
     badge.className = 'actions-link fail';
   }
 }
@@ -1660,18 +1500,21 @@ function renderAll() {
 
 function renderTopBar() {
   const latestIso = getLatestDataTimestamp();
-  const dataDate = (STATE.etf_scan && STATE.etf_scan.data_as_of) ? ` (美股日線 ${STATE.etf_scan.data_as_of})` : '';
-  document.getElementById('last-updated-text').textContent = `數據掃描：${fmtHktTime(latestIso)}${dataDate}`;
+  const dataDate = (STATE.etf_scan && STATE.etf_scan.data_as_of)
+    ? tr(` (美股日線 ${STATE.etf_scan.data_as_of})`, ` (US Daily ${STATE.etf_scan.data_as_of})`)
+    : '';
+  document.getElementById('last-updated-text').textContent = `${tr('數據掃描：', 'Scan: ')}${fmtHktTime(latestIso)}${dataDate}`;
   const age = computeAgeInfo(latestIso);
   const ageEl = document.getElementById('data-age-badge');
   ageEl.textContent = age.text;
   ageEl.className = `age-pill ${age.cls}`;
-  document.getElementById('last-checked-text').textContent = `上次檢查：${fmtHktClock(STATE.lastCheckedAt)}`;
+  document.getElementById('last-checked-text').textContent = `${tr('上次檢查：', 'Checked: ')}${fmtHktClock(STATE.lastCheckedAt)}`;
 
   const reg = STATE.etf_scan && STATE.etf_scan.regime;
   const pillReg = document.getElementById('pill-regime');
   if (reg) {
-    pillReg.textContent = `大盤：${reg.light === 'GREEN' ? '綠燈' : reg.light === 'YELLOW' ? '黃燈' : '紅燈'} ${reg.score}`;
+    const lt = reg.light === 'GREEN' ? tr('綠燈', 'GREEN') : reg.light === 'YELLOW' ? tr('黃燈', 'YELLOW') : tr('紅燈', 'RED');
+    pillReg.textContent = `${tr('大盤：', 'REGIME: ')}${lt} ${reg.score}`;
     pillReg.className = `status-text ${reg.light === 'GREEN' ? 'ok' : reg.light === 'YELLOW' ? 'warn' : 'danger'}`;
   }
 
@@ -1679,14 +1522,14 @@ function renderTopBar() {
   const sc = STATE.risk_status && STATE.risk_status.smallcap;
   if (cs) {
     const pe = document.getElementById('pill-elder');
-    pe.textContent = `ELDER 6%：${cs.elder_heat_pct}%`;
+    pe.textContent = `ELDER 6%: ${cs.elder_heat_pct}%`;
     pe.className = `status-text ${cs.elder_status === 'OK' ? 'ok' : cs.elder_status === 'WARNING' ? 'warn' : 'danger'}`;
     const lvlSel = document.getElementById('calc-level');
     if (lvlSel && !window._userChangedLevel) lvlSel.value = String(cs.effective_exposure_level);
   }
   if (sc) {
     const ps = document.getElementById('pill-smallcap');
-    ps.textContent = `小盤：${sc.daily_r > 0 ? '+' : ''}${sc.daily_r}R`;
+    ps.textContent = `${tr('小盤：', 'SMALL-CAP: ')}${sc.daily_r > 0 ? '+' : ''}${sc.daily_r}R`;
     ps.className = `status-text ${sc.status === 'OK' ? 'ok' : 'danger'}`;
   }
 }
@@ -1723,18 +1566,20 @@ function renderTop5Briefing() {
   });
 
   // Card 01: Market Regime & Exposure Limit
-  const lightZh = !reg ? '載入中' : (reg.light === 'GREEN' ? '綠燈多頭' : reg.light === 'YELLOW' ? '黃燈震盪' : '紅燈防守');
+  const lightTxt = !reg ? tr('載入中', 'Loading') : (reg.light === 'GREEN' ? tr('綠燈多頭', 'Bull Offense') : reg.light === 'YELLOW' ? tr('黃燈震盪', 'Selective') : tr('紅燈防守', 'Red Defense'));
   const lightBadge = !reg ? 'badge-neutral' : (reg.light === 'GREEN' ? 'badge-green' : reg.light === 'YELLOW' ? 'badge-amber' : 'badge-red');
-  const ftdTxt = dfSpy.ftd_state === 'FTD_CONFIRMED' ? ' · FTD 確認' : '';
-  const spyDdTxt = dfSpy.distribution_count != null ? `SPY 派發 ${dfSpy.distribution_count} 日${ftdTxt}` : '檢視大盤廣度';
+  const ftdTxt = dfSpy.ftd_state === 'FTD_CONFIRMED' ? tr(' · FTD 確認', ' · FTD Confirmed') : '';
+  const spyDdTxt = dfSpy.distribution_count != null
+    ? tr(`SPY 派發 ${dfSpy.distribution_count} 日${ftdTxt}`, `SPY ${dfSpy.distribution_count} D-Days${ftdTxt}`)
+    : tr('檢視大盤廣度', 'View Breadth');
   const c1 = {
     idx: '01',
-    tag: '市場姿態',
+    tag: tr('市場姿態', 'MARKET REGIME'),
     tagCls: lightBadge,
     tone: reg && reg.light === 'RED' ? 'tone-alert' : '',
-    headline: reg ? `${lightZh} ${reg.score}` : '--',
-    metric: reg ? `建議 Level ${reg.recommended_exposure_level} · ${spyDdTxt}` : '等待掃描快照',
-    cta: '看派發日與廣度 →',
+    headline: reg ? `${lightTxt} ${reg.score}` : '--',
+    metric: reg ? `${tr('建議', 'Rec.')} Level ${reg.recommended_exposure_level} · ${spyDdTxt}` : tr('等待掃描快照', 'Awaiting snapshot'),
+    cta: tr('看派發日與廣度 →', 'D-Days & Breadth →'),
     action: "switchTab('macro')",
     gaugeScore: reg ? Number(reg.score || 0) : null,
     gaugeColor: reg ? (reg.light === 'GREEN' ? '#34D399' : reg.light === 'YELLOW' ? '#FBBF24' : '#FB7185') : '#64748B',
@@ -1747,38 +1592,40 @@ function renderTop5Briefing() {
     const u = urgentExits[0];
     c2 = {
       idx: '02',
-      tag: `持倉動作 (${urgentExits.length})`,
+      tag: tr(`持倉動作 (${urgentExits.length})`, `EXIT ALERT (${urgentExits.length})`),
       tagCls: 'badge-red',
       tone: 'tone-alert',
       headline: `${u.sym} ${u.r != null ? `${u.r >= 0 ? '+' : ''}${u.r.toFixed(1)}R` : ''}`,
       metric: u.label,
-      cta: '前往 Exit Desk →',
+      cta: tr('前往 Exit Desk →', 'Open Exit Desk →'),
       action: "switchTab('journal')",
     };
   } else if (cal.next_high_event) {
     const ev = cal.next_high_event;
     const isHot = cal.risk_flag === 'IMMINENT';
     const isWarn = cal.risk_flag === 'CAUTION';
-    const eta = ev.hours_away <= 0 ? '剛公布' : (ev.hours_away < 48 ? `${Math.round(ev.hours_away)} 小時後` : `${ev.days_away.toFixed(1)} 天後`);
+    const eta = ev.hours_away <= 0
+      ? tr('剛公布', 'Just Released')
+      : (ev.hours_away < 48 ? tr(`${Math.round(ev.hours_away)} 小時後`, `in ${Math.round(ev.hours_away)}h`) : tr(`${ev.days_away.toFixed(1)} 天後`, `in ${ev.days_away.toFixed(1)}d`));
     c2 = {
       idx: '02',
-      tag: '重磅宏觀日曆',
+      tag: tr('重磅宏觀日曆', 'MACRO EVENT'),
       tagCls: isHot ? 'badge-red' : (isWarn ? 'badge-amber' : 'badge-blue'),
       tone: isHot ? 'tone-alert' : (isWarn ? 'tone-caution' : ''),
       headline: `${ev.code} · ${eta}`,
-      metric: `${ev.datetime_hkt}${ev.overnight_hkt ? ' (凌晨)' : ''}`,
-      cta: '查看完整日曆 →',
+      metric: `${ev.datetime_hkt}${ev.overnight_hkt ? tr(' (凌晨)', ' (Overnight)') : ''}`,
+      cta: tr('查看完整日曆 →', 'Full Calendar →'),
       action: "switchTab('macro')",
     };
   } else {
     c2 = {
       idx: '02',
-      tag: '宏觀事件風險',
+      tag: tr('宏觀事件風險', 'MACRO RISK'),
       tagCls: 'badge-green',
       tone: '',
-      headline: '近 72h 無雷區',
-      metric: '無 FOMC / CPI / NFP 干擾',
-      cta: '查看宏觀台 →',
+      headline: tr('近 72h 無雷區', 'Clear Next 72h'),
+      metric: tr('無 FOMC / CPI / NFP 干擾', 'No FOMC / CPI / NFP ahead'),
+      cta: tr('查看宏觀台 →', 'Macro Desk →'),
       action: "switchTab('macro')",
     };
   }
@@ -1793,7 +1640,7 @@ function renderTop5Briefing() {
     if (!item) {
       return {
         idx, tag: label, tagCls: 'badge-neutral', tone: '',
-        headline: '目前空倉觀望', metric: '暫無符合風控條件之標的', cta: '檢視掃描池 →', action: "switchTab('vcp')",
+        headline: tr('目前空倉觀望', 'Standing Aside'), metric: tr('暫無符合風控條件之標的', 'No setups meet strict risk criteria'), cta: tr('檢視掃描池 →', 'Inspect Scanner →'), action: "switchTab('vcp')",
       };
     }
     const isScTp = item.target_1_5r != null;
@@ -1805,13 +1652,13 @@ function renderTop5Briefing() {
       tagCls: item.engine_type === 'ETF_DEEMER' ? 'badge-blue' : (item.engine_type === 'VCP_SWING' ? 'badge-green' : 'badge-amber'),
       tone: '',
       headline: `${item.symbol} · $${Number(item.price || item.entry_price).toFixed(2)}`,
-      metric: `進 $${Number(item.entry_price).toFixed(2)} · 損 -${Number(item.stop_dist_pct).toFixed(1)}% · ${tpLbl} $${tpVal.toFixed(2)}`,
-      cta: '開啟 K 線圖 →',
+      metric: `${tr('進', 'In')} $${Number(item.entry_price).toFixed(2)} · ${tr('損', 'Stop')} -${Number(item.stop_dist_pct).toFixed(1)}% · ${tpLbl} $${tpVal.toFixed(2)}`,
+      cta: tr('開啟 K 線圖 →', 'Open Live Chart →'),
       action: `openLiveChart('${item.symbol}')`,
     };
   };
-  const c3 = makePickCard('03', '首選機會 #1', p1);
-  const c4 = makePickCard('04', p2 && p2.engine_type !== (p1 && p1.engine_type) ? '跨引擎機會 #2' : '強勢機會 #2', p2);
+  const c3 = makePickCard('03', tr('首選機會 #1', 'TOP SETUP #1'), p1);
+  const c4 = makePickCard('04', p2 && p2.engine_type !== (p1 && p1.engine_type) ? tr('跨引擎機會 #2', 'CROSS-ENGINE #2') : tr('強勢機會 #2', 'TOP SETUP #2'), p2);
 
   // Card 05: Top Sector Rotation + Trap Shield
   const topSecs = ((STATE.etf_scan && STATE.etf_scan.top_sectors) || []).slice(0, 3).map(s => s.symbol);
@@ -1819,12 +1666,12 @@ function renderTop5Briefing() {
   const rsCnt = (bo.rs_early_leaders || []).length;
   const c5 = {
     idx: '05',
-    tag: '資金輪動與避雷',
+    tag: tr('資金輪動與避雷', 'ROTATION & SHIELD'),
     tagCls: 'badge-green',
     tone: 'tone-putty',
-    headline: topSecs.length ? topSecs.join(' · ') : '板塊掃描中',
-    metric: `已濾除 ${trapsCnt} 檔避雷 · ${rsCnt} 檔 RS 先行創高`,
-    cta: '看 RRG 輪動圖 →',
+    headline: topSecs.length ? topSecs.join(' · ') : tr('板塊掃描中', 'Scanning Sectors'),
+    metric: tr(`已濾除 ${trapsCnt} 檔避雷 · ${rsCnt} 檔 RS 先行創高`, `Filtered ${trapsCnt} traps · ${rsCnt} RS Early Highs`),
+    cta: tr('看 RRG 輪動圖 →', 'Open RRG Radar →'),
     action: "switchTab('deemer')",
   };
 
@@ -1861,12 +1708,15 @@ function renderOpportunitiesBoard() {
 
   const pos = bo.posture || {};
   const cnt = bo.counts || {};
-  const rawTitle = (pos.title || '每小時買入機會推薦').replace(/^[🔴🟡🟢🎯⚠️\s]+/u, '');
+  const rawTitle = loc((pos.title || tr('每小時買入機會推薦', 'Hourly Buy Opportunities')).replace(/^[🔴🟡🟢🎯⚠️\s]+/u, ''));
   const dotCls = pos.light === 'GREEN' ? 'green' : pos.light === 'YELLOW' ? 'amber' : 'red';
   document.getElementById('op-posture-title').innerHTML = `<span class="posture-dot ${dotCls}" aria-hidden="true"></span>${rawTitle}`;
-  document.getElementById('op-posture-summary').textContent = pos.summary || '';
+  document.getElementById('op-posture-summary').textContent = loc(pos.summary || '');
   const cBadge = document.getElementById('op-count-badge');
-  cBadge.textContent = `已掃 ${cnt.stocks_scanned || 0} 股 + 76 ETF ｜ 推薦 ${cnt.total_buy_ideas || 0} ｜ 避雷 ${cnt.avoid_traps || 0}`;
+  cBadge.textContent = tr(
+    `已掃 ${cnt.stocks_scanned || 0} 股 + 76 ETF ｜ 推薦 ${cnt.total_buy_ideas || 0} ｜ 避雷 ${cnt.avoid_traps || 0}`,
+    `SCANNED ${cnt.stocks_scanned || 0} STOCKS + 76 ETFs | IDEAS ${cnt.total_buy_ideas || 0} | TRAPS ${cnt.avoid_traps || 0}`
+  );
   cBadge.className = `badge ${pos.light === 'GREEN' ? 'badge-green' : pos.light === 'YELLOW' ? 'badge-amber' : 'badge-red'}`;
 
   const topTot = (bo.top_picks || []).length;
@@ -1877,12 +1727,14 @@ function renderOpportunitiesBoard() {
   const rsEl = document.getElementById('cnt-rs');
   if (rsEl) rsEl.textContent = `(${(bo.rs_early_leaders || []).length})`;
   document.getElementById('cnt-avoid').textContent = `(${(bo.avoid_traps || []).length})`;
-  if (bo.disclaimer) document.getElementById('op-disclaimer').textContent = bo.disclaimer;
+  if (bo.disclaimer) document.getElementById('op-disclaimer').textContent = loc(bo.disclaimer);
 
   const cfg = STATE.config || defaultCloudConfig();
   const effLv = (STATE.risk_status && STATE.risk_status.core_swing) ? STATE.risk_status.core_swing.effective_exposure_level : (pos.recommended_exposure_level ?? 2);
-  document.getElementById('op-sizing-note').textContent =
-    `股數已依你的資金 (${fmtUsd(cfg.account.total_equity_usd)} · Level ${effLv}) 即時換算`;
+  document.getElementById('op-sizing-note').textContent = tr(
+    `股數已依你的資金 (${fmtUsd(cfg.account.total_equity_usd)} · Level ${effLv}) 即時換算`,
+    `Shares auto-sized to your equity (${fmtUsd(cfg.account.total_equity_usd)} · Level ${effLv})`
+  );
 
   const showMoreWrap = document.getElementById('op-show-more-wrap');
   const showMoreBtn = document.getElementById('op-show-more-btn');
@@ -1894,7 +1746,7 @@ function renderOpportunitiesBoard() {
     if (showMoreWrap && showMoreBtn) {
       if (traps.length > 6) {
         showMoreWrap.classList.remove('hidden');
-        showMoreBtn.textContent = STATE.opShowAll ? '收合清單 ↑' : `顯示全部避雷（${traps.length} 檔）↓`;
+        showMoreBtn.textContent = STATE.opShowAll ? tr('收合清單 ↑', 'Collapse ↑') : tr(`顯示全部避雷（${traps.length} 檔）↓`, `Show All Traps (${traps.length}) ↓`);
       } else {
         showMoreWrap.classList.add('hidden');
       }
@@ -1906,15 +1758,15 @@ function renderOpportunitiesBoard() {
             <span class="op-sym">${t.symbol}</span>
             <span class="badge badge-neutral" style="margin-left:6px">${t.source}</span>
           </div>
-          <span class="badge badge-red">${t.trap_type}</span>
+          <span class="badge badge-red">${loc(t.trap_type)}</span>
         </div>
-        <div class="small-note" style="color:#fca5a5">${t.reason}</div>
+        <div class="small-note" style="color:#fca5a5">${loc(t.reason)}</div>
         <div class="op-footer">
-          <span class="muted">參考價 $${Number(t.price || 0).toFixed(2)}</span>
+          <span class="muted">${tr('參考價', 'Ref Price')} $${Number(t.price || 0).toFixed(2)}</span>
           <button class="btn btn-sm btn-outline" onclick="openLiveChart('${t.symbol}')">CHART</button>
         </div>
       </div>
-    `).join('') || '<div class="muted" style="padding:12px">目前無高風險避雷標的。</div>';
+    `).join('') || `<div class="muted" style="padding:12px">${tr('目前無高風險避雷標的。', 'No high-risk traps flagged.')}</div>`;
     return;
   }
 
@@ -1926,7 +1778,7 @@ function renderOpportunitiesBoard() {
 
   if (!items.length) {
     if (showMoreWrap) showMoreWrap.classList.add('hidden');
-    grid.innerHTML = '<div class="muted" style="padding:12px">此分類目前無符合嚴格風控條件之候選標的（寧缺勿濫）。</div>';
+    grid.innerHTML = `<div class="muted" style="padding:12px">${tr('此分類目前無符合嚴格風控條件之候選標的（寧缺勿濫）。', 'No candidates meet strict risk criteria in this filter.')}</div>`;
     return;
   }
 
@@ -1937,8 +1789,8 @@ function renderOpportunitiesBoard() {
     if (items.length > defaultCap) {
       showMoreWrap.classList.remove('hidden');
       showMoreBtn.textContent = STATE.opShowAll
-        ? '只看精選前 5 ↑'
-        : `展開其餘 ${items.length - defaultCap} 檔（共 ${items.length} 檔）↓`;
+        ? tr('只看精選前 5 ↑', 'Show Top 5 Only ↑')
+        : tr(`展開其餘 ${items.length - defaultCap} 檔（共 ${items.length} 檔）↓`, `Show Remaining ${items.length - defaultCap} (Total ${items.length}) ↓`);
     } else {
       showMoreWrap.classList.add('hidden');
     }
@@ -1977,9 +1829,11 @@ function renderOpportunitiesBoard() {
       ? `<span class="badge badge-neutral" style="text-transform:none">β ${Number(p.beta_spy).toFixed(2)}</span>`
       : '';
 
-    const rawAct = liveCrossPivot ? '即時突破樞紐' : String(p.action_zh || '').replace(/^[🔵⚡🎯👀🔥⏳\s]+/u, '');
-    const coreThesis = (p.reasons && p.reasons[0]) || p.metrics_summary || '';
-    const reasonsHtml = (p.reasons || []).map(r => `<li>${r}</li>`).join('');
+    const rawAct = liveCrossPivot
+      ? tr('即時突破樞紐', 'LIVE PIVOT BREAKOUT')
+      : loc(String(p.action_zh || '').replace(/^[🔵⚡🎯👀🔥⏳\s]+/u, ''));
+    const coreThesis = loc((p.reasons && p.reasons[0]) || p.metrics_summary || '');
+    const reasonsHtml = (p.reasons || []).map(r => `<li>${loc(r)}</li>`).join('');
 
     return `
       <div class="op-card slim ${cardCls}">
@@ -1987,10 +1841,10 @@ function renderOpportunitiesBoard() {
           <div>
             <div class="op-sym"><span class="op-rank-num">#${idx + 1}</span>${p.symbol}</div>
             <div class="op-tags-inline">
-              <span class="badge badge-neutral">${p.broker} · ${p.grade}</span>
+              <span class="badge badge-neutral">${p.broker} · ${loc(p.grade)}</span>
               ${extBadge}${betaBadge}
             </div>
-            <div class="small-note" style="margin-top:4px">${p.name || ''}</div>
+            <div class="small-note" style="margin-top:4px">${loc(p.name || '')}</div>
           </div>
           <div style="text-align:right">
             <span class="badge ${actBadge}">${rawAct}</span>
@@ -2005,32 +1859,32 @@ function renderOpportunitiesBoard() {
         </div>
 
         <div class="op-levels">
-          <div><span>進場</span><strong>$${Number(p.entry_price).toFixed(2)}</strong><span>上限 $${Number(p.max_chase_limit).toFixed(2)}</span></div>
-          <div><span>硬止損</span><strong class="neg">$${Number(p.stop_price).toFixed(2)}</strong><span class="neg">-${Number(p.stop_dist_pct).toFixed(1)}%</span></div>
+          <div><span>${tr('進場', 'Entry')}</span><strong>$${Number(p.entry_price).toFixed(2)}</strong><span>${tr('上限', 'Cap')} $${Number(p.max_chase_limit).toFixed(2)}</span></div>
+          <div><span>${tr('硬止損', 'Hard Stop')}</span><strong class="neg">$${Number(p.stop_price).toFixed(2)}</strong><span class="neg">-${Number(p.stop_dist_pct).toFixed(1)}%</span></div>
           ${p.target_1_5r != null
-            ? `<div><span>+1.5R 減半</span><strong class="pos">$${Number(p.target_1_5r).toFixed(2)}</strong><span>2R $${Number(p.target_2r).toFixed(2)} · 3R $${Number(p.target_3r).toFixed(2)}</span></div>`
-            : `<div><span>+2R 目標</span><strong class="pos">$${Number(p.target_2r).toFixed(2)}</strong><span>+3R $${Number(p.target_3r).toFixed(2)}</span></div>`
+            ? `<div><span>${tr('+1.5R 減半', '+1.5R Trim')}</span><strong class="pos">$${Number(p.target_1_5r).toFixed(2)}</strong><span>2R $${Number(p.target_2r).toFixed(2)} · 3R $${Number(p.target_3r).toFixed(2)}</span></div>`
+            : `<div><span>${tr('+2R 目標', '+2R Target')}</span><strong class="pos">$${Number(p.target_2r).toFixed(2)}</strong><span>+3R $${Number(p.target_3r).toFixed(2)}</span></div>`
           }
-          <div><span>建議倉位</span><strong>${sh} 股</strong><span>${riskDollar || '1R'}</span></div>
+          <div><span>${tr('建議倉位', 'Size')}</span><strong>${sh} ${tr('股', 'sh')}</strong><span>${riskDollar || '1R'}</span></div>
         </div>
 
         <div class="op-thesis">${coreThesis}</div>
 
         <details class="op-details">
-          <summary>展開完整理由、掛單指引與風控備註</summary>
+          <summary>${tr('展開完整理由、掛單指引與風控備註', 'Expand full thesis, order guide & risk notes')}</summary>
           <div class="op-details-body">
-            <div class="small-note">${p.metrics_summary || ''} · ${p.horizon || ''}</div>
+            <div class="small-note">${loc(p.metrics_summary || '')} · ${loc(p.horizon || '')}</div>
             <ul class="op-reasons">${reasonsHtml}</ul>
-            <div class="op-hint">${p.order_hint} ${riskDollar ? `（建議 ${sh} 股 · 風險 ${riskDollar}）` : ''}</div>
-            <div class="small-note">${p.caution || ''}</div>
+            <div class="op-hint">${loc(p.order_hint)} ${riskDollar ? tr(`（建議 ${sh} 股 · 風險 ${riskDollar}）`, `(Rec. ${sh} sh · Risk ${riskDollar})`) : ''}</div>
+            <div class="small-note">${loc(p.caution || '')}</div>
           </div>
         </details>
 
         <div class="op-footer">
-          <span class="small-note" style="margin:0">${p.sector_tag || p.horizon || ''}</span>
+          <span class="small-note" style="margin:0">${loc(p.sector_tag || p.horizon || '')}</span>
           <div style="display:flex;gap:6px;flex-shrink:0">
-            <button class="btn btn-sm btn-outline" onclick="openLiveChart('${p.symbol}')">K 線</button>
-            <button class="btn btn-sm btn-solid" onclick="sendToCalc('${p.symbol}', '${p.engine_type}', ${p.entry_price}, ${p.stop_price})">算倉 →</button>
+            <button class="btn btn-sm btn-outline" onclick="openLiveChart('${p.symbol}')">${tr('K 線', 'Chart')}</button>
+            <button class="btn btn-sm btn-solid" onclick="sendToCalc('${p.symbol}', '${p.engine_type}', ${p.entry_price}, ${p.stop_price})">${tr('算倉 →', 'Size →')}</button>
           </div>
         </div>
       </div>
@@ -2040,19 +1894,19 @@ function renderOpportunitiesBoard() {
 
 function renderScanHistory() {
   const note = document.getElementById('history-source-note');
-  if (note) note.textContent = `資料源：${STATE.dataSourceLabel || '--'}`;
+  if (note) note.textContent = `${tr('資料源：', 'Source: ')}${loc(STATE.dataSourceLabel) || '--'}`;
   const tbody = document.getElementById('history-tbody');
   const runs = STATE.scan_history || [];
   if (!runs.length) {
-    tbody.innerHTML = '<tr><td colspan="9" class="muted">尚無歷史掃描心跳紀錄（雲端每次每小時執行後將自動累加近 72 筆）。</td></tr>';
+    tbody.innerHTML = `<tr><td colspan="9" class="muted">${tr('尚無歷史掃描心跳紀錄（雲端每次每小時執行後將自動累加近 72 筆）。', 'No scan heartbeat entries yet (auto-retains last 72 cloud runs).')}</td></tr>`;
     return;
   }
   const evLabel = (e) => ({
-    schedule: '⏰ 排程掃描',
-    workflow_dispatch: '🚀 一鍵/外部觸發',
-    repository_dispatch: '⚡ API 排程觸發',
-    push: '📦 部署更新',
-    local_hourly_push: '💻 本機排程直推',
+    schedule: tr('⏰ 排程掃描', '⏰ Scheduled'),
+    workflow_dispatch: tr('🚀 一鍵/外部觸發', '🚀 Manual / API'),
+    repository_dispatch: tr('⚡ API 排程觸發', '⚡ Dispatch'),
+    push: tr('📦 部署更新', '📦 Deploy Push'),
+    local_hourly_push: tr('💻 本機排程直推', '💻 Local Push'),
   }[e] || e || '--');
 
   tbody.innerHTML = runs.slice(0, 24).map(r => {
@@ -2062,11 +1916,11 @@ function renderScanHistory() {
       <tr>
         <td><strong>${fmtHktTime(r.scanned_at)}</strong></td>
         <td>${evLabel(r.event)}</td>
-        <td><span class="muted">${r.session || '--'}</span></td>
+        <td><span class="muted">${loc(r.session || '--')}</span></td>
         <td class="${(r.spy_1d || 0) >= 0 ? 'pos' : 'neg'}">${spyTxt}</td>
         <td><span class="badge ${lCls}">${r.regime_light || '--'} ${r.regime_score ?? ''}</span></td>
         <td>${r.stocks_scanned || '--'}</td>
-        <td><strong>${r.buy_ideas ?? 0}</strong> <span class="muted">(VCP ${r.vcp_buys ?? 0} / 小盤 ${r.smallcap_buys ?? 0})</span></td>
+        <td><strong>${r.buy_ideas ?? 0}</strong> <span class="muted">(VCP ${r.vcp_buys ?? 0} / ${tr('小盤', 'SC')} ${r.smallcap_buys ?? 0})</span></td>
         <td>${(r.top_sectors || []).join(', ') || '--'}</td>
         <td><strong>${(r.top_picks || []).join(', ') || '--'}</strong></td>
       </tr>
@@ -2078,7 +1932,7 @@ function renderOverviewTab() {
   const reg = STATE.etf_scan && STATE.etf_scan.regime;
   if (reg) {
     const badge = document.getElementById('ov-regime-badge');
-    badge.textContent = reg.light_zh;
+    badge.textContent = loc(reg.light_zh);
     badge.className = `badge ${reg.light === 'GREEN' ? 'badge-green' : reg.light === 'YELLOW' ? 'badge-amber' : 'badge-red'}`;
     document.getElementById('ov-regime-score').textContent = `${reg.score} / 100`;
     const gSvg = document.getElementById('ov-regime-gauge-svg');
@@ -2093,21 +1947,21 @@ function renderOverviewTab() {
         <text x="36" y="39.5" text-anchor="middle" fill="#F3F5FA" font-family="JetBrains Mono,monospace" font-size="13" font-weight="700">L${reg.recommended_exposure_level}</text>
       `;
     }
-    document.getElementById('ov-regime-guidance').textContent = reg.guidance;
+    document.getElementById('ov-regime-guidance').textContent = loc(reg.guidance);
     const miniBox = document.getElementById('ov-macro-mini-kpis');
     if (miniBox) {
       const df = (STATE.macro_desk && STATE.macro_desk.distribution_ftd) || {};
-      const spyDd = df.SPY && df.SPY.distribution_count != null ? `${df.SPY.distribution_count} 日` : '--';
-      const qqqDd = df.QQQ && df.QQQ.distribution_count != null ? `${df.QQQ.distribution_count} 日` : '--';
+      const spyDd = df.SPY && df.SPY.distribution_count != null ? `${df.SPY.distribution_count}${tr(' 日', 'd')}` : '--';
+      const qqqDd = df.QQQ && df.QQQ.distribution_count != null ? `${df.QQQ.distribution_count}${tr(' 日', 'd')}` : '--';
       const br50 = (reg.breadth && reg.breadth.etfs_above_50sma_pct != null) ? `${reg.breadth.etfs_above_50sma_pct}%` : '--';
       miniBox.innerHTML = `
-        <div><span>SPY 派發日</span><strong class="${(df.SPY && df.SPY.distribution_count >= 5) ? 'neg' : ''}">${spyDd}</strong></div>
-        <div><span>QQQ 派發日</span><strong class="${(df.QQQ && df.QQQ.distribution_count >= 5) ? 'neg' : ''}">${qqqDd}</strong></div>
+        <div><span>${tr('SPY 派發日', 'SPY D-Days')}</span><strong class="${(df.SPY && df.SPY.distribution_count >= 5) ? 'neg' : ''}">${spyDd}</strong></div>
+        <div><span>${tr('QQQ 派發日', 'QQQ D-Days')}</span><strong class="${(df.QQQ && df.QQQ.distribution_count >= 5) ? 'neg' : ''}">${qqqDd}</strong></div>
         <div><span>ETF > 50MA</span><strong>${br50}</strong></div>
       `;
     }
     document.getElementById('ov-regime-signals').innerHTML = Object.entries(reg.signals || {}).map(([k, v]) =>
-      `<div class="${v ? 'sig-chip sig-on' : 'sig-chip sig-off'}">${v ? '✓' : '✕'} ${k}</div>`
+      `<div class="${v ? 'sig-chip sig-on' : 'sig-chip sig-off'}">${v ? '✓' : '✕'} ${loc(k)}</div>`
     ).join('');
   }
 
@@ -2115,21 +1969,27 @@ function renderOverviewTab() {
   if (cs) {
     document.getElementById('ov-core-broker').textContent = cs.broker;
     document.getElementById('ov-core-equity').textContent = fmtUsd(cs.equity_usd);
-    document.getElementById('ov-core-invested').textContent = `${cs.invested_pct}% / 上限 ${cs.allowed_max_invested_pct}% (${cs.open_positions}/${cs.max_positions}檔)`;
+    document.getElementById('ov-core-invested').textContent = tr(
+      `${cs.invested_pct}% / 上限 ${cs.allowed_max_invested_pct}% (${cs.open_positions}/${cs.max_positions}檔)`,
+      `${cs.invested_pct}% / Cap ${cs.allowed_max_invested_pct}% (${cs.open_positions}/${cs.max_positions} pos)`
+    );
     document.getElementById('ov-core-open-risk').textContent = fmtUsd(cs.open_risk_usd);
     const mp = document.getElementById('ov-core-month-pnl');
     mp.textContent = fmtUsd(cs.monthly_realized_pnl_usd);
     mp.className = cs.monthly_realized_pnl_usd >= 0 ? 'pos' : 'neg';
 
     document.getElementById('ov-pe-badge').textContent = `Level ${cs.effective_exposure_level} (${cs.risk_multiplier}x)`;
-    document.getElementById('ov-elder-pct').textContent = `${cs.elder_heat_pct}% / ${cs.elder_limit_pct}% (餘 ${fmtUsd(cs.elder_remaining_usd)})`;
+    document.getElementById('ov-elder-pct').textContent = tr(
+      `${cs.elder_heat_pct}% / ${cs.elder_limit_pct}% (餘 ${fmtUsd(cs.elder_remaining_usd)})`,
+      `${cs.elder_heat_pct}% / ${cs.elder_limit_pct}% (${fmtUsd(cs.elder_remaining_usd)} left)`
+    );
     const bar = document.getElementById('ov-elder-bar');
     bar.style.width = `${Math.min(100, (cs.elder_heat_pct / cs.elder_limit_pct) * 100)}%`;
     bar.className = `progress-fill ${cs.elder_status === 'OK' ? 'green' : cs.elder_status === 'WARNING' ? 'amber' : 'red'}`;
-    document.getElementById('ov-elder-msg').textContent = cs.elder_status_zh;
+    document.getElementById('ov-elder-msg').textContent = loc(cs.elder_status_zh);
 
     const ovr = document.getElementById('ov-pe-override');
-    if (cs.override_reason) { ovr.textContent = '⚠ ' + cs.override_reason; ovr.classList.remove('hidden'); }
+    if (cs.override_reason) { ovr.textContent = '⚠ ' + loc(cs.override_reason); ovr.classList.remove('hidden'); }
     else { ovr.classList.add('hidden'); }
   }
 
@@ -2138,13 +1998,13 @@ function renderOverviewTab() {
     document.getElementById('ov-sc-broker').textContent = sc.broker;
     document.getElementById('ov-sc-equity').textContent = fmtUsd(sc.equity_usd);
     document.getElementById('ov-sc-pos').textContent = `${sc.open_positions} / ${sc.max_positions}`;
-    document.getElementById('ov-sc-daily-r').textContent = `今 ${sc.daily_r > 0 ? '+' : ''}${sc.daily_r}R`;
-    document.getElementById('ov-sc-weekly-r').textContent = `週 ${sc.weekly_r > 0 ? '+' : ''}${sc.weekly_r}R`;
+    document.getElementById('ov-sc-daily-r').textContent = `${tr('今', '1D')} ${sc.daily_r > 0 ? '+' : ''}${sc.daily_r}R`;
+    document.getElementById('ov-sc-weekly-r').textContent = `${tr('週', '1W')} ${sc.weekly_r > 0 ? '+' : ''}${sc.weekly_r}R`;
     const smp = document.getElementById('ov-sc-month-pnl');
     smp.textContent = fmtUsd(sc.monthly_realized_pnl_usd);
     smp.className = sc.monthly_realized_pnl_usd >= 0 ? 'pos' : 'neg';
     const b = document.getElementById('ov-sc-status-badge');
-    b.textContent = sc.status === 'OK' ? '可操作' : '熔斷鎖定';
+    b.textContent = sc.status === 'OK' ? tr('可操作', 'ACTIVE') : tr('熔斷鎖定', 'HALTED');
     b.className = `badge ${sc.status === 'OK' ? 'badge-green' : 'badge-red'}`;
   }
 
@@ -2154,8 +2014,8 @@ function renderOverviewTab() {
     topBox.innerHTML = tops.map((r, idx) => `
       <div class="mini-item">
         <div>
-          <span class="ticker-inline"><strong>#${idx + 1} ${r.symbol}</strong>${chartIconBtn(r.symbol)}</span> <span class="muted">${r.name}</span>
-          <div class="small-note">SCTR ${r.sctr_score} ｜ ${tr('下跌日超額RS', 'Down-Day RS')} ${fmtPct(r.down_day_rs)} ${r.rs_new_high ? (isEn() ? '｜ ★ RS 60D High' : '｜ ★ RS近60高') : ''}</div>
+          <span class="ticker-inline"><strong>#${idx + 1} ${r.symbol}</strong>${chartIconBtn(r.symbol)}</span> <span class="muted">${loc(r.name)}</span>
+          <div class="small-note">SCTR ${r.sctr_score} | ${tr('下跌日超額RS', 'Down-Day RS')} ${fmtPct(r.down_day_rs)} ${r.rs_new_high ? (isEn() ? '| ★ RS 60D High' : '| ★ RS近60高') : ''}</div>
         </div>
         <div style="text-align:right">
           <span class="badge badge-green">Deemer ${r.deemer_score}</span>
@@ -2202,12 +2062,12 @@ function renderEtfTable() {
     tbody.innerHTML = `<tr><td colspan="16" class="muted">${tr('尚未取得 ETF 掃描數據。', 'No ETF scan data yet.')}</td></tr>`;
     return;
   }
-  document.getElementById('etf-asof').textContent = `資料日期：${scan.data_as_of || '--'} (${(scan.mode || '').toUpperCase()})`;
+  document.getElementById('etf-asof').textContent = `${tr('資料日期：', 'As of: ')}${scan.data_as_of || '--'} (${(scan.mode || '').toUpperCase()})`;
 
   ddBox.innerHTML = (scan.down_day_leaders || []).map(r => `
     <div class="dd-chip" style="cursor:pointer" onclick="openLiveChart('${r.symbol}')">
       <strong>${r.symbol} <span class="${r.down_day_rs >= 0 ? 'pos' : 'neg'}">${fmtPct(r.down_day_rs)}</span></strong>
-      <span>${r.name} (Deemer ${r.deemer_score})</span>
+      <span>${loc(r.name)} (Deemer ${r.deemer_score})</span>
     </div>
   `).join('');
 
@@ -2216,7 +2076,7 @@ function renderEtfTable() {
   const rows = scan.rankings.filter(r => {
     if (cat === 'ALL' && r.tactical) return false;
     if (cat !== 'ALL' && r.category !== cat) return false;
-    if (q && !(r.symbol.toLowerCase().includes(q) || r.name.toLowerCase().includes(q))) return false;
+    if (q && !(r.symbol.toLowerCase().includes(q) || r.name.toLowerCase().includes(q) || loc(r.name).toLowerCase().includes(q))) return false;
     return true;
   });
 
@@ -2224,7 +2084,7 @@ function renderEtfTable() {
     <tr>
       <td>${i + 1}</td>
       <td><span class="ticker-inline"><strong>${r.symbol}</strong>${chartIconBtn(r.symbol)}</span></td>
-      <td>${r.name}</td>
+      <td>${loc(r.name)}</td>
       <td><span class="muted">${r.category}</span></td>
       <td>$${r.price.toFixed(2)}</td>
       <td><strong>${r.deemer_score}</strong></td>
@@ -2237,7 +2097,7 @@ function renderEtfTable() {
       <td class="${r.down_day_rs >= 0 ? 'pos' : 'neg'}">${fmtPct(r.down_day_rs)}</td>
       <td>${r.rs_new_high ? `<span class="badge badge-green">${tr('新高', 'HIGH')}</span>` : '<span class="muted">-</span>'}</td>
       <td>${r.dual_momentum ? '<span class="badge badge-blue">PASS</span>' : '<span class="muted">-</span>'}</td>
-      <td>${r.trend_state}</td>
+      <td>${loc(r.trend_state)}</td>
     </tr>
   `).join('');
 }
@@ -2253,12 +2113,14 @@ function renderVcpTable() {
   const scan = STATE.vcp_scan;
   const tbody = document.getElementById('vcp-tbody');
   if (!scan || !scan.candidates) {
-    tbody.innerHTML = '<tr><td colspan="14" class="muted">尚未取得 Minervini VCP 掃描數據。</td></tr>';
+    tbody.innerHTML = `<tr><td colspan="14" class="muted">${tr('尚未取得 Minervini VCP 掃描數據。', 'No Minervini VCP scan data yet.')}</td></tr>`;
     return;
   }
-  const disc = scan.dynamic_discovered ? `（含動態發現 +${scan.dynamic_discovered}）` : '';
-  document.getElementById('vcp-summary-text').textContent =
-    `掃描 ${scan.total_scanned} 檔${disc} → Stage-2 通過 ${scan.stage2_passed} 檔 → 貼近樞紐/突破 ${scan.actionable_count} 檔`;
+  const disc = scan.dynamic_discovered ? tr(`（含動態發現 +${scan.dynamic_discovered}）`, ` (+${scan.dynamic_discovered} dynamic)`) : '';
+  document.getElementById('vcp-summary-text').textContent = tr(
+    `掃描 ${scan.total_scanned} 檔${disc} → Stage-2 通過 ${scan.stage2_passed} 檔 → 貼近樞紐/突破 ${scan.actionable_count} 檔`,
+    `Scanned ${scan.total_scanned}${disc} → ${scan.stage2_passed} Stage-2 → ${scan.actionable_count} Actionable`
+  );
 
   const f = STATE.vcpFilter;
   const list = scan.candidates.filter(c => {
@@ -2277,11 +2139,11 @@ function renderVcpTable() {
     const gCls = c.grade.startsWith('A+') ? 'badge-green' : c.grade.startsWith('A') ? 'badge-blue' : c.grade.startsWith('B') ? 'badge-amber' : 'badge-neutral';
     const stopCls = c.stop_dist_pct <= 5 ? 'pos' : c.stop_dist_pct <= 8 ? '' : 'neg';
     const alignLabel = c.sector_aligned
-      ? (c.aligned_via && c.aligned_via !== c.sector_etf ? `<span class="badge badge-green">★${c.aligned_via}</span>` : '<span class="badge badge-green">★強勢</span>')
+      ? (c.aligned_via && c.aligned_via !== c.sector_etf ? `<span class="badge badge-green">★${c.aligned_via}</span>` : `<span class="badge badge-green">${tr('★強勢', '★TOP')}</span>`)
       : '';
-    const earnTag = c.earnings_warning ? `<div class="small-note" style="color:#FB7185">⏰ ${c.days_to_earnings}天後財報</div>` : '';
+    const earnTag = c.earnings_warning ? `<div class="small-note" style="color:#FB7185">⏰ ${tr(`${c.days_to_earnings}天後財報`, `Earnings in ${c.days_to_earnings}d`)}</div>` : '';
     const rsEarlyTag = c.rs_new_high_before_price
-      ? '<div style="margin-top:2px"><span class="badge badge-blue">RS先行創高</span></div>'
+      ? `<div style="margin-top:2px"><span class="badge badge-blue">${tr('RS先行創高', 'RS Early High')}</span></div>`
       : (c.rs_line_60d_high ? '<div style="margin-top:2px"><span class="badge badge-neutral">RS 60H</span></div>' : '');
     const extV = c.ext_21ema_atr;
     const extTag = (extV != null && !isNaN(extV))
@@ -2291,14 +2153,14 @@ function renderVcpTable() {
 
     return `
       <tr>
-        <td><span class="ticker-inline"><strong>${c.symbol}</strong>${chartIconBtn(c.symbol)}</span><div class="small-note">${c.theme || ''}</div>${earnTag}</td>
-        <td><span class="badge ${gCls}">${c.grade}</span></td>
+        <td><span class="ticker-inline"><strong>${c.symbol}</strong>${chartIconBtn(c.symbol)}</span><div class="small-note">${loc(c.theme || '')}</div>${earnTag}</td>
+        <td><span class="badge ${gCls}">${loc(c.grade)}</span></td>
         <td><strong>${c.vcp_score}</strong></td>
         <td>${c.rs_rank}${rsEarlyTag}</td>
         <td>${c.template_score}</td>
         <td>${c.sector_etf} ${alignLabel}</td>
         <td>$${px.toFixed(2)} ${lq ? '<span class="live-pill">LIVE</span>' : ''}<div class="${chg >= 0 ? 'pos' : 'neg'}" style="font-size:11px">${fmtPct(chg)}</div>${extTag}</td>
-        <td>${c.setup_status}</td>
+        <td>${loc(c.setup_status)}</td>
         <td>${c.contractions}</td>
         <td><span class="${c.vol_dryup_ratio <= 0.70 ? 'pos' : ''}">${c.vol_dryup_ratio}x</span> <span class="muted">/ ${pRvol}x</span></td>
         <td><strong>$${c.pivot_buy.toFixed(2)}</strong> <span class="muted">(${fmtPct(distPiv)})</span></td>
@@ -2309,14 +2171,14 @@ function renderVcpTable() {
         </td>
       </tr>
     `;
-  }).join('') || '<tr><td colspan="14" class="muted">此篩選條件下無候選標的。</td></tr>';
+  }).join('') || `<tr><td colspan="14" class="muted">${tr('此篩選條件下無候選標的。', 'No candidates match this filter.')}</td></tr>`;
 }
 
 function renderSmallCapCards() {
   const scan = STATE.smallcap_scan;
   const box = document.getElementById('smallcap-cards');
   if (!scan || !scan.movers || !scan.movers.length) {
-    box.innerHTML = '<div class="card"><p class="muted">目前尚無符合嚴格市值與漲幅門檻的小體量爆升候選股。</p></div>';
+    box.innerHTML = `<div class="card"><p class="muted">${tr('目前尚無符合嚴格市值與漲幅門檻的小體量爆升候選股。', 'No small-cap movers meet strict market-cap and momentum criteria.')}</p></div>`;
     return;
   }
 
@@ -2326,35 +2188,35 @@ function renderSmallCapCards() {
     const estStop = (m.day_low && m.day_low < m.price && ((m.price - m.day_low) / m.price) <= 0.1) ? m.day_low.toFixed(2) : (m.price * 0.92).toFixed(2);
     const engineChoice = (m.setup_type || '').startsWith('C2') ? 'EP_GAP' : 'SMALLCAP_INTRA';
     const filingsHtml = (dil.filings || []).slice(0, 3).map(f =>
-      `<div>• [${f.form}] ${f.date} (${f.days_ago}天前) — ${f.description}</div>`
+      `<div>• [${f.form}] ${f.date} (${f.days_ago}${tr('天前', 'd ago')}) — ${f.description}</div>`
     ).join('');
     const newsHtml = (m.news || []).map(n => `<li>${n.title} <span class="muted">(${n.publisher} ${n.published || ''})</span></li>`).join('');
-    const warnHtml = (m.checklist_warnings || []).map(w => `<div class="sc-warn">⚠ ${w}</div>`).join('');
+    const warnHtml = (m.checklist_warnings || []).map(w => `<div class="sc-warn">⚠ ${loc(w)}</div>`).join('');
     const pRvol = m.projected_rvol != null ? m.projected_rvol : m.rvol;
-    const extHtml = m.ext_price ? `<span class="badge badge-blue" style="margin-left:6px">${m.ext_label} $${m.ext_price.toFixed(2)} (${fmtPct(m.ext_change_pct)})</span>` : '';
+    const extHtml = m.ext_price ? `<span class="badge badge-blue" style="margin-left:6px">${loc(m.ext_label)} $${m.ext_price.toFixed(2)} (${fmtPct(m.ext_change_pct)})</span>` : '';
 
     return `
       <div class="card">
         <div class="card-header">
           <div>
-            <h3>${m.symbol} <span class="muted" style="font-weight:400">${m.company}</span></h3>
-            <span class="badge badge-blue">${m.setup_type}</span>
+            <h3><span class="ticker-inline">${m.symbol}${chartIconBtn(m.symbol)}</span> <span class="muted" style="font-weight:400">${m.company}</span></h3>
+            <span class="badge badge-blue">${loc(m.setup_type)}</span>
           </div>
-          <span class="badge ${m.readiness_score >= 70 ? 'badge-green' : m.readiness_score >= 50 ? 'badge-amber' : 'badge-red'}">備戰分 ${m.readiness_score}</span>
+          <span class="badge ${m.readiness_score >= 70 ? 'badge-green' : m.readiness_score >= 50 ? 'badge-amber' : 'badge-red'}">${tr('備戰分', 'Score')} ${m.readiness_score}</span>
         </div>
         <div class="sc-card-meta">
           <div class="sc-price">$${Number(m.price).toFixed(2)} <span class="${m.change_pct >= 0 ? 'pos' : 'neg'}">${fmtPct(m.change_pct)}</span>${extHtml}</div>
-          <div class="muted">RVOL: <strong>${pRvol}x</strong> ｜ 市值: ${m.market_cap_m ? `$${m.market_cap_m}M` : 'N/A'}</div>
+          <div class="muted">RVOL: <strong>${pRvol}x</strong> | ${tr('市值', 'Mkt Cap')}: ${m.market_cap_m ? `$${m.market_cap_m}M` : 'N/A'}</div>
         </div>
         <div style="margin-bottom:8px">
-          <span class="badge ${dCls}">SEC 稀釋防線：${dil.risk_level || 'UNKNOWN'}</span>
-          <div class="small-note">${dil.label_zh || ''} ${dil.edgar_url ? `<a href="${dil.edgar_url}" target="_blank">查看 EDGAR ↗</a>` : ''}</div>
+          <span class="badge ${dCls}">${tr('SEC 稀釋防線：', 'SEC Dilution Shield: ')}${dil.risk_level || 'UNKNOWN'}</span>
+          <div class="small-note">${loc(dil.label_zh || '')} ${dil.edgar_url ? `<a href="${dil.edgar_url}" target="_blank">${tr('查看 EDGAR ↗', 'EDGAR ↗')}</a>` : ''}</div>
           ${filingsHtml ? `<div class="small-note" style="color:#FB7185">${filingsHtml}</div>` : ''}
         </div>
-        <div class="small-note"><strong>策略：</strong>${m.setup_action}</div>
+        <div class="small-note"><strong>${tr('策略：', 'Plan: ')}</strong>${loc(m.setup_action)}</div>
         ${(newsHtml || filingsHtml || warnHtml) ? `
           <details class="inline-drawer" style="margin-top:8px">
-            <summary>新聞催化與 SEC 申報詳情 (${(m.news || []).length} 新聞 · ${(dil.filings || []).length} 申報)</summary>
+            <summary>${tr(`新聞催化與 SEC 申報詳情 (${(m.news || []).length} 新聞 · ${(dil.filings || []).length} 申報)`, `Catalyst News & SEC Filings (${(m.news || []).length} news · ${(dil.filings || []).length} filings)`)}</summary>
             <div style="margin-top:8px">
               ${filingsHtml ? `<div class="small-note" style="color:#FB7185;margin-bottom:6px">${filingsHtml}</div>` : ''}
               ${newsHtml ? `<ul class="sc-news">${newsHtml}</ul>` : ''}
@@ -2363,8 +2225,8 @@ function renderSmallCapCards() {
           </details>
         ` : ''}
         <div style="margin-top:12px;display:flex;justify-content:flex-end;gap:8px">
-          <button class="btn btn-sm btn-outline" onclick="openLiveChart('${m.symbol}')">K 線</button>
-          <button class="btn btn-sm btn-solid" onclick="sendToCalc('${m.symbol}', '${engineChoice}', ${m.price}, ${estStop})">算倉 →</button>
+          <button class="btn btn-sm btn-outline" onclick="openLiveChart('${m.symbol}')">${tr('K 線', 'Chart')}</button>
+          <button class="btn btn-sm btn-solid" onclick="sendToCalc('${m.symbol}', '${engineChoice}', ${m.price}, ${estStop})">${tr('算倉 →', 'Size →')}</button>
         </div>
       </div>
     `;
@@ -2388,7 +2250,7 @@ async function runRiskCalc() {
 
   if (!entry || !stop || stop >= entry) {
     outBox.classList.add('hidden');
-    badge.textContent = '請輸入有效進場價 (> 止損價)';
+    badge.textContent = tr('請輸入有效進場價 (> 止損價)', 'Enter valid entry (> stop)');
     badge.className = 'badge badge-neutral';
     return;
   }
@@ -2408,19 +2270,24 @@ async function runRiskCalc() {
 
   if (res.status !== 'ok') {
     outBox.classList.add('hidden');
-    badge.textContent = res.message || '試算失敗';
+    badge.textContent = loc(res.message) || tr('試算失敗', 'Calculation failed');
     badge.className = 'badge badge-red';
     return;
   }
 
   STATE.lastCalc = res;
   outBox.classList.remove('hidden');
-  badge.textContent = res.blocked ? '⛔ 觸發風控紅線 — 不建議下單' : `✓ 風控通過 (${res.broker} 專桶)`;
+  badge.textContent = res.blocked
+    ? tr('⛔ 觸發風控紅線 — 不建議下單', '⛔ RISK RULE BLOCKED — DO NOT ENTER')
+    : tr(`✓ 風控通過 (${res.broker} 專桶)`, `✓ RISK PASSED (${res.broker} Bucket)`);
   badge.className = `badge ${res.blocked ? 'badge-red' : 'badge-green'}`;
 
-  document.getElementById('out-shares').textContent = `${res.recommended_shares} 股`;
+  document.getElementById('out-shares').textContent = `${res.recommended_shares} ${tr('股', 'sh')}`;
   document.getElementById('out-pos').textContent = `${fmtUsd(res.position_usd)} (${res.position_pct_of_bucket}%)`;
-  document.getElementById('out-risk').textContent = `${fmtUsd(res.dollar_risk_usd)} (${res.risk_pct_of_bucket}% 桶 / ${res.risk_pct_of_total}% 總)`;
+  document.getElementById('out-risk').textContent = tr(
+    `${fmtUsd(res.dollar_risk_usd)} (${res.risk_pct_of_bucket}% 桶 / ${res.risk_pct_of_total}% 總)`,
+    `${fmtUsd(res.dollar_risk_usd)} (${res.risk_pct_of_bucket}% bkt / ${res.risk_pct_of_total}% tot)`
+  );
   document.getElementById('out-stop-pct').textContent = `${res.stop_dist_pct}%`;
 
   const extraWarnings = buildPreTradeInstitutionalWarnings(payload.symbol, res);
@@ -2429,21 +2296,26 @@ async function runRiskCalc() {
     const bg = w.level === 'red' ? 'rgba(244,63,94,0.16)' : w.level === 'amber' ? 'rgba(245,158,11,0.16)' : 'rgba(168,85,247,0.18)';
     const bd = w.level === 'red' ? 'rgba(251,113,133,0.4)' : w.level === 'amber' ? 'rgba(251,191,36,0.38)' : 'rgba(196,181,253,0.38)';
     const col = w.level === 'red' ? '#FDA4AF' : w.level === 'amber' ? '#FDE68A' : '#DDD6FE';
-    return `<div style="padding:8px 11px;margin:6px 0;border-radius:10px;background:${bg};border:1px solid ${bd};color:${col};font-size:12px;font-weight:500">• ${w.text}</div>`;
+    return `<div style="padding:8px 11px;margin:6px 0;border-radius:10px;background:${bg};border:1px solid ${bd};color:${col};font-size:12px;font-weight:500">• ${loc(w.text)}</div>`;
   }).join('');
 
   const tk = res.order_ticket;
-  document.getElementById('out-broker-title').textContent = `${tk.broker} 掛單範本 (${tk.symbol} × ${tk.quantity}股)`;
-  document.getElementById('out-ticket-text').textContent =
-    `[進場單]   ${tk.entry_order}\n[硬止損]   ${tk.stop_order}\n[減碼止盈] ${tk.partial_tp_order}`;
+  document.getElementById('out-broker-title').textContent = tr(
+    `${tk.broker} 掛單範本 (${tk.symbol} × ${tk.quantity}股)`,
+    `${tk.broker} Order Ticket (${tk.symbol} × ${tk.quantity} sh)`
+  );
+  document.getElementById('out-ticket-text').textContent = tr(
+    `[進場單]   ${tk.entry_order}\n[硬止損]   ${tk.stop_order}\n[減碼止盈] ${tk.partial_tp_order}`,
+    `[ENTRY]    ${tk.entry_order}\n[STOP]     ${tk.stop_order}\n[TAKE TP]  ${tk.partial_tp_order}`
+  );
 
   document.getElementById('out-ladder-tbody').innerHTML = (res.exit_ladder || []).map(row => `
     <tr>
-      <td><strong>${row.stage}</strong></td>
+      <td><strong>${loc(row.stage)}</strong></td>
       <td>$${Number(row.price).toFixed(2)}</td>
       <td class="${row.pct_from_entry >= 0 ? 'pos' : 'neg'}">${fmtPct(row.pct_from_entry)}</td>
       <td>${row.shares}</td>
-      <td>${row.action}</td>
+      <td>${loc(row.action)}</td>
     </tr>
   `).join('');
 }
@@ -2527,8 +2399,8 @@ function renderJournalAndAnalytics() {
 
     const pnlCls = ex.unrlPnl >= 0 ? 'pos' : 'neg';
     const pxHtml = ex.livePx != null
-      ? `<div class="small-note">現 $${ex.livePx.toFixed(2)}${ex.isLive ? ' <span class="live-pill">LIVE</span>' : ''}</div>`
-      : '<div class="small-note muted">無最新價</div>';
+      ? `<div class="small-note">${tr('現', 'Last')} $${ex.livePx.toFixed(2)}${ex.isLive ? ' <span class="live-pill">LIVE</span>' : ''}</div>`
+      : `<div class="small-note muted">${tr('無最新價', 'No quote')}</div>`;
     const unrlHtml = ex.unrlR != null
       ? `<strong class="${pnlCls}">${ex.unrlR >= 0 ? '+' : ''}${ex.unrlR.toFixed(2)}R</strong><div class="small-note ${pnlCls}">${ex.unrlPnl >= 0 ? '+' : ''}${fmtUsd(ex.unrlPnl)} (${fmtPct(ex.unrlPct)})</div>`
       : '<span class="muted">--</span>';
@@ -2537,7 +2409,7 @@ function renderJournalAndAnalytics() {
       : '<span class="small-note muted">--</span>';
     const sigHtml = ex.alerts.length
       ? `<div class="exit-sig-stack">${ex.alerts.map(a => `<span class="badge ${a.cls}">${a.label}</span>`).join('')}</div>`
-      : '<span class="badge badge-neutral">趨勢續抱</span>';
+      : `<span class="badge badge-neutral">${tr('趨勢續抱', 'Hold Trend')}</span>`;
 
     return `
       <tr>
@@ -2560,14 +2432,14 @@ function renderJournalAndAnalytics() {
         </td>
       </tr>
     `;
-  }).join('') || '<tr><td colspan="11" class="muted">目前無未平倉持倉。</td></tr>';
+  }).join('') || `<tr><td colspan="11" class="muted">${tr('目前無未平倉持倉。', 'No open positions.')}</td></tr>`;
 
   // Overview top Exit Desk urgent alert banner
   const strip = document.getElementById('ov-exit-alert-strip');
   const stripTxt = document.getElementById('ov-exit-alert-text');
   if (strip && stripTxt) {
     if (globalExitAlerts.length) {
-      stripTxt.innerHTML = `<strong>EXIT DESK 持倉動作提醒（${globalExitAlerts.length}）</strong>：${globalExitAlerts.slice(0, 4).join(' ｜ ')}`;
+      stripTxt.innerHTML = `<strong>${tr(`EXIT DESK 持倉動作提醒（${globalExitAlerts.length}）`, `EXIT DESK ALERTS (${globalExitAlerts.length})`)}</strong>: ${globalExitAlerts.slice(0, 4).join(' | ')}`;
       strip.classList.remove('hidden');
     } else {
       strip.classList.add('hidden');
@@ -2588,17 +2460,17 @@ function renderJournalAndAnalytics() {
       <td class="${t.return_pct >= 0 ? 'pos' : 'neg'}">${fmtPct(t.return_pct)}</td>
       <td class="${t.r_multiple >= 0 ? 'pos' : 'neg'}">${t.r_multiple >= 0 ? '+' : ''}${t.r_multiple}R</td>
       <td>${t.setup_grade}</td>
-      <td>${t.discipline_ok ? '<span class="badge badge-green">守紀</span>' : '<span class="badge badge-red">違紀</span>'}</td>
+      <td>${t.discipline_ok ? `<span class="badge badge-green">${tr('守紀', 'OK')}</span>` : `<span class="badge badge-red">${tr('違紀', 'VIOL')}</span>`}</td>
       <td>${t.rule_violation ? `[${t.rule_violation}] ` : ''}${t.notes || ''}</td>
       <td><button class="btn btn-sm btn-outline" onclick="removeTrade(${t.id})">✕</button></td>
     </tr>
-  `).join('') || '<tr><td colspan="12" class="muted">尚無已平倉歷史交易。</td></tr>';
+  `).join('') || `<tr><td colspan="12" class="muted">${tr('尚無已平倉歷史交易。', 'No closed trade history yet.')}</td></tr>`;
 }
 
 function renderEquityCurve(points) {
   const svg = document.getElementById('equity-curve-svg');
   if (!points.length) {
-    svg.innerHTML = `<text x="280" y="80" text-anchor="middle" fill="#64748B" font-size="12.5" font-family="Inter,Noto Sans TC,sans-serif">完成第一筆平倉後，自動繪製累積 R 資金曲線</text>`;
+    svg.innerHTML = `<text x="280" y="80" text-anchor="middle" fill="#64748B" font-size="12.5" font-family="Inter,Noto Sans TC,sans-serif">${tr('完成第一筆平倉後，自動繪製累積 R 資金曲線', 'Cumulative R equity curve renders after your first closed trade')}</text>`;
     return;
   }
   const vals = [0, ...points.map(p => p.cum_r)];
@@ -2630,7 +2502,7 @@ function renderEquityCurve(points) {
     <path d="${pathD}" fill="none" stroke="${strokeCol}" stroke-width="2.4" style="filter:drop-shadow(0 0 6px ${strokeCol}88)" />
     ${coords.slice(1).map((p, idx) => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.4" fill="${strokeCol}" stroke="#08080F" stroke-width="1.2"><title>${points[idx].symbol}: ${points[idx].r_multiple}R</title></circle>`).join('')}
     <circle cx="${lastPt[0].toFixed(1)}" cy="${lastPt[1].toFixed(1)}" r="6" fill="none" stroke="${strokeCol}" stroke-opacity="0.45" stroke-width="1.5" />
-    <text x="${padX}" y="15" text-anchor="start" fill="${strokeCol}" font-family="JetBrains Mono,monospace" font-size="12" font-weight="700">累積 ${lastVal >= 0 ? '+' : ''}${lastVal.toFixed(2)}R</text>
+    <text x="${padX}" y="15" text-anchor="start" fill="${strokeCol}" font-family="JetBrains Mono,monospace" font-size="12" font-weight="700">${tr('累積', 'Cum.')} ${lastVal >= 0 ? '+' : ''}${lastVal.toFixed(2)}R</text>
   `;
 }
 
@@ -2903,23 +2775,23 @@ function buildPreTradeInstitutionalWarnings(rawSymbol, calcRes) {
   // 1. Macro Event Pre-Trade De-Risk Check
   const cal = STATE.macro_desk && STATE.macro_desk.calendar;
   if (cal && cal.risk_flag === 'IMMINENT') {
-    out.push({ level: 'red', text: `宏觀事件警戒：${cal.flag_zh}（24h 內易跳空穿損，建議減半或觀望）` });
+    out.push({ level: 'red', text: tr(`宏觀事件警戒：${cal.flag_zh}（24h 內易跳空穿損，建議減半或觀望）`, `Macro Event Alert: ${loc(cal.flag_zh)} (high gap risk within 24h; halve size or wait)`) });
   } else if (cal && cal.risk_flag === 'CAUTION') {
-    out.push({ level: 'amber', text: `宏觀事件提醒：${cal.flag_zh}，新倉宜保留安全緩衝。` });
+    out.push({ level: 'amber', text: tr(`宏觀事件提醒：${cal.flag_zh}，新倉宜保留安全緩衝。`, `Macro Event Caution: ${loc(cal.flag_zh)} — keep safety cushion on new positions.`) });
   }
 
   // 2. ATR Extension Check (anti-chase vs 21 EMA)
   if (tech && tech.ext != null) {
     if (tech.ext > 3.0) {
-      out.push({ level: 'red', text: `乖離過熱警示：${sym} 現價距 21EMA 已達 +${tech.ext.toFixed(1)}× ATR（> 3× 勿追高，等回踩）` });
+      out.push({ level: 'red', text: tr(`乖離過熱警示：${sym} 現價距 21EMA 已達 +${tech.ext.toFixed(1)}× ATR（> 3× 勿追高，等回踩）`, `Overextended: ${sym} is +${tech.ext.toFixed(1)}× ATR above 21EMA (>3× — do not chase)`) });
     } else if (tech.ext >= 2.2) {
-      out.push({ level: 'amber', text: `乖離偏高：${sym} 距 21EMA +${tech.ext.toFixed(1)}× ATR，注意短線震盪回測。` });
+      out.push({ level: 'amber', text: tr(`乖離偏高：${sym} 距 21EMA +${tech.ext.toFixed(1)}× ATR，注意短線震盪回測。`, `Extended: ${sym} is +${tech.ext.toFixed(1)}× ATR above 21EMA — watch for pullback.`) });
     }
   }
 
   // 3. Earnings Proximity Check
   if (tech && tech.dte != null && tech.dte >= 0 && tech.dte <= 6) {
-    out.push({ level: 'red', text: `財報防雷：${sym} 預計 ${tech.dte} 天後公布財報，無厚利緩衝禁賭財報跳空！` });
+    out.push({ level: 'red', text: tr(`財報防雷：${sym} 預計 ${tech.dte} 天後公布財報，無厚利緩衝禁賭財報跳空！`, `Earnings Shield: ${sym} reports in ${tech.dte}d — do not gamble into earnings without profit cushion!`) });
   }
 
   // 4. 60-Day Pearson Correlation vs Every Open Trade
@@ -2932,9 +2804,9 @@ function buildPreTradeInstitutionalWarnings(rawSymbol, calcRes) {
     else if (r >= 0.60) modCorrs.push(`${ot.symbol} (r=${r.toFixed(2)})`);
   }
   if (hiCorrs.length) {
-    out.push({ level: 'red', text: `高相關假分散警告：${sym} 與現有持倉 ${hiCorrs.join('、')} 近 60 日相關性 ≥ 0.75，實際等於加倍單押！` });
+    out.push({ level: 'red', text: tr(`高相關假分散警告：${sym} 與現有持倉 ${hiCorrs.join('、')} 近 60 日相關性 ≥ 0.75，實際等於加倍單押！`, `High Correlation Warning: ${sym} has 60D r ≥ 0.75 with ${hiCorrs.join(', ')} — doubles single-bet risk!`) });
   } else if (modCorrs.length) {
-    out.push({ level: 'amber', text: `中度相關提醒：${sym} 與 ${modCorrs.join('、')} 相關係數 0.60–0.74。` });
+    out.push({ level: 'amber', text: tr(`中度相關提醒：${sym} 與 ${modCorrs.join('、')} 相關係數 0.60–0.74。`, `Moderate Correlation: ${sym} vs ${modCorrs.join(', ')} (r = 0.60–0.74).`) });
   }
 
   // 5. Sector Concentration Check (IBKR 85% bucket > 35%)
@@ -2950,7 +2822,7 @@ function buildPreTradeInstitutionalWarnings(rawSymbol, calcRes) {
     }
     const newSecPct = ((existingSecUsd + Number(calcRes.position_usd)) / coreEq) * 100;
     if (existingSecUsd > 0 && newSecPct > 35) {
-      out.push({ level: 'red', text: `板塊集中度超標：計入 ${sym} 後 [${tech.grp || tech.sec}] 將佔主帳戶 ${newSecPct.toFixed(1)}%（上限 35%）` });
+      out.push({ level: 'red', text: tr(`板塊集中度超標：計入 ${sym} 後 [${tech.grp || tech.sec}] 將佔主帳戶 ${newSecPct.toFixed(1)}%（上限 35%）`, `Sector Cap Exceeded: adding ${sym} lifts [${tech.grp || tech.sec}] to ${newSecPct.toFixed(1)}% of Core Bucket (cap 35%)`) });
     }
   }
   return out;
@@ -2999,35 +2871,35 @@ function evaluateTradeExitSignals(t) {
 
   const alerts = [];
   if (livePx != null && curStop > 0 && livePx <= curStop) {
-    alerts.push({ label: '⛔ 觸及止損價', cls: 'badge-red', urgent: true });
+    alerts.push({ label: tr('⛔ 觸及止損價', '⛔ Stop Breached'), cls: 'badge-red', urgent: true });
   }
   if (unrlR != null) {
     if (unrlR >= 3.0) {
-      alerts.push({ label: '🏆 達 +3R 移動追蹤', cls: 'badge-green', urgent: true });
+      alerts.push({ label: tr('🏆 達 +3R 移動追蹤', '🏆 +3R Trail Runner'), cls: 'badge-green', urgent: true });
     } else if (unrlR >= 2.0) {
-      alerts.push({ label: '💰 達 +2R → 減碼 1/3', cls: 'badge-green', urgent: true });
+      alerts.push({ label: tr('💰 達 +2R → 減碼 1/3', '💰 +2R -> Trim 1/3'), cls: 'badge-green', urgent: true });
     } else if (unrlR >= 1.0 && !isBe) {
-      alerts.push({ label: '🟢 達 +1R → 移至保本', cls: 'badge-green', urgent: true });
+      alerts.push({ label: tr('🟢 達 +1R → 移至保本', '🟢 +1R -> Move to BE'), cls: 'badge-green', urgent: true });
     }
   }
   if (tech && livePx != null) {
     if (tech.s50 > 0 && livePx < tech.s50) {
-      alerts.push({ label: '⚠️ 跌破 50 SMA', cls: 'badge-red', urgent: true });
+      alerts.push({ label: tr('⚠️ 跌破 50 SMA', '⚠️ Below 50 SMA'), cls: 'badge-red', urgent: true });
     } else if (tech.e21 > 0 && livePx < tech.e21) {
-      alerts.push({ label: '⚠️ 跌破 21 EMA', cls: 'badge-amber', urgent: true });
+      alerts.push({ label: tr('⚠️ 跌破 21 EMA', '⚠️ Below 21 EMA'), cls: 'badge-amber', urgent: true });
     }
     if (chandelier > curStop && livePx < chandelier && unrlR > 0.5) {
-      alerts.push({ label: '📉 破 Chandelier', cls: 'badge-amber', urgent: false });
+      alerts.push({ label: tr('📉 破 Chandelier', '📉 Below Chandelier'), cls: 'badge-amber', urgent: false });
     }
     if (tech.s50 > 0 && ((livePx / tech.s50) - 1) * 100 >= 35) {
-      alerts.push({ label: '🔥 高潮乖離 >35%', cls: 'badge-amber', urgent: true });
+      alerts.push({ label: tr('🔥 高潮乖離 >35%', '🔥 Climax Ext >35%'), cls: 'badge-amber', urgent: true });
     }
     if (tech.dte != null && tech.dte >= 0 && tech.dte <= 5 && unrlPct < 12) {
-      alerts.push({ label: `📅 ${tech.dte}日財報·緩衝不足`, cls: 'badge-red', urgent: true });
+      alerts.push({ label: tr(`📅 ${tech.dte}日財報·緩衝不足`, `📅 Earnings ${tech.dte}d · Thin Cushion`), cls: 'badge-red', urgent: true });
     }
   }
   if (daysHeld >= 10 && unrlR != null && unrlR < 0.5) {
-    alerts.push({ label: `⏳ 時間止損 (${daysHeld}D)`, cls: 'badge-amber', urgent: false });
+    alerts.push({ label: tr(`⏳ 時間止損 (${daysHeld}D)`, `⏳ Time Stop (${daysHeld}D)`), cls: 'badge-amber', urgent: false });
   }
 
   return {
@@ -3054,17 +2926,17 @@ function renderPortfolioStressDesk(openTrades) {
   if (!openTrades || !openTrades.length) {
     betaEl.textContent = '0.0%';
     betaEl.className = 'num';
-    document.getElementById('st-beta-sub').textContent = '目前空倉 · 等效 $0 SPY';
+    document.getElementById('st-beta-sub').textContent = tr('目前空倉 · 等效 $0 SPY', 'Flat · Eqv. $0 SPY');
     document.getElementById('st-top-sec').textContent = '--';
     document.getElementById('st-top-sec').className = 'num';
-    document.getElementById('st-top-sec-sub').textContent = '上限 ≤ 35% 桶資金';
+    document.getElementById('st-top-sec-sub').textContent = tr('上限 ≤ 35% 桶資金', 'Cap ≤ 35% bucket');
     document.getElementById('st-gap-spy').textContent = '$0';
     document.getElementById('st-gap-spy').className = 'num';
-    document.getElementById('st-gap-spy-sub').textContent = '0.00% 總資金';
+    document.getElementById('st-gap-spy-sub').textContent = tr('0.00% 總資金', '0.00% total equity');
     document.getElementById('st-gap-atr').textContent = '$0';
     document.getElementById('st-gap-atr').className = 'num';
-    document.getElementById('st-gap-atr-sub').textContent = '開倉後自動估算穿損風險';
-    document.getElementById('st-corr-alerts').innerHTML = '<span>尚無未平倉部位。開倉後此區會即時計算兩兩 60 日相關性、板塊集中度與隔夜跳空穿損金額。</span>';
+    document.getElementById('st-gap-atr-sub').textContent = tr('開倉後自動估算穿損風險', 'Auto-estimated once positions open');
+    document.getElementById('st-corr-alerts').innerHTML = `<span>${tr('尚無未平倉部位。開倉後此區會即時計算兩兩 60 日相關性、板塊集中度與隔夜跳空穿損金額。', 'No open positions. Once logged, pairwise 60D Pearson correlations, sector concentration, and overnight gap risk compute automatically.')}</span>`;
     return;
   }
 
@@ -3092,7 +2964,7 @@ function renderPortfolioStressDesk(openTrades) {
   const betaPct = (betaWeightedUsd / totalEq) * 100;
   betaEl.textContent = `${betaPct.toFixed(1)}%`;
   betaEl.className = `num ${betaPct > 110 ? 'warn-red' : (betaPct > 80 ? 'warn-hi' : '')}`;
-  document.getElementById('st-beta-sub').textContent = `等效 ${fmtUsd(betaWeightedUsd)} SPY`;
+  document.getElementById('st-beta-sub').textContent = `${tr('等效', 'Eqv.')} ${fmtUsd(betaWeightedUsd)} SPY`;
 
   const sortedSec = Object.entries(secBuckets).sort((a, b) => b[1] - a[1]);
   const [topSecName, topSecVal] = sortedSec[0];
@@ -3107,13 +2979,13 @@ function renderPortfolioStressDesk(openTrades) {
   const gSpyEl = document.getElementById('st-gap-spy');
   gSpyEl.textContent = `-${fmtUsd(spyGapLoss)}`;
   gSpyEl.className = `num ${spyGapPct >= 4 ? 'warn-red' : (spyGapPct >= 2 ? 'warn-hi' : '')}`;
-  document.getElementById('st-gap-spy-sub').textContent = `-${spyGapPct.toFixed(2)}% 總資金`;
+  document.getElementById('st-gap-spy-sub').textContent = `-${spyGapPct.toFixed(2)}% ${tr('總資金', 'total equity')}`;
 
   const atrGapPct = (gapAtrLoss / totalEq) * 100;
   const gAtrEl = document.getElementById('st-gap-atr');
   gAtrEl.textContent = `-${fmtUsd(gapAtrLoss)}`;
   gAtrEl.className = `num ${atrGapPct >= 5 ? 'warn-red' : (atrGapPct >= 2.5 ? 'warn-hi' : '')}`;
-  document.getElementById('st-gap-atr-sub').textContent = `-${atrGapPct.toFixed(2)}% 總資金（相對進場價）`;
+  document.getElementById('st-gap-atr-sub').textContent = tr(`-${atrGapPct.toFixed(2)}% 總資金（相對進場價）`, `-${atrGapPct.toFixed(2)}% equity (vs entry)`);
 
   // Pairwise 60D correlations among distinct open tickers
   const uniqSyms = Array.from(new Set(openTrades.map(t => t.symbol)));
@@ -3123,11 +2995,11 @@ function renderPortfolioStressDesk(openTrades) {
       const r = computePearson60(uniqSyms[i], uniqSyms[j]);
       if (r == null) continue;
       if (r >= 0.75) {
-        pairHtml.push(`<span class="badge badge-red">⚠ ${uniqSyms[i]}×${uniqSyms[j]} r=${r.toFixed(2)} (高相關)</span>`);
+        pairHtml.push(`<span class="badge badge-red">⚠ ${uniqSyms[i]}×${uniqSyms[j]} r=${r.toFixed(2)} (${tr('高相關', 'High Corr')})</span>`);
       } else if (r >= 0.55) {
         pairHtml.push(`<span class="badge badge-amber">${uniqSyms[i]}×${uniqSyms[j]} r=${r.toFixed(2)}</span>`);
       } else {
-        pairHtml.push(`<span class="badge badge-green">${uniqSyms[i]}×${uniqSyms[j]} r=${r.toFixed(2)} (分散佳)</span>`);
+        pairHtml.push(`<span class="badge badge-green">${uniqSyms[i]}×${uniqSyms[j]} r=${r.toFixed(2)} (${tr('分散佳', 'Diversified')})</span>`);
       }
     }
   }
@@ -3135,7 +3007,7 @@ function renderPortfolioStressDesk(openTrades) {
     `<span class="badge badge-neutral">${k} ${((v / totalEq) * 100).toFixed(0)}%</span>`
   ).join('');
   document.getElementById('st-corr-alerts').innerHTML =
-    secPills + (pairHtml.length ? pairHtml.join('') : '<span style="margin-left:4px">（需 ≥ 2 檔不同持倉方可顯示兩兩相關係數）</span>');
+    secPills + (pairHtml.length ? pairHtml.join('') : `<span style="margin-left:4px">${tr('（需 ≥ 2 檔不同持倉方可顯示兩兩相關係數）', '(Requires ≥ 2 distinct positions to show pairwise correlations)')}</span>`);
 }
 
 function renderMacroDesk() {
@@ -3149,9 +3021,9 @@ function renderMacroDesk() {
   if (!ddGrid || !calList) return;
 
   if (!mac) {
-    ddGrid.innerHTML = '<div class="body-muted">尚未產生宏觀台數據（下次排程掃描將自動生成）。</div>';
+    ddGrid.innerHTML = `<div class="body-muted">${tr('尚未產生宏觀台數據（下次排程掃描將自動生成）。', 'No macro desk snapshot yet (auto-generated on next scheduled scan).')}</div>`;
     if (crossGrid) crossGrid.innerHTML = '';
-    calList.innerHTML = '<div class="small-note light">尚未載入宏觀事件日曆。</div>';
+    calList.innerHTML = `<div class="small-note light">${tr('尚未載入宏觀事件日曆。', 'Macro calendar not loaded yet.')}</div>`;
     return;
   }
 
@@ -3161,13 +3033,13 @@ function renderMacroDesk() {
     Number((df.QQQ && df.QQQ.distribution_count) || 0)
   );
   if (ddBadge) {
-    ddBadge.textContent = maxDd >= 5 ? `O'NEIL 派發警戒 (${maxDd}D)` : `O'NEIL D-DAYS / FTD`;
+    ddBadge.textContent = maxDd >= 5 ? tr(`O'NEIL 派發警戒 (${maxDd}D)`, `O'NEIL D-DAY ALERT (${maxDd}D)`) : `O'NEIL D-DAYS / FTD`;
     ddBadge.className = `tag ${maxDd >= 5 ? 'tag-terracotta' : (maxDd >= 3 ? 'tag-butter' : 'tag-mint')}`;
   }
 
   ddGrid.innerHTML = ['SPY', 'QQQ'].map(sym => {
     const d = df[sym];
-    if (!d || d.error) return `<div class="dd-card"><strong>${sym}</strong> 數據不足</div>`;
+    if (!d || d.error) return `<div class="dd-card"><strong>${sym}</strong> ${tr('數據不足', 'Insufficient data')}</div>`;
     const cls = d.dd_status === 'HIGH_RISK' ? 'badge-red' : (d.dd_status === 'PRESSURE' ? 'badge-amber' : 'badge-green');
     const ftdCls = d.ftd_state === 'FTD_CONFIRMED' || d.ftd_state === 'CONFIRMED_UPTREND'
       ? 'badge-green'
@@ -3177,13 +3049,13 @@ function renderMacroDesk() {
       <div class="dd-card">
         <div class="dd-card-top">
           <span class="dd-sym">${sym}</span>
-          <span class="badge ${cls}">派發 ${d.dd_label}</span>
+          <span class="badge ${cls}">${tr('派發', 'D-Days')} ${loc(d.dd_label)}</span>
         </div>
-        <div class="dd-ftd-line"><span class="badge ${ftdCls}">${d.ftd_label}</span></div>
+        <div class="dd-ftd-line"><span class="badge ${ftdCls}">${loc(d.ftd_label)}</span></div>
         <div class="dd-dates">
-          ${datesTxt ? `近 25 日派發：${datesTxt}` : '近 25 日無有效放量派發日'}
-          ${d.expired_by_5pct_rally ? ` · 已因 +5% 漲幅失效 ${d.expired_by_5pct_rally} 日` : ''}
-          <div>波段低點 $${d.swing_low} (${(d.swing_low_date || '').slice(5)}) ｜ 距 60D 高 ${d.off_60d_high_pct >= 0 ? '+' : ''}${d.off_60d_high_pct}%</div>
+          ${datesTxt ? `${tr('近 25 日派發：', 'Last 25D D-Days: ')}${datesTxt}` : tr('近 25 日無有效放量派發日', 'No active distribution days in past 25 sessions')}
+          ${d.expired_by_5pct_rally ? tr(` · 已因 +5% 漲幅失效 ${d.expired_by_5pct_rally} 日`, ` · ${d.expired_by_5pct_rally} expired by +5% rally`) : ''}
+          <div>${tr('波段低點', 'Swing Low')} $${d.swing_low} (${(d.swing_low_date || '').slice(5)}) | ${tr('距 60D 高', 'vs 60D High')} ${d.off_60d_high_pct >= 0 ? '+' : ''}${d.off_60d_high_pct}%</div>
         </div>
       </div>
     `;
@@ -3192,46 +3064,46 @@ function renderMacroDesk() {
   if (crossGrid) {
     crossGrid.innerHTML = (mac.cross_asset || []).map(item => `
       <div class="cross-tile tone-${item.tone || 'neutral'}">
-        <div class="cross-label">${item.label}</div>
+        <div class="cross-label">${loc(item.label)}</div>
         <div class="cross-val num">${item.value}</div>
-        <div class="cross-sub num">${item.sub}</div>
-        <div class="cross-note">${item.note}</div>
+        <div class="cross-sub num">${loc(item.sub)}</div>
+        <div class="cross-note">${loc(item.note)}</div>
       </div>
     `).join('');
   }
 
   const cal = mac.calendar || {};
   if (calFlag) {
-    calFlag.textContent = cal.flag_zh || 'MACRO CALENDAR';
+    calFlag.textContent = loc(cal.flag_zh) || 'MACRO CALENDAR';
     calFlag.className = `tag ${cal.risk_flag === 'IMMINENT' ? 'tag-terracotta' : (cal.risk_flag === 'CAUTION' ? 'tag-butter' : 'tag-mint')}`;
   }
-  if (calAdv) calAdv.textContent = cal.advice || '';
+  if (calAdv) calAdv.textContent = loc(cal.advice || '') || tr('暫無即將公布之重磅事件。', 'No upcoming major macro events.');
 
   const rows = (cal.upcoming || []).slice(0, 6);
   calList.innerHTML = rows.map(ev => {
     const rCls = ev.hours_away <= 24 ? 'imminent' : (ev.hours_away <= 96 && ev.impact === 'HIGH' ? 'caution' : '');
     const codeBadge = ev.impact === 'HIGH' ? 'badge-red' : 'badge-amber';
     const etaTxt = ev.hours_away <= 0
-      ? '剛公布'
-      : (ev.hours_away < 48 ? `${Math.round(ev.hours_away)} 小時後` : `${ev.days_away.toFixed(1)} 天後`);
+      ? tr('剛公布', 'Just Released')
+      : (ev.hours_away < 48 ? tr(`${Math.round(ev.hours_away)} 小時後`, `in ${Math.round(ev.hours_away)}h`) : tr(`${ev.days_away.toFixed(1)} 天後`, `in ${ev.days_away.toFixed(1)}d`));
     return `
       <div class="cal-row ${rCls}">
         <div class="cal-left">
           <div class="cal-title">
             <span class="badge ${codeBadge}">${ev.code}</span>
-            <span>${ev.title}</span>
-            ${ev.overnight_hkt ? '<span class="badge badge-amber">凌晨公布</span>' : ''}
-            ${ev.estimated ? '<span class="badge badge-neutral">預估日</span>' : ''}
+            <span>${loc(ev.title)}</span>
+            ${ev.overnight_hkt ? `<span class="badge badge-amber">${tr('凌晨公布', 'Overnight HKT')}</span>` : ''}
+            ${ev.estimated ? `<span class="badge badge-neutral">${tr('預估日', 'Est.')}</span>` : ''}
           </div>
-          <div class="cal-note">${ev.note}</div>
+          <div class="cal-note">${loc(ev.note)}</div>
         </div>
         <div class="cal-right">
-          <div class="cal-hkt">${ev.datetime_hkt} (${ev.weekday_hkt})</div>
+          <div class="cal-hkt">${ev.datetime_hkt} (${loc(ev.weekday_hkt)})</div>
           <div class="cal-eta">${etaTxt} · ${ev.time_et}</div>
         </div>
       </div>
     `;
-  }).join('') || '<div class="small-note light">未來 60 日無排定事件。</div>';
+  }).join('') || `<div class="small-note light">${tr('未來 60 日無排定事件。', 'No scheduled events in next 60 days.')}</div>`;
 }
 
 function setAuditFilter(f, btn) {
@@ -3251,37 +3123,40 @@ function renderSignalAudit() {
 
   if (!led || !Array.isArray(led.signals) || !led.signals.length) {
     kpiBox.innerHTML = '';
-    tbody.innerHTML = '<tr><td colspan="13" class="body-muted">尚無已追蹤訊號（首次實盤掃描後將自動建立滾動驗證帳本，絕不偽造歷史紀錄）。</td></tr>';
+    tbody.innerHTML = `<tr><td colspan="13" class="body-muted">${tr('尚無已追蹤訊號（首次實盤掃描後將自動建立滾動驗證帳本，絕不偽造歷史紀錄）。', 'No tracked signals yet (rolling forward ledger starts on first live scan).')}</td></tr>`;
     return;
   }
 
   if (note) {
-    note.textContent = `已真實追蹤 ${led.total_signals} 筆訊號 · ${led.trading_days_logged} 個交易日 (${led.first_date} 起) · 每日收盤自動回填`;
+    note.textContent = tr(
+      `已真實追蹤 ${led.total_signals} 筆訊號 · ${led.trading_days_logged} 個交易日 (${led.first_date} 起) · 每日收盤自動回填`,
+      `Tracked ${led.total_signals} signals · ${led.trading_days_logged} trading days (since ${led.first_date}) · Daily close backfill`
+    );
   }
 
   const labelMap = {
-    ALL: '全部綜合',
+    ALL: tr('全部綜合', 'ALL ENGINES'),
     ETF_DEEMER: 'Deemer ETF',
     VCP_SWING: 'VCP Swing',
-    EP_GAP: 'C2 EP 跳空',
-    SMALLCAP_INTRA: 'C1 小盤',
+    EP_GAP: tr('C2 EP 跳空', 'C2 EP Gap'),
+    SMALLCAP_INTRA: tr('C1 小盤', 'C1 Small-Cap'),
   };
   const fmtSignedR = (v, d = 2) => {
     const n = Number(v);
     return `${n >= 0 ? '+' : ''}${n.toFixed(d)}R`;
   };
   kpiBox.innerHTML = (led.by_engine || []).map(st => {
-    const wrTxt = st.win_rate_t5 != null ? `${st.win_rate_t5}%` : '待 T+5';
+    const wrTxt = st.win_rate_t5 != null ? `${st.win_rate_t5}%` : tr('待 T+5', 'Pending T+5');
     const avg5 = st.avg_ret_t5 != null ? `${st.avg_ret_t5 >= 0 ? '+' : ''}${st.avg_ret_t5}%` : '--';
-    const mfeTxt = st.avg_mfe_r != null ? `${fmtSignedR(st.avg_mfe_r, 2)} / ${fmtSignedR(st.avg_mae_r, 2)}` : '累積中';
+    const mfeTxt = st.avg_mfe_r != null ? `${fmtSignedR(st.avg_mfe_r, 2)} / ${fmtSignedR(st.avg_mae_r, 2)}` : tr('累積中', 'Tracking');
     return `
       <div class="audit-kpi">
         <div class="audit-kpi-head">
           <span>${labelMap[st.engine] || st.engine}</span>
-          <span>${st.tracked} 筆</span>
+          <span>${st.tracked} ${tr('筆', 'sig')}</span>
         </div>
         <div class="audit-kpi-val num">${wrTxt}</div>
-        <div class="audit-kpi-sub">T+5 均報 ${avg5}<br/>MFE/MAE ${mfeTxt} · 2R:${st.hit_2r} / 損:${st.hit_stop}</div>
+        <div class="audit-kpi-sub">${tr('T+5 均報', 'T+5 Avg')} ${avg5}<br/>MFE/MAE ${mfeTxt} · 2R:${st.hit_2r} / ${tr('損', 'Stop')}:${st.hit_stop}</div>
       </div>
     `;
   }).join('');
@@ -3292,11 +3167,11 @@ function renderSignalAudit() {
 
   tbody.innerHTML = rows.map(s => {
     const outCls = s.outcome === 'TARGET_2R' ? 'badge-green' : (s.outcome === 'STOP_HIT' ? 'badge-red' : 'badge-neutral');
-    const outTxt = s.outcome === 'TARGET_2R' ? '🎯 達 +2R' : (s.outcome === 'STOP_HIT' ? '⛔ 觸止損' : (s.outcome === 'EXPIRED_20D' ? '滿 20D' : '追蹤中'));
+    const outTxt = s.outcome === 'TARGET_2R' ? tr('🎯 達 +2R', '🎯 Hit +2R') : (s.outcome === 'STOP_HIT' ? tr('⛔ 觸止損', '⛔ Stopped') : (s.outcome === 'EXPIRED_20D' ? tr('滿 20D', '20D Exp') : tr('追蹤中', 'Open')));
     const ltCls = s.regime_light === 'GREEN' ? 'badge-green' : (s.regime_light === 'YELLOW' ? 'badge-amber' : 'badge-red');
     const mfeMae = s.mfe_r != null
       ? `<span class="${Number(s.mfe_r) >= 0 ? 'pos' : 'neg'}">${fmtSignedR(s.mfe_r, 1)}</span> / <span class="${Number(s.mae_r) >= 0 ? 'pos' : 'neg'}">${fmtSignedR(s.mae_r, 1)}</span>`
-      : '<span class="muted">待收盤</span>';
+      : `<span class="muted">${tr('待收盤', 'Pending')}</span>`;
     return `
       <tr>
         <td class="num">${s.market_date}</td>
@@ -3306,7 +3181,7 @@ function renderSignalAudit() {
         <td class="num">$${Number(s.entry_ref).toFixed(2)}</td>
         <td class="num">$${Number(s.stop_price).toFixed(2)} / <span class="pos">$${Number(s.target_2r).toFixed(2)}</span></td>
         <td class="num">T+${s.days_elapsed || 0}</td>
-        <td class="num">${s.days_elapsed > 0 ? fmtOptPct(s.current_ret_pct) : '<span class="muted">基準日</span>'}</td>
+        <td class="num">${s.days_elapsed > 0 ? fmtOptPct(s.current_ret_pct) : `<span class="muted">${tr('基準日', 'Base Day')}</span>`}</td>
         <td class="num">${fmtOptPct(s.ret_t1)}</td>
         <td class="num">${fmtOptPct(s.ret_t5)}</td>
         <td class="num">${fmtOptPct(s.ret_t10)}</td>
@@ -3314,7 +3189,7 @@ function renderSignalAudit() {
         <td><span class="badge ${outCls}">${outTxt}</span></td>
       </tr>
     `;
-  }).join('') || '<tr><td colspan="13" class="muted">此引擎暫無紀錄。</td></tr>';
+  }).join('') || `<tr><td colspan="13" class="muted">${tr('此引擎暫無紀錄。', 'No records for this engine.')}</td></tr>`;
 }
 
 function setRrgFilter(f, btn) {
@@ -3375,11 +3250,11 @@ function renderRrgChart() {
     <line x1="${cx}" y1="${padT}" x2="${cx}" y2="${padT + ph}" stroke="rgba(148,163,184,0.34)" stroke-dasharray="4 4" stroke-width="1.2" />
     <line x1="${padL}" y1="${cy}" x2="${padL + pw}" y2="${cy}" stroke="rgba(148,163,184,0.34)" stroke-dasharray="4 4" stroke-width="1.2" />
     <rect x="${padL}" y="${padT}" width="${pw}" height="${ph}" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="1" />
-    <text x="${padL + 10}" y="${padT + 18}" fill="#22D3EE" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="700" letter-spacing="1">IMPROVING · 轉強佈局</text>
-    <text x="${padL + pw - 10}" y="${padT + 18}" text-anchor="end" fill="#34D399" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="700" letter-spacing="1">LEADING · 領漲主升</text>
-    <text x="${padL + 10}" y="${padT + ph - 10}" fill="#FB7185" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="700" letter-spacing="1">LAGGING · 落後弱勢</text>
-    <text x="${padL + pw - 10}" y="${padT + ph - 10}" text-anchor="end" fill="#FBBF24" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="700" letter-spacing="1">WEAKENING · 動能趨緩</text>
-    <text x="${cx}" y="${H - 9}" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="600">RS-RATIO (相對趨勢強弱 · 基準 SPY = 100) →</text>
+    <text x="${padL + 10}" y="${padT + 18}" fill="#22D3EE" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="700" letter-spacing="1">${tr('IMPROVING · 轉強佈局', 'IMPROVING · ROTATING IN')}</text>
+    <text x="${padL + pw - 10}" y="${padT + 18}" text-anchor="end" fill="#34D399" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="700" letter-spacing="1">${tr('LEADING · 領漲主升', 'LEADING · OUTPERFORMING')}</text>
+    <text x="${padL + 10}" y="${padT + ph - 10}" fill="#FB7185" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="700" letter-spacing="1">${tr('LAGGING · 落後弱勢', 'LAGGING · UNDERPERFORMING')}</text>
+    <text x="${padL + pw - 10}" y="${padT + ph - 10}" text-anchor="end" fill="#FBBF24" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="700" letter-spacing="1">${tr('WEAKENING · 動能趨緩', 'WEAKENING · LOSING MOM.')}</text>
+    <text x="${cx}" y="${H - 9}" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="600">${tr('RS-RATIO (相對趨勢強弱 · 基準 SPY = 100) →', 'RS-RATIO (RELATIVE TREND · BENCHMARK SPY = 100) →')}</text>
     <text x="14" y="${cy}" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="600" transform="rotate(-90 14 ${cy})">RS-MOMENTUM →</text>
   `;
 
@@ -3470,15 +3345,15 @@ function renderRrgChart() {
     const groups = { LEADING: [], IMPROVING: [], WEAKENING: [], LAGGING: [] };
     pts.forEach(p => { if (groups[p.quadrant]) groups[p.quadrant].push(p.symbol); });
     const meta = [
-      ['LEADING', 'Leading 領漲', '#34D399'],
-      ['IMPROVING', 'Improving 轉強', '#22D3EE'],
-      ['WEAKENING', 'Weakening 趨緩', '#FBBF24'],
-      ['LAGGING', 'Lagging 落後', '#FB7185'],
+      ['LEADING', tr('Leading 領漲', 'Leading'), '#34D399'],
+      ['IMPROVING', tr('Improving 轉強', 'Improving'), '#22D3EE'],
+      ['WEAKENING', tr('Weakening 趨緩', 'Weakening'), '#FBBF24'],
+      ['LAGGING', tr('Lagging 落後', 'Lagging'), '#FB7185'],
     ];
     qBox.innerHTML = meta.map(([k, lbl, col]) => `
       <div class="rrg-qbox">
         <strong style="color:${col}">${lbl} (${groups[k].length})</strong>
-        <span>${groups[k].length ? groups[k].join(' · ') : '無'}</span>
+        <span>${groups[k].length ? groups[k].join(' · ') : tr('無', 'None')}</span>
       </div>
     `).join('');
   }
@@ -3487,7 +3362,10 @@ function renderRrgChart() {
 function showRrgHover(sym, name, x, y, quad, score) {
   const el = document.getElementById('rrg-hover-info');
   if (!el) return;
-  el.innerHTML = `<strong>${sym}</strong> ${name} ｜ 象限 <strong>${quad}</strong> ｜ RS-Ratio <strong>${Number(x).toFixed(2)}</strong> · RS-Momentum <strong>${Number(y).toFixed(2)}</strong> ｜ Deemer <strong>${score}</strong>（點擊開啟 K 線）`;
+  el.innerHTML = tr(
+    `<strong>${sym}</strong> ${name} ｜ 象限 <strong>${quad}</strong> ｜ RS-Ratio <strong>${Number(x).toFixed(2)}</strong> · RS-Momentum <strong>${Number(y).toFixed(2)}</strong> ｜ Deemer <strong>${score}</strong>（點擊開啟 K 線）`,
+    `<strong>${sym}</strong> ${loc(name)} | Quadrant <strong>${quad}</strong> | RS-Ratio <strong>${Number(x).toFixed(2)}</strong> · RS-Mom <strong>${Number(y).toFixed(2)}</strong> | Deemer <strong>${score}</strong> (Click for chart)`
+  );
 }
 
 function copyMorningDeskNote() {
