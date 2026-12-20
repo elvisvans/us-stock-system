@@ -20,6 +20,8 @@ let STATE = {
   scan_history: [],
   trades: [],
   liveQuotes: {}, // { SYM: { price, change_pct, ts } }
+  cryptoPrices: [], // [{ symbol, name, tv_symbol, price, change_24h }]
+  lang: 'zh',
   opFilter: 'TOP',
   opShowAll: false,
   vcpFilter: 'ALL',
@@ -50,7 +52,244 @@ const LS_KEYS = {
   finnhubKey: 'us_stock_sys_finnhub_key_v1',
   workerUrl: 'us_stock_sys_worker_url_v1',
   hideTape: 'us_stock_sys_hide_tape_v1',
+  lang: 'ev_capital_lang_v1',
 };
+
+const DAILY_CHECKLIST_ITEMS_EN = [
+  'T-60m | Check Top 5 Executive Signals, Market Regime & Elder 6% monthly heat',
+  'T-30m | Review Top 5 candidate charts; avoid earnings within 5d or SEC high-dilution traps',
+  'T-15m | Click Size -> to calculate shares and stage Buy Stop-Limit + GTC hard stop in IBKR',
+  'First 2h | Confirm VCP projected RVOL >= 1.5x; Small-Cap 5m ORB/VWAP only, halt at -2R',
+  'Closeout | Move stop to breakeven at +1R; no overnight C1 intraday holds; verify all hard stops',
+];
+
+const I18N = {
+  zh: {
+    brandSub: 'Deemer ETF · Minervini VCP · Small-Cap SEC Shield · Crypto',
+    btnAccount: '帳戶設定',
+    btnCheckSnap: '檢查快照',
+    btnLiveSetup: '即時設定',
+    btnDemoScan: '示範掃描',
+    btnScanNow: '立即掃描',
+    cryptoTitle: 'CRYPTO 24/7',
+    cryptoLoading: '載入即時加密報價中...',
+    tabOverview: '01 · 今日總覽',
+    tabDeemer: '02 · Deemer ETF',
+    tabVcp: '03 · Minervini VCP',
+    tabSmallcap: '04 · 小體量與 SEC',
+    tabJournal: '05 · 算倉與日誌',
+    tabMacro: '06 · 宏觀與驗證',
+    z1Title: '今日 5 大重點訊號',
+    z1Sub: '3 秒掌握燈號、事件、首選機會與資金流向',
+    btnCopyBrief: '複製晨會簡報',
+    btnGoMacro: '宏觀與勝率驗證 →',
+    z2Title: '前 5 大精選買入機會',
+    z2Sub: '依你的資金即時換算股數 · 點卡片「詳情」展開完整分析',
+    fTop: '綜合精選',
+    fVcp: 'VCP 樞紐',
+    fEtf: '強勢 ETF',
+    fSc: '小盤／EP',
+    fRs: 'RS 先行創高',
+    fAvoid: '避雷警示',
+    disclaimer: '量化規則自動篩選，僅供個人研究規劃，下單前請看圖確認並掛好硬止損。',
+    z3Title: '資金防火牆與板塊輪動',
+    z3Sub: '大盤廣度、IBKR / FUTU 實體隔離額度與盤前 5 步檢查',
+    btnGoRrg: 'RRG 輪動圖 →',
+    btnGoJournal: '算倉與持倉 →',
+    btnFullMacro: '完整宏觀 →',
+    cardRegime: '宏觀市場燈號',
+    expandBreadth: '展開 9 項大盤廣度細項',
+    cardCoreFirewall: '主帳戶防火牆',
+    lblAccSize: '帳戶規模',
+    lblInvested: '已投入 / 上限',
+    lblOpenRisk: '未保護開放風險',
+    lblMonthPnl: '本月已實現損益',
+    lblElderHeat: 'Elder 6% 月度熱度',
+    lblBucketSize: '專桶規模',
+    lblOpenPos: '開倉數 / 上限',
+    lblDayWeekPnl: '今日 / 本週損益',
+    lblMonthPnl2: '本月已實現損益',
+    scRulesNote: '嚴禁攤平 · 僅首 2 小時 · 觸 -2R 停手',
+    cardTopSectors: '最強前 5 板塊 ETF',
+    btnFullList: '完整清單 →',
+    cardChecklist: '盤前 5 步快速作戰',
+    t2Title: 'Walter Deemer ETF 相對強弱',
+    btnScanEtf: '即時掃描 ETF',
+    btnForceFetch: '強制重抓',
+    thTicker: '代號',
+    thName: '名稱',
+    thCategory: '類別',
+    thPrice: '價位',
+    thDownDayRs: '下跌日RS',
+    thDualMom: '雙動能',
+    thTrend: '趨勢狀態',
+    t3Title: 'Mark Minervini VCP 波段候選池',
+    btnScanVcp: '即時掃描 VCP',
+    vfAll: '全部 Stage-2 通過',
+    vfAct: '貼近樞紐 / 突破中',
+    vfSec: '★ 強勢板塊共振',
+    vfRs: '★ RS 先行創高',
+    vfTight: '止損 ≤ 8% 且量縮',
+    thGrade: '評級',
+    thScore: '總分',
+    thSector: '板塊',
+    thPx1d: '現價 / 1D%',
+    thStatus: '狀態',
+    thVcp: '波動收縮',
+    thVol: '量縮 / 預估量',
+    thPivot: '樞紐買點',
+    thStop: '建議止損',
+    thAction: '操作',
+    t4Title: '小體量爆升與 EP 跳空雷達',
+    t4Sub: '嚴格過濾小盤股（市值 ≤ $3B）或 EP 催化跳空（漲幅 ≥ 10%，≤ $15B），已自動剔除大型權值股。',
+    btnAutoScan: '自動掃描',
+    btnDeepScan: '深查',
+    t4SecTitle: '增發稀釋地雷速查',
+    t4SecSub: '檢查過去 365 天是否有 424B5 (ATM 增發)、S-3 貨架註冊或 S-1 申報。',
+    t5CalcTitle: '倉位計算器與掛單生成',
+    t5ExpTitle: '期望值與分引擎覆盤',
+    t5StressTitle: '組合相關性、板塊集中度與隔夜跳空壓力測試',
+    t5OpenTitle: '現有持倉監控與動態移動止損',
+    t5ClosedTitle: '歷史平倉日誌',
+    t6MacroTitle: '機構派發日、跨資產與宏觀日曆',
+    t6AuditTitle: '系統訊號真實勝率回填追蹤',
+    t6LogTitle: '掃描心跳紀錄',
+  },
+  en: {
+    brandSub: 'Deemer ETF · Minervini VCP · Small-Cap SEC Shield · Crypto',
+    btnAccount: 'Account',
+    btnCheckSnap: 'Check Snap',
+    btnLiveSetup: 'Live Setup',
+    btnDemoScan: 'Demo Scan',
+    btnScanNow: 'Scan Now',
+    cryptoTitle: 'CRYPTO 24/7',
+    cryptoLoading: 'Loading live crypto quotes...',
+    tabOverview: '01 · Overview',
+    tabDeemer: '02 · Deemer ETF',
+    tabVcp: '03 · Minervini VCP',
+    tabSmallcap: '04 · Small-Cap & SEC',
+    tabJournal: '05 · Sizing & Journal',
+    tabMacro: '06 · Macro & Audit',
+    z1Title: 'Top 5 Executive Signals',
+    z1Sub: 'Regime, macro events, top setups & rotation in 3 seconds',
+    btnCopyBrief: 'Copy Desk Brief',
+    btnGoMacro: 'Macro & Audit →',
+    z2Title: 'Top 5 Actionable Opportunities',
+    z2Sub: 'Auto-sized to your equity · Click Details on any card to expand',
+    fTop: 'Top Picks',
+    fVcp: 'VCP Pivots',
+    fEtf: 'Leading ETFs',
+    fSc: 'Small-Cap / EP',
+    fRs: 'RS Early High',
+    fAvoid: 'Avoid / Traps',
+    disclaimer: 'Quantitative screening for research only. Verify charts and attach hard stops before execution.',
+    z3Title: 'Risk Firewalls & Sector Rotation',
+    z3Sub: 'Market breadth, IBKR / FUTU isolated buckets & 5-step pre-market routine',
+    btnGoRrg: 'RRG Radar →',
+    btnGoJournal: 'Sizing & Positions →',
+    btnFullMacro: 'Full Macro →',
+    cardRegime: 'Market Regime Gauge',
+    expandBreadth: 'Expand 9 Breadth Signals',
+    cardCoreFirewall: 'Core Swing Firewall',
+    lblAccSize: 'Bucket Equity',
+    lblInvested: 'Invested / Cap',
+    lblOpenRisk: 'Unprotected Risk',
+    lblMonthPnl: 'Monthly Realized P&L',
+    lblElderHeat: 'Elder 6% Monthly Heat',
+    lblBucketSize: 'Bucket Equity',
+    lblOpenPos: 'Open / Max Positions',
+    lblDayWeekPnl: 'Daily / Weekly R',
+    lblMonthPnl2: 'Monthly Realized P&L',
+    scRulesNote: 'No averaging down · First 2h only · Halt at -2R',
+    cardTopSectors: 'Top 5 Leading Sector ETFs',
+    btnFullList: 'Full Ranking →',
+    cardChecklist: 'Pre-Market 5-Step Routine',
+    t2Title: 'Walter Deemer ETF Relative Strength',
+    btnScanEtf: 'Scan ETFs',
+    btnForceFetch: 'Force Refresh',
+    thTicker: 'Ticker',
+    thName: 'Name',
+    thCategory: 'Category',
+    thPrice: 'Price',
+    thDownDayRs: 'Down-Day RS',
+    thDualMom: 'Dual Mom',
+    thTrend: 'Trend State',
+    t3Title: 'Mark Minervini VCP Swing Candidates',
+    btnScanVcp: 'Scan VCP',
+    vfAll: 'All Stage-2 Passed',
+    vfAct: 'Near Pivot / Breaking Out',
+    vfSec: '★ Leading Sector',
+    vfRs: '★ RS Early High',
+    vfTight: 'Stop ≤ 8% & Dry-Up',
+    thGrade: 'Grade',
+    thScore: 'Score',
+    thSector: 'Sector',
+    thPx1d: 'Price / 1D%',
+    thStatus: 'Status',
+    thVcp: 'Contractions',
+    thVol: 'Dry-Up / Proj RVOL',
+    thPivot: 'Pivot Buy',
+    thStop: 'Stop Loss',
+    thAction: 'Action',
+    t4Title: 'Small-Cap Momentum & EP Gap Radar',
+    t4Sub: 'Strictly filtered for small-caps (≤ $3B) or EP catalyst gaps (≥ +10%, ≤ $15B). Mega-caps excluded.',
+    btnAutoScan: 'Auto Scan',
+    btnDeepScan: 'Deep Check',
+    t4SecTitle: 'SEC EDGAR Dilution Shield',
+    t4SecSub: 'Inspects past 365 days for 424B5 (ATM offerings), S-3 shelves, or S-1 filings.',
+    t5CalcTitle: 'Position Sizing Calculator & Order Ticket',
+    t5ExpTitle: 'Penfold Expectancy & Engine Review',
+    t5StressTitle: 'Portfolio Correlation, Concentration & Gap Stress Desk',
+    t5OpenTitle: 'Open Positions & Dynamic Trailing Stops',
+    t5ClosedTitle: 'Closed Trade History',
+    t6MacroTitle: 'Distribution Days, Cross-Asset & Macro Calendar',
+    t6AuditTitle: 'Forward Signal Audit & Win-Rate Verification',
+    t6LogTitle: 'Scan Heartbeat Log',
+  },
+};
+
+function isEn() { return STATE.lang === 'en'; }
+function tr(zh, en) { return isEn() ? en : zh; }
+
+function chartIconBtn(symbol) {
+  const safeSym = String(symbol || '').replace(/'/g, '');
+  const title = isEn() ? `Open ${safeSym} live chart` : `開啟 ${safeSym} 即時 K 線圖`;
+  return `<button class="ticker-chart-btn" onclick="openLiveChart('${safeSym}')" title="${title}" aria-label="${title}"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="1.5,11.5 5.5,7.5 8.5,10 14.5,4"/><polyline points="10.5,4 14.5,4 14.5,8"/></svg></button>`;
+}
+
+function applyLanguage() {
+  const dict = I18N[STATE.lang] || I18N.zh;
+  document.documentElement.lang = isEn() ? 'en' : 'zh-Hant';
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.getAttribute('data-i18n');
+    if (dict[key]) el.textContent = dict[key];
+  });
+  const btnZh = document.getElementById('lang-btn-zh');
+  const btnEn = document.getElementById('lang-btn-en');
+  if (btnZh) btnZh.classList.toggle('active', !isEn());
+  if (btnEn) btnEn.classList.toggle('active', isEn());
+  if (typeof renderChecklist === 'function') renderChecklist();
+  if (typeof renderCryptoBar === 'function') renderCryptoBar();
+  if (STATE.etf_scan && typeof renderEtfTable === 'function') renderEtfTable();
+  if (STATE.vcp_scan && typeof renderVcpTable === 'function') renderVcpTable();
+  if (STATE.trades && typeof renderTrades === 'function') renderTrades();
+  if (STATE.signal_ledger && typeof renderSignalAudit === 'function') renderSignalAudit();
+  if (STATE.buy_opportunities && typeof renderTop5Briefing === 'function') renderTop5Briefing();
+}
+
+function setLanguage(lang) {
+  STATE.lang = lang === 'en' ? 'en' : 'zh';
+  localStorage.setItem(LS_KEYS.lang, STATE.lang);
+  applyLanguage();
+  initTickerTape(true);
+  showToast(isEn() ? 'Switched language to English' : '已切換介面為繁體中文');
+}
+
+function initLanguage() {
+  const saved = localStorage.getItem(LS_KEYS.lang);
+  STATE.lang = saved === 'en' ? 'en' : 'zh';
+  applyLanguage();
+}
 
 const ENGINE_BUCKET_MAP = {
   VCP_SWING: 'core_swing',
@@ -309,39 +548,142 @@ function applyModeUi() {
 // =========================================================================
 // TradingView Official Free Real-Time Ticker Tape & Live Chart Drawer
 // =========================================================================
-function initTickerTape() {
+function initTickerTape(forceReload = false) {
   const wrap = document.getElementById('tv-tape-wrap');
   if (localStorage.getItem(LS_KEYS.hideTape) === '1') {
     wrap.classList.add('hidden');
     return;
   }
   const container = document.getElementById('tv-ticker-container');
-  if (!container || container.dataset.loaded === '1') return;
+  if (!container) return;
+  if (!forceReload && container.dataset.loaded === '1') return;
   container.dataset.loaded = '1';
+  container.innerHTML = '<div class="tradingview-widget-container__widget"></div>';
   const script = document.createElement('script');
   script.type = 'text/javascript';
   script.async = true;
   script.src = 'https://s3.tradingview.com/external-embedding/embed-widget-ticker-tape.js';
+  const en = isEn();
   script.textContent = JSON.stringify({
     symbols: [
-      { proName: 'AMEX:SPY', title: 'SPY 標普' },
-      { proName: 'NASDAQ:QQQ', title: 'QQQ 納指' },
-      { proName: 'AMEX:IWM', title: 'IWM 小盤' },
-      { proName: 'NASDAQ:SMH', title: 'SMH 半導體' },
-      { proName: 'AMEX:IGV', title: 'IGV 軟件' },
-      { proName: 'AMEX:XLF', title: 'XLF 金融' },
-      { proName: 'AMEX:GLD', title: 'GLD 黃金' },
-      { proName: 'NASDAQ:IBIT', title: 'IBIT 比特幣' },
-      { proName: 'NASDAQ:TLT', title: 'TLT 美債' },
-      { proName: 'AMEX:VIXY', title: 'VIXY 波動率' },
+      { proName: 'AMEX:SPY', title: en ? 'SPY S&P500' : 'SPY 標普' },
+      { proName: 'NASDAQ:QQQ', title: en ? 'QQQ Nasdaq' : 'QQQ 納指' },
+      { proName: 'AMEX:IWM', title: en ? 'IWM SmallCap' : 'IWM 小盤' },
+      { proName: 'COINBASE:BTCUSD', title: en ? 'BTC Bitcoin' : 'BTC 比特幣' },
+      { proName: 'COINBASE:ETHUSD', title: en ? 'ETH Ethereum' : 'ETH 以太幣' },
+      { proName: 'COINBASE:SOLUSD', title: en ? 'SOL Solana' : 'SOL 索拉納' },
+      { proName: 'COINBASE:XRPUSD', title: 'XRP' },
+      { proName: 'NASDAQ:SMH', title: en ? 'SMH Semis' : 'SMH 半導體' },
+      { proName: 'AMEX:XLF', title: en ? 'XLF Financials' : 'XLF 金融' },
+      { proName: 'AMEX:GLD', title: en ? 'GLD Gold' : 'GLD 黃金' },
+      { proName: 'NASDAQ:TLT', title: en ? 'TLT Bonds' : 'TLT 美債' },
+      { proName: 'AMEX:VIXY', title: en ? 'VIXY Vol' : 'VIXY 波動率' },
     ],
     showSymbolLogo: false,
     isTransparent: true,
     displayMode: 'compact',
     colorTheme: 'dark',
-    locale: 'zh_TW',
+    locale: en ? 'en' : 'zh_TW',
   });
   container.appendChild(script);
+}
+
+const CRYPTO_DEFAULTS = [
+  { symbol: 'BTC', name: 'Bitcoin', binance: 'BTCUSDT', cg: 'bitcoin', tv_symbol: 'BINANCE:BTCUSDT' },
+  { symbol: 'ETH', name: 'Ethereum', binance: 'ETHUSDT', cg: 'ethereum', tv_symbol: 'BINANCE:ETHUSDT' },
+  { symbol: 'SOL', name: 'Solana', binance: 'SOLUSDT', cg: 'solana', tv_symbol: 'BINANCE:SOLUSDT' },
+  { symbol: 'BNB', name: 'BNB', binance: 'BNBUSDT', cg: 'binancecoin', tv_symbol: 'BINANCE:BNBUSDT' },
+  { symbol: 'XRP', name: 'XRP', binance: 'XRPUSDT', cg: 'ripple', tv_symbol: 'BINANCE:XRPUSDT' },
+];
+
+function fmtCryptoPrice(px) {
+  const n = Number(px);
+  if (!isFinite(n)) return '--';
+  if (n >= 1000) return `$${n.toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
+  if (n >= 10) return `$${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return `$${n.toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 4 })}`;
+}
+
+function renderCryptoBar(sourceLabel) {
+  const box = document.getElementById('crypto-strip-items');
+  const meta = document.getElementById('crypto-strip-meta');
+  if (!box) return;
+  const list = (STATE.cryptoPrices && STATE.cryptoPrices.length)
+    ? STATE.cryptoPrices
+    : ((STATE.macro_desk && Array.isArray(STATE.macro_desk.crypto_snapshot)) ? STATE.macro_desk.crypto_snapshot : []);
+  if (!list.length) {
+    box.innerHTML = `<span class="small-note">${tr('載入即時加密報價中...', 'Loading live crypto quotes...')}</span>`;
+    return;
+  }
+  box.innerHTML = list.map(c => {
+    const chg = c.change_24h;
+    const chgHtml = (chg != null && !isNaN(chg))
+      ? `<span class="crypto-chg ${chg >= 0 ? 'pos' : 'neg'}">${chg >= 0 ? '+' : ''}${Number(chg).toFixed(2)}%</span>`
+      : '';
+    const tvSym = c.tv_symbol || `BINANCE:${c.symbol}USDT`;
+    return `
+      <button class="crypto-chip" onclick="openLiveChart('${tvSym}')" title="${tr(`開啟 ${c.symbol} 即時 K 線`, `Open ${c.symbol} live chart`)}">
+        <span class="crypto-sym">${c.symbol}</span>
+        <span class="crypto-px">${fmtCryptoPrice(c.price)}</span>
+        ${chgHtml}
+      </button>
+    `;
+  }).join('');
+  if (meta && sourceLabel) meta.textContent = sourceLabel;
+}
+
+async function fetchCryptoPrices() {
+  // 1. Primary: Binance 24/7 public spot ticker (CORS-enabled, ultra-fast)
+  try {
+    const syms = encodeURIComponent(JSON.stringify(CRYPTO_DEFAULTS.map(c => c.binance)));
+    const resp = await fetch(`https://api.binance.com/api/v3/ticker/24hr?symbols=${syms}`, { cache: 'no-store' });
+    if (resp.ok) {
+      const arr = await resp.json();
+      if (Array.isArray(arr) && arr.length) {
+        const bySym = Object.fromEntries(arr.map(x => [x.symbol, x]));
+        STATE.cryptoPrices = CRYPTO_DEFAULTS.map(c => {
+          const d = bySym[c.binance];
+          return {
+            symbol: c.symbol,
+            name: c.name,
+            tv_symbol: c.tv_symbol,
+            price: d ? parseFloat(d.lastPrice) : null,
+            change_24h: d ? parseFloat(d.priceChangePercent) : null,
+          };
+        }).filter(x => x.price != null);
+        if (STATE.cryptoPrices.length) {
+          renderCryptoBar(`BINANCE · ${fmtHktClock(new Date())}`);
+          return;
+        }
+      }
+    }
+  } catch { /* fall through to CoinGecko */ }
+
+  // 2. Secondary: CoinGecko public spot API
+  try {
+    const ids = CRYPTO_DEFAULTS.map(c => c.cg).join(',');
+    const resp = await fetch(`https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=usd&include_24hr_change=true`, { cache: 'no-store' });
+    if (resp.ok) {
+      const data = await resp.json();
+      STATE.cryptoPrices = CRYPTO_DEFAULTS.map(c => {
+        const d = data[c.cg];
+        return {
+          symbol: c.symbol,
+          name: c.name,
+          tv_symbol: c.tv_symbol,
+          price: d ? Number(d.usd) : null,
+          change_24h: d ? Number(d.usd_24h_change) : null,
+        };
+      }).filter(x => x.price != null);
+      if (STATE.cryptoPrices.length) {
+        renderCryptoBar(`COINGECKO · ${fmtHktClock(new Date())}`);
+        return;
+      }
+    }
+  } catch { /* fall through to snapshot */ }
+
+  // 3. Fallback: Backend macro_desk crypto_snapshot
+  renderCryptoBar('SNAPSHOT');
 }
 
 function toggleTickerTape() {
@@ -353,9 +695,19 @@ function toggleTickerTape() {
 function openLiveChart(symbol) {
   const sym = String(symbol || '').trim().toUpperCase();
   if (!sym) return;
-  document.getElementById('tv-chart-title').textContent = `${sym} — 即時互動 K 線圖`;
-  document.getElementById('tv-link-finviz').href = `https://finviz.com/quote.ashx?t=${encodeURIComponent(sym)}`;
-  document.getElementById('tv-link-sec').href = `https://www.sec.gov/edgar/browse/?CIK=${encodeURIComponent(sym)}`;
+  const isCrypto = sym.includes(':');
+  const displaySym = isCrypto ? sym.split(':')[1] : sym;
+  document.getElementById('tv-chart-title').textContent = `${displaySym} — ${tr('即時互動 K 線圖', 'Live Interactive Chart')}`;
+  const finvizEl = document.getElementById('tv-link-finviz');
+  const secEl = document.getElementById('tv-link-sec');
+  if (finvizEl) {
+    finvizEl.classList.toggle('hidden', isCrypto);
+    if (!isCrypto) finvizEl.href = `https://finviz.com/quote.ashx?t=${encodeURIComponent(sym)}`;
+  }
+  if (secEl) {
+    secEl.classList.toggle('hidden', isCrypto);
+    if (!isCrypto) secEl.href = `https://www.sec.gov/edgar/browse/?CIK=${encodeURIComponent(sym)}`;
+  }
   document.getElementById('tv-link-tv').href = `https://www.tradingview.com/chart/?symbol=${encodeURIComponent(sym)}`;
 
   const body = document.getElementById('tv-chart-body');
@@ -381,7 +733,7 @@ function openLiveChart(symbol) {
     timezone: 'Asia/Hong_Kong',
     theme: 'dark',
     style: '1',
-    locale: 'zh_TW',
+    locale: isEn() ? 'en' : 'zh_TW',
     allow_symbol_change: true,
     calendar: false,
     hide_side_toolbar: false,
@@ -1802,15 +2154,12 @@ function renderOverviewTab() {
     topBox.innerHTML = tops.map((r, idx) => `
       <div class="mini-item">
         <div>
-          <strong>#${idx + 1} ${r.symbol}</strong> <span class="muted">${r.name}</span>
-          <div class="small-note">SCTR ${r.sctr_score} ｜ 下跌日超額RS ${fmtPct(r.down_day_rs)} ${r.rs_new_high ? '｜ ★ RS近60高' : ''}</div>
+          <span class="ticker-inline"><strong>#${idx + 1} ${r.symbol}</strong>${chartIconBtn(r.symbol)}</span> <span class="muted">${r.name}</span>
+          <div class="small-note">SCTR ${r.sctr_score} ｜ ${tr('下跌日超額RS', 'Down-Day RS')} ${fmtPct(r.down_day_rs)} ${r.rs_new_high ? (isEn() ? '｜ ★ RS 60D High' : '｜ ★ RS近60高') : ''}</div>
         </div>
-        <div style="display:flex;align-items:center;gap:8px">
-          <div style="text-align:right">
-            <span class="badge badge-green">Deemer ${r.deemer_score}</span>
-            <div class="${r.ret_20d >= 0 ? 'pos' : 'neg'}" style="font-size:12px;margin-top:3px">20D ${fmtPct(r.ret_20d)}</div>
-          </div>
-          <button class="btn btn-sm btn-outline" onclick="openLiveChart('${r.symbol}')">📈</button>
+        <div style="text-align:right">
+          <span class="badge badge-green">Deemer ${r.deemer_score}</span>
+          <div class="${r.ret_20d >= 0 ? 'pos' : 'neg'}" style="font-size:12px;margin-top:3px">20D ${fmtPct(r.ret_20d)}</div>
         </div>
       </div>
     `).join('');
@@ -1820,10 +2169,11 @@ function renderOverviewTab() {
 function renderChecklist() {
   const key = 'daily_checklist_' + new Date().toISOString().slice(0, 10);
   const saved = JSON.parse(localStorage.getItem(key) || '{}');
-  const doneCnt = DAILY_CHECKLIST_ITEMS.filter((_, i) => !!saved[i]).length;
+  const items = isEn() ? DAILY_CHECKLIST_ITEMS_EN : DAILY_CHECKLIST_ITEMS;
+  const doneCnt = items.filter((_, i) => !!saved[i]).length;
   const tag = document.getElementById('checklist-progress-tag');
-  if (tag) tag.textContent = `DAILY 5 STEPS · ${doneCnt}/${DAILY_CHECKLIST_ITEMS.length} DONE`;
-  document.getElementById('daily-checklist').innerHTML = DAILY_CHECKLIST_ITEMS.map((txt, i) => `
+  if (tag) tag.textContent = `DAILY 5 STEPS · ${doneCnt}/${items.length} DONE`;
+  document.getElementById('daily-checklist').innerHTML = items.map((txt, i) => `
     <label class="check-item ${saved[i] ? 'done' : ''}">
       <input type="checkbox" ${saved[i] ? 'checked' : ''} onchange="toggleCheck(${i}, this.checked)" />
       <span>${txt}</span>
@@ -1849,7 +2199,7 @@ function renderEtfTable() {
   const tbody = document.getElementById('etf-tbody');
   const ddBox = document.getElementById('etf-downday-cards');
   if (!scan || !scan.rankings) {
-    tbody.innerHTML = '<tr><td colspan="17" class="muted">尚未取得 ETF 掃描數據。</td></tr>';
+    tbody.innerHTML = `<tr><td colspan="16" class="muted">${tr('尚未取得 ETF 掃描數據。', 'No ETF scan data yet.')}</td></tr>`;
     return;
   }
   document.getElementById('etf-asof').textContent = `資料日期：${scan.data_as_of || '--'} (${(scan.mode || '').toUpperCase()})`;
@@ -1873,7 +2223,7 @@ function renderEtfTable() {
   tbody.innerHTML = rows.map((r, i) => `
     <tr>
       <td>${i + 1}</td>
-      <td><strong>${r.symbol}</strong></td>
+      <td><span class="ticker-inline"><strong>${r.symbol}</strong>${chartIconBtn(r.symbol)}</span></td>
       <td>${r.name}</td>
       <td><span class="muted">${r.category}</span></td>
       <td>$${r.price.toFixed(2)}</td>
@@ -1885,10 +2235,9 @@ function renderEtfTable() {
       <td class="${r.ret_80d >= 0 ? 'pos' : 'neg'}">${fmtPct(r.ret_80d)}</td>
       <td class="${r.ret_120d >= 0 ? 'pos' : 'neg'}">${fmtPct(r.ret_120d)}</td>
       <td class="${r.down_day_rs >= 0 ? 'pos' : 'neg'}">${fmtPct(r.down_day_rs)}</td>
-      <td>${r.rs_new_high ? '<span class="badge badge-green">新高</span>' : '<span class="muted">-</span>'}</td>
+      <td>${r.rs_new_high ? `<span class="badge badge-green">${tr('新高', 'HIGH')}</span>` : '<span class="muted">-</span>'}</td>
       <td>${r.dual_momentum ? '<span class="badge badge-blue">PASS</span>' : '<span class="muted">-</span>'}</td>
       <td>${r.trend_state}</td>
-      <td><button class="btn btn-sm btn-outline" onclick="openLiveChart('${r.symbol}')">📈</button></td>
     </tr>
   `).join('');
 }
@@ -1942,7 +2291,7 @@ function renderVcpTable() {
 
     return `
       <tr>
-        <td><strong>${c.symbol}</strong><div class="small-note">${c.theme || ''}</div>${earnTag}</td>
+        <td><span class="ticker-inline"><strong>${c.symbol}</strong>${chartIconBtn(c.symbol)}</span><div class="small-note">${c.theme || ''}</div>${earnTag}</td>
         <td><span class="badge ${gCls}">${c.grade}</span></td>
         <td><strong>${c.vcp_score}</strong></td>
         <td>${c.rs_rank}${rsEarlyTag}</td>
@@ -1956,8 +2305,7 @@ function renderVcpTable() {
         <td class="${stopCls}">$${c.suggested_stop.toFixed(2)} (${c.stop_dist_pct}%)</td>
         <td>$${c.target_2r} / $${c.target_3r}</td>
         <td>
-          <button class="btn btn-sm btn-outline" onclick="openLiveChart('${c.symbol}')">📈</button>
-          <button class="btn btn-sm btn-primary" onclick="sendToCalc('${c.symbol}', 'VCP_SWING', ${c.pivot_buy}, ${c.suggested_stop})">算倉</button>
+          <button class="btn btn-sm btn-primary" onclick="sendToCalc('${c.symbol}', 'VCP_SWING', ${c.pivot_buy}, ${c.suggested_stop})">${tr('算倉', 'Size')}</button>
         </td>
       </tr>
     `;
@@ -2193,22 +2541,21 @@ function renderJournalAndAnalytics() {
 
     return `
       <tr>
-        <td><strong>${t.symbol}</strong>${ex.betaTxt ? `<div class="small-note">${ex.betaTxt}</div>` : ''}</td>
+        <td><span class="ticker-inline"><strong>${t.symbol}</strong>${chartIconBtn(t.symbol)}</span>${ex.betaTxt ? `<div class="small-note">${ex.betaTxt}</div>` : ''}</td>
         <td><span class="badge badge-blue">${t.engine_type}</span><div class="small-note">${t.broker}</div></td>
-        <td>${t.entry_date}<div class="small-note">持有 ${ex.daysHeld} 天</div></td>
-        <td><strong>${t.shares}</strong> 股${pxHtml}</td>
+        <td>${t.entry_date}<div class="small-note">${tr(`持有 ${ex.daysHeld} 天`, `Held ${ex.daysHeld}d`)}</div></td>
+        <td><strong>${t.shares}</strong> ${tr('股', 'sh')}${pxHtml}</td>
         <td>${unrlHtml}</td>
-        <td>進 $${Number(t.entry_price).toFixed(2)}<div class="small-note ${isBe ? 'pos' : ''}">損 $${Number(t.current_stop).toFixed(2)} ${isBe ? '(BE)' : ''}</div></td>
+        <td>${tr('進', 'In')} $${Number(t.entry_price).toFixed(2)}<div class="small-note ${isBe ? 'pos' : ''}">${tr('損', 'Stop')} $${Number(t.current_stop).toFixed(2)} ${isBe ? '(BE)' : ''}</div></td>
         <td>${trailHtml}</td>
         <td class="${openRisk === 0 ? 'pos' : 'neg'}">${fmtUsd(openRisk)}</td>
         <td>${sigHtml}</td>
         <td><span class="badge badge-neutral">${t.setup_grade}</span><div class="small-note">${t.notes || ''}</div></td>
         <td>
           <div style="display:flex;gap:4px;flex-wrap:wrap">
-            <button class="btn btn-sm btn-outline" onclick="openLiveChart('${t.symbol}')" title="即時K線">📈</button>
-            ${!isBe ? `<button class="btn btn-sm btn-success" onclick="moveToBE(${t.id})">移至保本</button>` : ''}
-            <button class="btn btn-sm btn-primary" onclick="openCloseModal(${t.id}, '${t.symbol}', ${t.entry_price})">平倉</button>
-            <button class="btn btn-sm btn-danger" onclick="removeTrade(${t.id})">刪</button>
+            ${!isBe ? `<button class="btn btn-sm btn-success" onclick="moveToBE(${t.id})">${tr('移至保本', 'Move BE')}</button>` : ''}
+            <button class="btn btn-sm btn-primary" onclick="openCloseModal(${t.id}, '${t.symbol}', ${t.entry_price})">${tr('平倉', 'Close')}</button>
+            <button class="btn btn-sm btn-danger" onclick="removeTrade(${t.id})">${tr('刪', 'Del')}</button>
           </div>
         </td>
       </tr>
@@ -2232,7 +2579,7 @@ function renderJournalAndAnalytics() {
 
   document.getElementById('closed-trades-tbody').innerHTML = closedTrades.map(t => `
     <tr>
-      <td><strong>${t.symbol}</strong></td>
+      <td><span class="ticker-inline"><strong>${t.symbol}</strong>${chartIconBtn(t.symbol)}</span></td>
       <td>${t.engine_type}</td>
       <td>${t.entry_date} → ${t.exit_date || ''}</td>
       <td>$${Number(t.entry_price).toFixed(2)} → $${Number(t.exit_price || 0).toFixed(2)}</td>
@@ -2953,7 +3300,7 @@ function renderSignalAudit() {
     return `
       <tr>
         <td class="num">${s.market_date}</td>
-        <td><strong style="cursor:pointer;text-decoration:underline;text-underline-offset:2px" onclick="openLiveChart('${s.symbol}')">${s.symbol}</strong></td>
+        <td><span class="ticker-inline"><strong>${s.symbol}</strong>${chartIconBtn(s.symbol)}</span></td>
         <td><span class="badge badge-neutral">${s.engine_type}</span></td>
         <td><span class="badge ${ltCls}">${s.regime_light || '-'}</span></td>
         <td class="num">$${Number(s.entry_ref).toFixed(2)}</td>
@@ -3156,7 +3503,7 @@ function copyMorningDeskNote() {
   const rsEarly = (bo.rs_early_leaders || []).slice(0, 4);
 
   const lines = [
-    '【Meridian Desk｜開盤前晨會簡報】',
+    tr('【EV Capital｜開盤前晨會簡報】', '[EV Capital | Pre-Market Desk Brief]'),
     `日線基準：${etf.data_as_of || '--'} ｜ 匯出：${fmtHktTime(new Date().toISOString())}`,
     `■ 大盤燈號：${reg.light_zh || '--'} (${reg.score ?? '--'}/100 · Level ${reg.recommended_exposure_level ?? '--'})`,
     `■ SPY 派發日：${dfSpy.distribution_count ?? '--'} 日 (${dfSpy.ftd_label || '--'})`,
@@ -3179,7 +3526,7 @@ function copyMorningDeskNote() {
 
 function exportJournalJsonBackup() {
   const payload = {
-    app: 'Meridian Desk — US Equity 3-Engine System',
+    app: 'EV Capital — Live Terminal',
     schema_version: 1,
     exported_at: new Date().toISOString(),
     config: STATE.config || defaultCloudConfig(),
@@ -3192,7 +3539,7 @@ function exportJournalJsonBackup() {
   const a = document.createElement('a');
   const d = new Date().toISOString().slice(0, 10);
   a.href = URL.createObjectURL(blob);
-  a.download = `meridian_desk_backup_${d}.json`;
+  a.download = `ev_capital_backup_${d}.json`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
@@ -3243,12 +3590,16 @@ async function handleJournalJsonImport(evt) {
 
 document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('calc-level').addEventListener('change', () => { window._userChangedLevel = true; });
+  initLanguage();
   updateMarketSessionBadge();
   initTickerTape();
+  fetchCryptoPrices();
+  setInterval(fetchCryptoPrices, 60000);
   await detectMode();
   applyModeUi();
   initAutoRefresh();
   await loadOverview();
+  renderCryptoBar();
   if (STATE.mode === 'cloud') {
     await fetchCloudActionsStatus();
     LAST_ACTIONS_STATUS_AT = Date.now();

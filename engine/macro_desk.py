@@ -362,7 +362,11 @@ def run_macro_desk_scan(
     Reuses existing SPY/QQQ/HYG/IEF/GLD frames when provided to avoid duplicate fetches.
     """
     ensure_dirs()
-    macro_syms = ["^VIX", "^VIX3M", "^TNX", "DX-Y.NYB", "UUP", "BTC-USD", "SPY", "QQQ", "HYG", "IEF", "GLD"]
+    macro_syms = [
+        "^VIX", "^VIX3M", "^TNX", "DX-Y.NYB", "UUP",
+        "BTC-USD", "ETH-USD", "SOL-USD", "BNB-USD", "XRP-USD",
+        "SPY", "QQQ", "HYG", "IEF", "GLD",
+    ]
     data_map: Dict[str, Tuple[pd.DataFrame, Dict[str, Any]]] = {}
 
     if existing_data_map:
@@ -448,6 +452,25 @@ def run_macro_desk_scan(
     gld_last, gld_1d, gld_5d = _safe_last_chg(data_map["GLD"][0] if "GLD" in data_map else None)
     btc_last, btc_1d, btc_5d = _safe_last_chg(data_map["BTC-USD"][0] if "BTC-USD" in data_map else None)
 
+    crypto_defs = [
+        ("BTC", "Bitcoin", "BTC-USD", "BINANCE:BTCUSDT"),
+        ("ETH", "Ethereum", "ETH-USD", "BINANCE:ETHUSDT"),
+        ("SOL", "Solana", "SOL-USD", "BINANCE:SOLUSDT"),
+        ("BNB", "BNB", "BNB-USD", "BINANCE:BNBUSDT"),
+        ("XRP", "XRP", "XRP-USD", "BINANCE:XRPUSDT"),
+    ]
+    crypto_snapshot = []
+    for code, cname, ysym, tv_sym in crypto_defs:
+        clast, c1d, c5d = _safe_last_chg(data_map[ysym][0] if ysym in data_map else None)
+        crypto_snapshot.append({
+            "symbol": code,
+            "name": cname,
+            "tv_symbol": tv_sym,
+            "price": round(clast, 4) if clast is not None else None,
+            "change_24h": round(c1d, 2) if c1d is not None else None,
+            "change_5d": round(c5d, 2) if c5d is not None else None,
+        })
+
     cross_asset = [
         {
             "key": "vix_term",
@@ -512,6 +535,7 @@ def run_macro_desk_scan(
             "QQQ": qqq_dd,
         },
         "cross_asset": cross_asset,
+        "crypto_snapshot": crypto_snapshot,
         "raw": {
             "vix": round(vix_last, 2) if vix_last is not None else None,
             "vix3m": round(vix3m_last, 2) if vix3m_last is not None else None,

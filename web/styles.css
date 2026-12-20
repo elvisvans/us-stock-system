@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Meridian Desk — Quantum Neon Glass Design System (v14)
+   EV Capital — Live Terminal Design System (v15)
    Deep Obsidian Space (#08080F) + Frosted Glass Cards + Cyan/Violet Neon Rim
    + Inter / Noto Sans TC (Crystal-Clear Reading) + JetBrains Mono Data Readouts
    ========================================================================== */
@@ -456,6 +456,143 @@ a:hover { color: var(--cyan); }
 .tv-chart-body,
 .tv-chart-body iframe {
   color-scheme: normal;
+}
+
+/* Language Toggle Pill */
+.lang-toggle {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+.lang-btn {
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.lang-btn:hover { color: #FFFFFF; }
+.lang-btn.active {
+  background: linear-gradient(135deg, rgba(0, 240, 255, 0.25), rgba(168, 85, 247, 0.3));
+  color: #FFFFFF;
+  box-shadow: 0 0 10px rgba(0, 240, 255, 0.22);
+}
+
+/* 24/7 Major Crypto Live Price Strip */
+.crypto-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  background: rgba(12, 14, 26, 0.78);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(0, 240, 255, 0.18);
+  border-radius: var(--radius-lg);
+  padding: 8px 14px;
+  margin-bottom: 14px;
+}
+.crypto-strip-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  color: var(--cyan-soft);
+  padding-right: 10px;
+  border-right: 1px solid var(--line);
+  white-space: nowrap;
+}
+.crypto-strip-items {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  flex: 1;
+}
+.crypto-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+.crypto-chip:hover {
+  border-color: rgba(0, 240, 255, 0.52);
+  background: rgba(0, 240, 255, 0.09);
+  transform: translateY(-1px);
+  box-shadow: 0 0 14px rgba(0, 240, 255, 0.16);
+}
+.crypto-sym {
+  font-weight: 700;
+  color: var(--ink-strong);
+  letter-spacing: 0.4px;
+}
+.crypto-px {
+  font-weight: 600;
+  color: #E2E8F0;
+}
+.crypto-chg {
+  font-size: 11px;
+  font-weight: 700;
+}
+.crypto-strip-meta {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--ink-faint);
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+/* Inline Ticker Trend Chart Icon Button (right beside ticker symbol) */
+.ticker-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ticker-chart-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 7px;
+  border: 1px solid rgba(0, 240, 255, 0.28);
+  background: rgba(0, 240, 255, 0.08);
+  color: var(--cyan-soft);
+  cursor: pointer;
+  vertical-align: middle;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+}
+.ticker-chart-btn:hover {
+  background: rgba(0, 240, 255, 0.22);
+  border-color: var(--cyan);
+  color: #FFFFFF;
+  box-shadow: 0 0 10px rgba(0, 240, 255, 0.3);
+  transform: translateY(-1px);
+}
+.ticker-chart-btn svg {
+  width: 13px;
+  height: 13px;
+  display: block;
 }
 .tape-toggle {
   position: absolute;
