@@ -25,21 +25,23 @@ python cli.py serve
 4. **引擎三（小體量爆升＋SEC 掃雷）**：盤前／盤中爆量股掃描，以及任意美股代號 3 秒查 SEC EDGAR `424B5/S-3` 稀釋陷阱。
 5. **倉位計算器、交易日誌與 Penfold 期望值**：自動算股數、生成 IBKR/富途掛單參數、一鍵移止損至保本、分引擎期望值統計、累積 R 資金曲線，並可匯出 Excel／CSV。
 
-> 首次開啟後，點擊右上角「**帳戶設定**」即可填入你實際的總資金（預設 \$100,000 USD，85%/15% 分配），並可在上方設定 **自動刷新（每 5 / 15 / 30 / 60 分鐘）**。
+> 首次開啟後，點擊右上角「**帳戶設定**」即可填入你實際的總資金（預設 \$100,000 USD，85%/15% 分配）。公開雲端頁的 **AUTO** 預設每 **2 分鐘**重載已發布掃描資料；若瀏覽器裡已存過你選的間隔，會沿用該選擇。AUTO 只重載資料，不會每 2 分鐘重跑全市場掃描。
 
 ---
 
-## 雲端即時更新與「零延遲每小時掃描」架構
+## 雲端即時更新與掃描排程
 
 本專案採用 **雙軌工作流（UI 與數據分離）** 解決 GitHub Pages 10 分鐘 CDN 快取與部署衝突：
 * **UI 部署**：[.github/workflows/deploy_pages.yml](.github/workflows/deploy_pages.yml) — 僅在程式變動時部署靜態網頁至 GitHub Pages。
-* **每小時全市場掃描**：[.github/workflows/hourly_scan.yml](.github/workflows/hourly_scan.yml) — 每小時自動掃描 **76 檔 ETF ＋ Yahoo 5 大即時篩選器動態發現（220–280+ 檔全美股）＋ 小盤 SEC 稀釋掃雷 ＋ 🎯 買入機會推薦**，僅花 **~35 秒**將最新 JSON 與近 72 筆 `scan_history.json` 心跳紀錄直推 `live-data` 分支，網頁透過 `raw.githubusercontent.com` **<2 秒即載入**（零 CDN 延遲）。
+* **全市場掃描**：[.github/workflows/hourly_scan.yml](.github/workflows/hourly_scan.yml) — 掃描 **76 檔 ETF ＋ Yahoo 5 大即時篩選器動態發現（220–280+ 檔全美股）＋ 小盤 SEC 稀釋掃雷 ＋ 🎯 買入機會推薦**，約 **20–35 秒**將最新 JSON 與近 72 筆 `scan_history.json` 心跳紀錄直推 `live-data` 分支。公開頁預設每 2 分鐘檢查並重載已發布資料。
+* **排程目標**：GitHub Actions 以 `7,22,37,52` 分觸發，目標約每 15 分鐘一次。若 `live-data` 仍新於 15 分鐘，排程會跳過，避免重疊全掃。`concurrency` 會讓同時到來的掃描排隊，不會並行覆寫。
+* **GitHub 限制（無法在倉庫內消除）**：GitHub 的 `schedule` 是 best-effort。高負載時可能延遲數小時，也可能直接丟棄排隊中的排程。這不是把 cron 改密就能保證準點。倉庫內不存放 PAT 或其他密鑰。
 
-### 讓網站達到「真即時＋每小時準時零延遲」的三種強化（皆免費）：
+### 公開頁更新方式
 1. **免設定即時行情（已內建）**：頂部 TradingView 跑馬燈與每檔股票的 **「📈 即時 K 線」** 皆直接串流 TradingView 即時價格。
-2. **網頁 15–25 秒即時跳價（選填）**：點網頁右上角 **`⚡ 即時&排程設定`**，貼上免費 **Finnhub API Key**（[finnhub.io/register](https://finnhub.io/register)）**或**部署本專案附的 [cloudflare_worker/worker.js](./cloudflare_worker/worker.js)（免費 10 萬次/天，免 API Key）。
-3. **解決 GitHub 免費 cron 延遲 5–8 小時（強烈推薦）**：
-   * **純雲端（關機也會準時跑）**：到免費的 [cron-job.org](https://cron-job.org) 建立每小時 POST 任務呼叫 `hourly_scan.yml/dispatches`（網頁 `⚡ 即時&排程設定` 內有一鍵複製設定）。
+2. **網頁約 25 秒即時跳價（選填）**：點網頁右上角即時設定，貼上免費 **Finnhub API Key**（[finnhub.io/register](https://finnhub.io/register)）**或**部署本專案附的 [cloudflare_worker/worker.js](./cloudflare_worker/worker.js)。金鑰只存在該瀏覽器的 `localStorage`，不會寫進倉庫或公開網站。未設定時不會啟動跳價迴圈。休市時跳價暫停。
+3. **可選的更準排程**（需要你自己保管 PAT，且不要提交到本倉庫）：
+   * **cron-job.org（選填）**：建立 POST 任務呼叫 `hourly_scan.yml/dispatches`（網頁即時設定內有複製範本）。
    * **本機 Windows 排程（開機時直推）**：執行 `powershell -ExecutionPolicy Bypass -File .\install_windows_hourly_push.ps1`（或手動雙擊 [run_and_push_live.bat](./run_and_push_live.bat)）。
 
 > 你的真實資金、倉位試算與交易日誌在雲端版皆**僅儲存在自己瀏覽器的 `localStorage`**；本機 `data/journal.db` 已列於 `.gitignore`，絕不會公開上傳。

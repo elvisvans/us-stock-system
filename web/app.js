@@ -33,6 +33,13 @@ let REFRESH_TIMER = null;
 let REFRESH_REMAINING_SEC = 0;
 let CLOUD_POLL_TIMER = null;
 let LIVE_QUOTE_TIMER = null;
+let LAST_LIVE_DATA_SHA = null;
+let LAST_ACTIONS_STATUS_AT = 0;
+
+const DEFAULT_CLOUD_REFRESH_MIN = '2';
+const DEFAULT_LOCAL_REFRESH_MIN = '5';
+const VALID_REFRESH_MINS = new Set(['0', '2', '5', '15', '30', '60']);
+const ACTIONS_STATUS_MIN_INTERVAL_MS = 10 * 60 * 1000;
 
 const LS_KEYS = {
   config: 'us_stock_sys_cloud_config_v1',
@@ -755,22 +762,41 @@ async function resolveLiveDataRef(repo) {
     if (r.ok) {
       const j = await r.json();
       const sha = j && j.object && j.object.sha;
-      if (sha && /^[0-9a-f]{40}$/i.test(sha)) return sha;
+      if (sha && /^[0-9a-f]{40}$/i.test(sha)) {
+        LAST_LIVE_DATA_SHA = sha;
+        return sha;
+      }
     }
   } catch {}
-  return 'live-data';
+  return LAST_LIVE_DATA_SHA || 'live-data';
 }
 
-async function loadOverview() {
+function defaultRefreshMin() {
+  return STATE.mode === 'cloud' ? DEFAULT_CLOUD_REFRESH_MIN : DEFAULT_LOCAL_REFRESH_MIN;
+}
+
+function resolvedRefreshMin(savedMin) {
+  if (savedMin !== null && VALID_REFRESH_MINS.has(String(savedMin))) return String(savedMin);
+  return defaultRefreshMin();
+}
+
+async function loadOverview(opts = {}) {
   try {
     if (STATE.mode === 'local') {
       const data = await apiJson('./api/overview');
       STATE = { ...STATE, ...data, dataSourceLabel: '本機即時伺服器 (SQLite + Yahoo/SEC)' };
     } else {
+      const skipUnchanged = !!opts.skipUnchanged;
       const bust = `?t=${Date.now()}`;
       const repo = detectCloudRepoFromLocation();
+      const prevSha = LAST_LIVE_DATA_SHA;
       const refOrSha = await resolveLiveDataRef(repo);
-      const isSha = refOrSha !== 'live-data';
+      const isSha = /^[0-9a-f]{40}$/i.test(refOrSha);
+      if (skipUnchanged && isSha && prevSha && prevSha === refOrSha && STATE.manifest && STATE.buy_opportunities) {
+        STATE.lastCheckedAt = new Date();
+        renderTopBar();
+        return { unchanged: true, sha: refOrSha };
+      }
       const rawBase = `https://raw.githubusercontent.com/${repo}/${refOrSha}/`;
       const localBase = './data/';
 
@@ -830,8 +856,10 @@ async function loadOverview() {
     }
     STATE.lastCheckedAt = new Date();
     renderAll();
+    return { unchanged: false };
   } catch (err) {
     showToast('載入系統狀態失敗：' + err.message);
+    return { unchanged: false, error: err };
   }
 }
 
@@ -988,8 +1016,14 @@ async function checkCloudNow(userInitiated = false) {
   const btn = document.getElementById('btn-check-snapshot');
   if (btn && userInitiated) { btn.disabled = true; btn.textContent = '檢查中...'; }
   try {
-    await loadOverview();
-    await fetchCloudActionsStatus();
+    const result = await loadOverview({ skipUnchanged: !userInitiated });
+    const shouldFetchActions = userInitiated
+      || !(result && result.unchanged)
+      || (Date.now() - LAST_ACTIONS_STATUS_AT >= ACTIONS_STATUS_MIN_INTERVAL_MS);
+    if (shouldFetchActions) {
+      await fetchCloudActionsStatus();
+      LAST_ACTIONS_STATUS_AT = Date.now();
+    }
     if (hasLiveQuoteProvider()) await refreshLiveQuotes(false);
     const newTs = getLatestDataTimestamp();
     if (userInitiated) {
@@ -999,6 +1033,7 @@ async function checkCloudNow(userInitiated = false) {
         showToast(`已於 ${fmtHktClock(STATE.lastCheckedAt)} 檢查：目前為 ${fmtHktTime(newTs)}，欲立即重掃請按「🚀 一鍵雲端掃描」。`, 4500);
       }
     }
+    return { prevTs, newTs, unchanged: !!(result && result.unchanged) };
   } finally {
     if (btn && userInitiated) { btn.disabled = false; btn.textContent = '檢查快照'; }
   }
@@ -1027,7 +1062,7 @@ function openCloudSyncModal() {
 
 function copyCronConfig() {
   navigator.clipboard.writeText(document.getElementById('cron-guide-pre').textContent)
-    .then(() => showToast('已複製 cron-job.org 零延遲每小時排程設定！'));
+    .then(() => showToast('已複製 cron-job.org 排程設定（選填，PAT 只放在你自己的排程服務）！'));
 }
 
 function _persistCloudInputs() {
@@ -1174,7 +1209,7 @@ function initAutoRefresh() {
   const savedScope = localStorage.getItem(LS_KEYS.refreshScope);
   const sel = document.getElementById('auto-refresh-select');
   const scopeSel = document.getElementById('auto-refresh-scope');
-  if (savedMin !== null && sel) sel.value = savedMin;
+  if (sel) sel.value = resolvedRefreshMin(savedMin);
   if (savedScope !== null && scopeSel) scopeSel.value = savedScope;
   scheduleAutoRefresh();
 }
@@ -1216,13 +1251,13 @@ function updateCountdownLabel() {
 
 async function triggerAutoRefreshTick() {
   if (STATE.scanning) return;
+  if (document.hidden) return;
   if (STATE.mode === 'cloud') {
-    const prevTs = getLatestDataTimestamp();
-    await loadOverview();
-    await fetchCloudActionsStatus();
-    const newTs = getLatestDataTimestamp();
+    const result = await checkCloudNow(false);
+    const newTs = result && result.newTs;
+    const prevTs = result && result.prevTs;
     if (newTs && newTs !== prevTs) {
-      showToast(`✅ 自動刷新已載入最新雲端每小時掃描（${fmtHktTime(newTs)}）！`, 4500);
+      showToast(`✅ 自動刷新已載入最新雲端掃描（${fmtHktTime(newTs)}）！`, 4500);
     }
     return;
   }
@@ -1641,7 +1676,7 @@ function renderScanHistory() {
     return;
   }
   const evLabel = (e) => ({
-    schedule: '⏰ 每小時排程',
+    schedule: '⏰ 排程掃描',
     workflow_dispatch: '🚀 一鍵/外部觸發',
     repository_dispatch: '⚡ API 排程觸發',
     push: '📦 部署更新',
@@ -3164,8 +3199,20 @@ document.addEventListener('DOMContentLoaded', async () => {
   await loadOverview();
   if (STATE.mode === 'cloud') {
     await fetchCloudActionsStatus();
+    LAST_ACTIONS_STATUS_AT = Date.now();
   }
   startLiveQuoteLoop();
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden || STATE.scanning) return;
+    const mins = parseInt(document.getElementById('auto-refresh-select').value, 10) || 0;
+    if (mins <= 0) return;
+    const lastMs = STATE.lastCheckedAt ? STATE.lastCheckedAt.getTime() : 0;
+    if (!lastMs || (Date.now() - lastMs) >= mins * 60 * 1000) {
+      REFRESH_REMAINING_SEC = mins * 60;
+      triggerAutoRefreshTick();
+    }
+  });
 
   // Keep relative data-age badge & US market session clock alive every 15 seconds
   setInterval(() => {

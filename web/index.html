@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,400&family=Noto+Serif+TC:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=11" />
+  <link rel="stylesheet" href="./styles.css?v=12" />
 </head>
 <body>
   <div class="page-shell">
@@ -59,12 +59,12 @@
         </div>
 
         <div class="masthead-controls">
-          <div class="refresh-box" title="設定前端自動刷新間隔">
+          <div class="refresh-box" title="雲端預設每 2 分鐘重載已發布掃描；若你曾手動選擇間隔，會沿用該選擇。此控制只重載已發布資料，不會觸發全市場掃描。">
             <span class="refresh-label">AUTO</span>
             <select id="auto-refresh-select" onchange="onAutoRefreshChange()">
               <option value="0">OFF</option>
-              <option value="2">2M</option>
-              <option value="5" selected>5M</option>
+              <option value="2" selected>2M</option>
+              <option value="5">5M</option>
               <option value="15">15M</option>
               <option value="30">30M</option>
               <option value="60">60M</option>
@@ -147,7 +147,7 @@
           <div class="posture-compact-top">
             <div class="posture-compact-left">
               <span class="tag tag-mint" id="op-count-badge">LOADING</span>
-              <h2 class="serif-title light" id="op-posture-title">每小時全市場買入機會</h2>
+              <h2 class="serif-title light" id="op-posture-title">全市場買入機會</h2>
             </div>
             <p class="posture-lead posture-lead-compact" id="op-posture-summary">正在整合三引擎與風控訊號...</p>
           </div>
@@ -737,7 +737,7 @@
         <div class="zone-header" style="margin-top:24px">
           <div class="zone-title-group">
             <span class="zone-num">C</span>
-            <h2 class="zone-heading">每小時掃描心跳紀錄</h2>
+            <h2 class="zone-heading">掃描心跳紀錄</h2>
             <span class="zone-sub">滾動保留近 72 次雲端與本機自動掃描快照</span>
           </div>
         </div>
@@ -746,7 +746,7 @@
           <div class="sheet-header">
             <div>
               <span class="tag tag-mint">HEARTBEAT LOG</span>
-              <h3 class="serif-card-title" style="margin-top:8px">每小時全市場掃描紀錄</h3>
+              <h3 class="serif-card-title" style="margin-top:8px">全市場掃描紀錄</h3>
             </div>
             <span class="micro-label" id="history-source-note">資料源：GitHub live-data</span>
           </div>
@@ -865,7 +865,7 @@
         </div>
         <button class="btn btn-sm btn-outline" onclick="closeModal('modal-cloud-sync')">✕</button>
       </div>
-      <p class="small-note" style="margin-bottom:14px">一般情況無需填寫（系統已啟用本機靜默排程與 GitHub Actions 雙重自動更新）。所有金鑰僅存於你自己的瀏覽器，絕不上傳。</p>
+      <p class="small-note" style="margin-bottom:14px">一般情況無需填寫。公開頁預設每 2 分鐘重載已發布掃描；GitHub 排程以約 15 分鐘為目標，但平台可能延遲或略過。25 秒跳價需在本瀏覽器填入 Finnhub Key 或 Worker 網址。所有金鑰僅存於你自己的瀏覽器，絕不上傳。</p>
 
       <div class="config-section">
         <h4>1. 手機／外部一鍵雲端掃描（~30 秒更新 live-data）</h4>
@@ -891,7 +891,8 @@
       </div>
 
       <div class="config-section">
-        <h4>3. 免費外部精準排程參考（cron-job.org）</h4>
+        <h4>3. 免費外部精準排程參考（cron-job.org，選填）</h4>
+        <p class="small-note">GitHub 內建 schedule 無法保證準點。若需要更穩的觸發，可在 cron-job.org 以你自己的 PAT 呼叫 workflow_dispatch；PAT 不要放進公開倉庫或公開網頁。</p>
         <div class="order-box" style="margin:8px 0 0">
           <div class="order-box-header">
             <span class="micro-label" style="color:#c7beba">POST CONFIG</span>
@@ -949,6 +950,6 @@ DISCORD_WEBHOOK_URL (頻道整合 → Webhook URL)</pre>
     </div>
   </div>
 
-  <script src="./app.js?v=11"></script>
+  <script src="./app.js?v=12"></script>
 </body>
 </html>
