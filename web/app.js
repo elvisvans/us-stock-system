@@ -2258,13 +2258,13 @@ function renderEquityCurve(points) {
   const minV = Math.min(...vals, -1);
   const maxV = Math.max(...vals, 1);
   const span = Math.max(0.5, maxV - minV);
-  const W = 560, H = 150, pad = 16;
+  const W = 560, H = 155, padX = 16, padT = 28, padB = 16;
 
   const coords = vals.map((v, i) => [
-    pad + (i / Math.max(1, vals.length - 1)) * (W - 2 * pad),
-    H - pad - ((v - minV) / span) * (H - 2 * pad),
+    padX + (i / Math.max(1, vals.length - 1)) * (W - 2 * padX),
+    H - padB - ((v - minV) / span) * (H - padT - padB),
   ]);
-  const zeroY = H - pad - ((0 - minV) / span) * (H - 2 * pad);
+  const zeroY = H - padB - ((0 - minV) / span) * (H - padT - padB);
   const pathD = coords.map((p, i) => `${i === 0 ? 'M' : 'L'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
   const areaD = `${pathD} L${coords[coords.length - 1][0].toFixed(1)},${zeroY.toFixed(1)} L${coords[0][0].toFixed(1)},${zeroY.toFixed(1)} Z`;
   const lastVal = vals[vals.length - 1];
@@ -2278,12 +2278,12 @@ function renderEquityCurve(points) {
         <stop offset="100%" stop-color="${strokeCol}" stop-opacity="0.02" />
       </linearGradient>
     </defs>
-    <line x1="${pad}" y1="${zeroY.toFixed(1)}" x2="${W - pad}" y2="${zeroY.toFixed(1)}" stroke="rgba(148,163,184,0.3)" stroke-dasharray="4 4" stroke-width="1" />
+    <line x1="${padX}" y1="${zeroY.toFixed(1)}" x2="${W - padX}" y2="${zeroY.toFixed(1)}" stroke="rgba(148,163,184,0.3)" stroke-dasharray="4 4" stroke-width="1" />
     <path d="${areaD}" fill="url(#eqNeonGrad)" />
     <path d="${pathD}" fill="none" stroke="${strokeCol}" stroke-width="2.4" style="filter:drop-shadow(0 0 6px ${strokeCol}88)" />
     ${coords.slice(1).map((p, idx) => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.4" fill="${strokeCol}" stroke="#08080F" stroke-width="1.2"><title>${points[idx].symbol}: ${points[idx].r_multiple}R</title></circle>`).join('')}
     <circle cx="${lastPt[0].toFixed(1)}" cy="${lastPt[1].toFixed(1)}" r="6" fill="none" stroke="${strokeCol}" stroke-opacity="0.45" stroke-width="1.5" />
-    <text x="${W - pad}" y="16" text-anchor="end" fill="${strokeCol}" font-family="JetBrains Mono,monospace" font-size="12" font-weight="700">累積 ${lastVal >= 0 ? '+' : ''}${lastVal.toFixed(2)}R</text>
+    <text x="${padX}" y="15" text-anchor="start" fill="${strokeCol}" font-family="JetBrains Mono,monospace" font-size="12" font-weight="700">累積 ${lastVal >= 0 ? '+' : ''}${lastVal.toFixed(2)}R</text>
   `;
 }
 
@@ -3050,22 +3050,29 @@ function renderRrgChart() {
     }
   });
 
-  // Deterministic label collision avoidance (keeps clustered sector tickers legible)
+  // Deterministic label collision avoidance (keeps clustered sector tickers & dots legible)
   const placedBoxes = [];
-  const labelHits = (bx, by, bw, bh) => placedBoxes.some(b =>
-    bx < b.x + b.w && bx + bw > b.x && by < b.y + b.h && by + bh > b.y
-  );
+  const dotBoxes = pts.map(p => ({ x: mapX(p.x) - 7, y: mapY(p.y) - 7, w: 14, h: 14, sym: p.symbol }));
+  const labelHits = (bx, by, bw, bh, sym) =>
+    placedBoxes.some(b => bx < b.x + b.w && bx + bw > b.x && by < b.y + b.h && by + bh > b.y) ||
+    dotBoxes.some(d => d.sym !== sym && bx < d.x + d.w && bx + bw > d.x && by < d.y + d.h && by + bh > d.y);
   const candidateOffsets = [
-    [9, 3.5, 'start'],
-    [-9, 3.5, 'end'],
-    [0, -10, 'middle'],
-    [0, 16, 'middle'],
-    [11, -10, 'start'],
-    [-11, -10, 'end'],
-    [11, 16, 'start'],
-    [-11, 16, 'end'],
-    [14, -20, 'start'],
-    [-14, 24, 'end'],
+    [10, 3.5, 'start'],
+    [-10, 3.5, 'end'],
+    [0, -11, 'middle'],
+    [0, 17, 'middle'],
+    [12, -11, 'start'],
+    [-12, -11, 'end'],
+    [12, 17, 'start'],
+    [-12, 17, 'end'],
+    [0, -19, 'middle'],
+    [0, 23, 'middle'],
+    [18, -15, 'start'],
+    [-18, -15, 'end'],
+    [18, 21, 'start'],
+    [-18, 21, 'end'],
+    [16, -24, 'start'],
+    [-16, 26, 'end'],
   ];
 
   // Sort left-to-right so label placement stays stable
@@ -3074,17 +3081,17 @@ function renderRrgChart() {
     const col = qColors[p.quadrant] || '#67E8F9';
     const px = mapX(p.x);
     const py = mapY(p.y);
-    const lw = Math.max(26, p.symbol.length * 7.4 + 4);
-    const lh = 13;
+    const lw = Math.max(30, p.symbol.length * 8 + 6);
+    const lh = 15;
 
     let chosen = null;
     for (const [dx, dy, anchor] of candidateOffsets) {
       const lx = px + dx;
       const ly = py + dy;
       const bx = anchor === 'start' ? lx : (anchor === 'end' ? lx - lw : lx - lw / 2);
-      const by = ly - 10;
+      const by = ly - 11;
       if (bx < padL + 3 || bx + lw > padL + pw - 3 || by < padT + 20 || by + lh > padT + ph - 16) continue;
-      if (!labelHits(bx, by, lw, lh)) {
+      if (!labelHits(bx, by, lw, lh, p.symbol)) {
         chosen = { lx, ly, anchor, bx, by, dist: Math.hypot(dx, dy) };
         break;
       }

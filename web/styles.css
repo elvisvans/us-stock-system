@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Meridian Desk — Quantum Neon Glass Design System (v13)
+   Meridian Desk — Quantum Neon Glass Design System (v14)
    Deep Obsidian Space (#08080F) + Frosted Glass Cards + Cyan/Violet Neon Rim
    + Inter / Noto Sans TC (Crystal-Clear Reading) + JetBrains Mono Data Readouts
    ========================================================================== */
@@ -51,7 +51,6 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
 html {
-  color-scheme: dark;
   background: var(--canvas);
 }
 
@@ -336,6 +335,7 @@ a:hover { color: var(--cyan); }
   color: var(--cyan-soft);
 }
 .refresh-box select {
+  color-scheme: dark;
   border: none;
   background: transparent;
   color: var(--ink-strong);
@@ -450,6 +450,12 @@ a:hover { color: var(--cyan); }
   padding: 2px 38px 2px 8px;
   overflow: hidden;
   margin-bottom: 14px;
+  color-scheme: normal;
+}
+.tv-tape-wrap iframe,
+.tv-chart-body,
+.tv-chart-body iframe {
+  color-scheme: normal;
 }
 .tape-toggle {
   position: absolute;
@@ -1301,6 +1307,7 @@ a:hover { color: var(--cyan); }
 .toolbar-left, .toolbar-right { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 
 input, select, textarea {
+  color-scheme: dark;
   background: rgba(6, 8, 17, 0.82);
   color: var(--ink-strong);
   border: 1px solid var(--line-strong);
