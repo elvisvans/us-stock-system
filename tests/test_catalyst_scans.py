@@ -2,6 +2,7 @@ import unittest
 from datetime import datetime, timedelta, timezone
 
 from engine.catalyst_scans import (
+    candidate_ready_fresh_scans,
     collect_recent_market_news,
     extract_tickers_from_text,
     filter_recent_news,
@@ -11,6 +12,7 @@ from engine.catalyst_scans import (
     scan_overnight_session,
     scan_premarket_movers,
     scan_x_discussion,
+    visible_fresh_scan_sections,
 )
 from engine.market_data import fetch_ticker_news, get_us_market_session
 
@@ -235,6 +237,110 @@ class CatalystScanTests(unittest.TestCase):
         self.assertEqual(live_shaped["overnight"]["status"], "unavailable")
         self.assertEqual(live_shaped["premarket"]["items"][0]["kind_zh"], "盤前")
         self.assertIn("NEWZ", live_shaped["news"]["tickers"])
+
+    def test_unavailable_overnight_and_x_are_omitted_from_display(self):
+        fresh = run_fresh_catalyst_scans(
+            existing_symbols=["AAA"],
+            now=NOW,
+            injected={
+                "known_tickers": {"NEWZ"},
+                "news_items": [
+                    {
+                        "title": "NEWZ announces contract",
+                        "published_ts": (NOW - timedelta(hours=3)).timestamp(),
+                        "tickers": ["NEWZ"],
+                        "source": "Test",
+                    }
+                ],
+                "premarket_rows": [
+                    {
+                        "symbol": "CSBR",
+                        "company": "Champions Oncology",
+                        "price": 11.3,
+                        "change_pct": 67.4,
+                        "source": "StockAnalysis",
+                    }
+                ],
+                "afterhours_rows": [
+                    {
+                        "symbol": "TROO",
+                        "company": "TROOPS, Inc.",
+                        "price": 0.90,
+                        "change_pct": 55.16,
+                        "source": "StockAnalysis",
+                    }
+                ],
+                "overnight_rows": [],
+                "x_posts": [],
+                "skip_live_probes": True,
+            },
+        )
+        visible = visible_fresh_scan_sections(fresh)
+        self.assertEqual(visible, ["news", "premarket", "afterhours"])
+        self.assertEqual(fresh["display_sections"], visible)
+        self.assertNotIn("overnight", visible)
+        self.assertNotIn("x_discussion", visible)
+        self.assertTrue(fresh["news"]["items"])
+        self.assertTrue(fresh["premarket"]["items"])
+        self.assertTrue(fresh["afterhours"]["items"])
+
+        ready = candidate_ready_fresh_scans(fresh)
+        self.assertEqual(ready["overnight"]["tickers"], [])
+        self.assertEqual(ready["x_discussion"]["tickers"], [])
+        reserved = reserved_fresh_symbols(fresh, already=[], limit=8)
+        self.assertIn("CSBR", reserved)
+        self.assertIn("TROO", reserved)
+        self.assertIn("NEWZ", reserved)
+
+        later = run_fresh_catalyst_scans(
+            existing_symbols=["AAA"],
+            now=NOW,
+            injected={
+                "known_tickers": {"NEWZ"},
+                "news_items": [
+                    {
+                        "title": "NEWZ announces contract",
+                        "published_ts": (NOW - timedelta(hours=3)).timestamp(),
+                        "tickers": ["NEWZ"],
+                        "source": "Test",
+                    }
+                ],
+                "premarket_rows": [
+                    {
+                        "symbol": "CSBR",
+                        "company": "Champions Oncology",
+                        "price": 11.3,
+                        "change_pct": 67.4,
+                        "source": "StockAnalysis",
+                    }
+                ],
+                "afterhours_rows": [],
+                "overnight_rows": [
+                    {
+                        "symbol": "SPY",
+                        "company": "SPDR S&P 500",
+                        "price": 730.1,
+                        "change_pct": 0.2,
+                        "source": "Test Overnight",
+                    }
+                ],
+                "x_posts": [
+                    {
+                        "text": "$GME seeing sudden chatter",
+                        "tickers": ["GME"],
+                        "published_ts": (NOW - timedelta(minutes=20)).timestamp(),
+                        "source": "X",
+                    }
+                ],
+                "skip_live_probes": True,
+            },
+        )
+        later_visible = visible_fresh_scan_sections(later)
+        self.assertIn("news", later_visible)
+        self.assertIn("premarket", later_visible)
+        self.assertIn("overnight", later_visible)
+        self.assertIn("x_discussion", later_visible)
+        self.assertNotIn("afterhours", later_visible)
 
     def test_fetch_ticker_news_filters_stale_headlines(self):
         class FakeResp:

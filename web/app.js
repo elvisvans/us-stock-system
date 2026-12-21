@@ -2317,39 +2317,47 @@ function renderFreshScanBlock(block, emptyText) {
   </table></div>`;
 }
 
+function freshSectionHasData(block) {
+  return !!(block && Array.isArray(block.items) && block.items.length);
+}
+
+function visibleFreshScanSections(fresh) {
+  const order = ['news', 'premarket', 'afterhours', 'overnight', 'x_discussion'];
+  if (fresh && Array.isArray(fresh.display_sections) && fresh.display_sections.length) {
+    return fresh.display_sections.filter(name => freshSectionHasData(fresh[name]));
+  }
+  return order.filter(name => freshSectionHasData(fresh && fresh[name]));
+}
+
 function renderFreshScans() {
   const scan = STATE.smallcap_scan || {};
   const fresh = scan.fresh_scans || {};
+  const sectionMeta = {
+    news: { title: tr('新聞 · 過去 24 小時', 'News · last 24 hours'), empty: tr('尚未取得新聞掃描結果。', 'News scan results are not available yet.') },
+    premarket: { title: tr('盤前 · 漲跌掃描', 'Pre-market · mover scan'), empty: tr('尚未取得盤前掃描結果。', 'Pre-market scan results are not available yet.') },
+    afterhours: { title: tr('盤後 · 漲跌掃描', 'After-hours · mover scan'), empty: tr('尚未取得盤後掃描結果。', 'After-hours scan results are not available yet.') },
+    overnight: { title: tr('隔夜 · 24 小時盤', 'Overnight · 24-hour session'), empty: tr('隔夜盤資料無法取得。', 'Overnight quotes are unavailable.') },
+    x_discussion: { title: tr('X討論 · 最新貼文', 'X discussion · latest posts'), empty: tr('X 討論無法取得。', 'X discussion is unavailable.') },
+  };
+  const visible = visibleFreshScanSections(fresh);
+  const sectionsHtml = visible.map(name => {
+    const meta = sectionMeta[name] || { title: name, empty: '' };
+    return `<div class="fresh-scan-block">
+        <h3>${meta.title}</h3>
+        ${renderFreshScanBlock(fresh[name], meta.empty)}
+      </div>`;
+  }).join('') || `<p class="small-note">${tr('這次沒有可顯示的新鮮掃描資料。', 'No fresh scan rows are available to show this time.')}</p>`;
   const html = `
     <div class="sheet sheet-paper">
       <div class="sheet-header">
         <div>
           <span class="tag tag-butter">${tr('先掃描新鮮催化', 'Fresh catalysts first')}</span>
-          <h3 class="serif-card-title" style="margin-top:8px">${tr('最新消息、盤前、盤後、隔夜與 X 討論', 'News, pre-market, after-hours, overnight, and X')}</h3>
+          <h3 class="serif-card-title" style="margin-top:8px">${tr('最新消息與有資料的盤前／盤後掃描', 'Latest news and session scans that returned data')}</h3>
         </div>
         <span class="micro-label">${scan.generated_at ? fmtHktTime(scan.generated_at) : '--'}</span>
       </div>
-      <p class="small-note" style="margin-bottom:12px">${tr('這些結果會在價量名單鎖定前先找出新消息與新漲跌。沒有資料時會直接寫「無法取得」，不會用假資料充數。', 'These scans look for fresh news and price moves before the old price/volume list is locked. Missing sources are shown as unavailable, never invented.')}</p>
-      <div class="fresh-scan-block">
-        <h3>${tr('新聞 · 過去 24 小時', 'News · last 24 hours')}</h3>
-        ${renderFreshScanBlock(fresh.news, tr('尚未取得新聞掃描結果。', 'News scan results are not available yet.'))}
-      </div>
-      <div class="fresh-scan-block">
-        <h3>${tr('盤前 · 漲跌掃描', 'Pre-market · mover scan')}</h3>
-        ${renderFreshScanBlock(fresh.premarket, tr('尚未取得盤前掃描結果。', 'Pre-market scan results are not available yet.'))}
-      </div>
-      <div class="fresh-scan-block">
-        <h3>${tr('盤後 · 漲跌掃描', 'After-hours · mover scan')}</h3>
-        ${renderFreshScanBlock(fresh.afterhours, tr('尚未取得盤後掃描結果。', 'After-hours scan results are not available yet.'))}
-      </div>
-      <div class="fresh-scan-block">
-        <h3>${tr('隔夜 · 24 小時盤', 'Overnight · 24-hour session')}</h3>
-        ${renderFreshScanBlock(fresh.overnight, tr('隔夜盤資料無法取得。', 'Overnight quotes are unavailable.'))}
-      </div>
-      <div class="fresh-scan-block">
-        <h3>${tr('X討論 · 最新貼文', 'X discussion · latest posts')}</h3>
-        ${renderFreshScanBlock(fresh.x_discussion, tr('X 討論無法取得。', 'X discussion is unavailable.'))}
-      </div>
+      <p class="small-note" style="margin-bottom:12px">${tr('只顯示這次真正抓到資料的結果。沒有資料的隔夜盤或 X 討論不會出現，也不會改候選名單。', 'Only sections with real rows are shown. Empty overnight or X results stay hidden and do not change the candidate list.')}</p>
+      ${sectionsHtml}
     </div>`;
   ['ov-fresh-scans', 'sc-fresh-scans'].forEach(id => {
     const el = document.getElementById(id);

@@ -902,14 +902,15 @@ def merge_fresh_scan_quotes(
     merged = {k: dict(v) for k, v in (quotes_map or {}).items()}
     fetcher = quote_fetcher or fetch_yahoo_session_quote
     wanted: List[Tuple[str, str, Optional[Dict[str, Any]]]] = []
+    usable = candidate_ready_fresh_scans(fresh)
 
     # Session movers first so a +70% pre-market name is not crowded out by news tickers.
     for block_name, source in (("premarket", "premarket_scan"), ("overnight", "overnight_scan"), ("afterhours", "afterhours_scan")):
-        block = fresh.get(block_name) or {}
+        block = usable.get(block_name) or {}
         for item in block.get("items") or []:
             wanted.append((str(item.get("symbol") or "").upper(), source, item))
 
-    news = fresh.get("news") or {}
+    news = usable.get("news") or {}
     for sym in news.get("tickers") or []:
         wanted.append((sym, "news_catalyst", None))
 
@@ -981,14 +982,47 @@ def merge_fresh_scan_quotes(
     return merged
 
 
+DISPLAY_SECTION_ORDER = ("news", "premarket", "afterhours", "overnight", "x_discussion")
+
+
+def scan_block_has_data(block: Optional[Dict[str, Any]]) -> bool:
+    """A section is usable only when the source returned real rows."""
+    if not block:
+        return False
+    items = block.get("items") or []
+    return bool(items)
+
+
+def visible_fresh_scan_sections(fresh: Optional[Dict[str, Any]]) -> List[str]:
+    payload = fresh or {}
+    return [name for name in DISPLAY_SECTION_ORDER if scan_block_has_data(payload.get(name))]
+
+
+def candidate_ready_fresh_scans(fresh: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    """Keep only sections with real rows so empty overnight/X results cannot change candidates."""
+    payload = dict(fresh or {})
+    ready: Dict[str, Any] = {}
+    for name in DISPLAY_SECTION_ORDER:
+        block = payload.get(name) or {}
+        if scan_block_has_data(block):
+            ready[name] = block
+        else:
+            ready[name] = {
+                "status": "omitted",
+                "kind": (block.get("kind") or name),
+                "items": [],
+                "tickers": [],
+            }
+    return ready
+
+
 def reserved_fresh_symbols(fresh: Dict[str, Any], already: Iterable[str], limit: int = 8) -> List[str]:
     taken = {str(s).upper() for s in already}
     ordered: List[str] = []
+    usable = candidate_ready_fresh_scans(fresh)
     for block_name in ("premarket", "overnight", "afterhours", "news"):
-        block = fresh.get(block_name) or {}
+        block = usable.get(block_name) or {}
         symbols = block.get("tickers") or []
-        if block_name == "news":
-            symbols = block.get("tickers") or []
         for sym in symbols:
             s = str(sym).upper()
             if not s or s in taken or s in ordered:
@@ -1034,21 +1068,25 @@ def run_fresh_catalyst_scans(
         now=now,
         probe_live=injected.get("x_posts") is None and not injected.get("skip_live_probes"),
     )
-    discovered = []
-    for block in (news, premarket, afterhours, overnight, social):
-        for sym in block.get("tickers") or []:
-            if sym and sym not in discovered:
-                discovered.append(sym)
-    return {
+    payload = {
         "generated_at": _now_utc(now).isoformat(),
         "news": news,
         "premarket": premarket,
         "afterhours": afterhours,
         "overnight": overnight,
         "x_discussion": social,
-        "discovered_tickers": discovered,
-        "candidate_tickers": discovered,
     }
+    display_sections = visible_fresh_scan_sections(payload)
+    discovered = []
+    for name in display_sections:
+        block = payload.get(name) or {}
+        for sym in block.get("tickers") or []:
+            if sym and sym not in discovered:
+                discovered.append(sym)
+    payload["display_sections"] = display_sections
+    payload["discovered_tickers"] = discovered
+    payload["candidate_tickers"] = discovered
+    return payload
 
 
 def demo_fresh_scans(now: Optional[datetime] = None) -> Dict[str, Any]:
@@ -1083,7 +1121,7 @@ def demo_fresh_scans(now: Optional[datetime] = None) -> Dict[str, Any]:
     afterhours = scan_afterhours_movers(injected_rows=[], now=now_utc)
     overnight = scan_overnight_session(injected_rows=[], now=now_utc, probe_live=False)
     social = scan_x_discussion(injected_posts=[], now=now_utc, probe_live=False)
-    return {
+    payload = {
         "generated_at": now_utc.isoformat(),
         "mode": "demo",
         "news": news,
@@ -1094,3 +1132,5 @@ def demo_fresh_scans(now: Optional[datetime] = None) -> Dict[str, Any]:
         "discovered_tickers": ["QBIO"],
         "candidate_tickers": ["QBIO"],
     }
+    payload["display_sections"] = visible_fresh_scan_sections(payload)
+    return payload
