@@ -1,0 +1,117 @@
+name: Public Live Quotes
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+  schedule:
+    # Watchdog only. GitHub schedule is best-effort, so the job itself loops
+    # and republishes quotes about every 20 seconds while it is running.
+    - cron: "*/20 * * * *"
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: "public-live-quotes"
+  cancel-in-progress: false
+
+jobs:
+  publish-quotes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Publish read-only quotes about every 20 seconds
+        env:
+          FUTU_APP_KEY: ${{ secrets.FUTU_APP_KEY }}
+          FUTU_PRIVATE_KEY: ${{ secrets.FUTU_PRIVATE_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set +x
+          set -euo pipefail
+          mkdir -p /tmp/live-data /tmp/live-quotes
+          END=$((SECONDS + 21000))
+          PUBLISHED=0
+          while [ "$SECONDS" -lt "$END" ]; do
+            CYCLE_START=$SECONDS
+            if git fetch origin live-data --depth=1 >/dev/null 2>&1; then
+              for f in buy_opportunities_latest.json minervini_vcp_latest.json deemer_etf_latest.json smallcap_radar_latest.json macro_desk_latest.json portfolio_technicals_latest.json; do
+                git show "origin/live-data:$f" > "/tmp/live-data/$f" 2>/dev/null || true
+              done
+            fi
+            if git fetch origin live-quotes --depth=1 >/dev/null 2>&1; then
+              git show origin/live-quotes:quotes.json > /tmp/prev_quotes.json 2>/dev/null || true
+            fi
+
+            PREV_ARGS=()
+            if [ -s /tmp/prev_quotes.json ]; then
+              PREV_ARGS=(--prev /tmp/prev_quotes.json)
+            fi
+
+            set +e
+            python publish_live_quotes.py \
+              --data-dir /tmp/live-data \
+              --universe-dir data \
+              --out /tmp/live-quotes/quotes.json \
+              "${PREV_ARGS[@]}"
+            PY_RC=$?
+            set -e
+            if [ "$PY_RC" -eq 4 ]; then
+              echo "Futu quote credentials are unavailable; public prices were not changed."
+              exit 4
+            fi
+            if [ "$PY_RC" -eq 0 ]; then
+              if grep -Eiq 'BEGIN (RSA |OPENSSH )?PRIVATE KEY|FUTU_APP_KEY|FUTU_PRIVATE_KEY|X-Api-Key|Authorization' /tmp/live-quotes/quotes.json; then
+                echo "Refusing to publish quotes.json because secret markers were detected."
+                exit 3
+              fi
+              cd /tmp/live-quotes
+              rm -rf .git
+              git init -b live-quotes >/dev/null
+              git config user.name "github-actions[bot]"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git add quotes.json
+              git commit -m "chore(quotes): public snapshot $(date -u +'%Y-%m-%dT%H:%M:%SZ')" >/dev/null
+              if git push --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" live-quotes >/dev/null 2>/tmp/live-quotes-push.err; then
+                curl -fsS "https://purge.jsdelivr.net/gh/${GITHUB_REPOSITORY}@live-quotes/quotes.json" >/dev/null || true
+                cp /tmp/live-quotes/quotes.json /tmp/prev_quotes.json
+                PUBLISHED=1
+              else
+                echo "Failed to publish live-quotes branch; keeping last published prices."
+              fi
+              cd - >/dev/null
+            else
+              echo "Quote refresh failed; keeping last published prices."
+            fi
+
+            ELAPSED=$((SECONDS - CYCLE_START))
+            SLEEP_FOR=$((20 - ELAPSED))
+            if [ "$SLEEP_FOR" -gt 0 ]; then
+              sleep "$SLEEP_FOR"
+            fi
+          done
+          if [ "$PUBLISHED" -ne 1 ]; then
+            echo "No public quote snapshot was published in this run."
+            exit 2
+          fi
+
+      - name: Chain the next quote publisher run
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set +x
+          gh workflow run live_quotes.yml --ref main || true

@@ -357,6 +357,11 @@ def parse_futu_snapshot_items(payload: Any) -> Dict[str, Dict[str, Any]]:
         change_pct: Optional[float] = None
         if price is not None and prev_close is not None and prev_close > 0:
             change_pct = round(((price / prev_close) - 1.0) * 100.0, 2)
+
+        def _session_price(raw_key: str) -> Optional[float]:
+            num = _safe_float(item.get(raw_key))
+            return num if num is not None and num > 0 else None
+
         out[sym] = {
             "symbol": sym,
             "code": f"US.{sym}",
@@ -371,6 +376,12 @@ def parse_futu_snapshot_items(payload: Any) -> Dict[str, Dict[str, Any]]:
             "spread_pct": spread_pct,
             "amplitude": amplitude,
             "is_suspend": bool(item.get("is_suspend", False)),
+            "pre_price": _session_price("pre_price"),
+            "pre_change_pct": _safe_float(item.get("pre_change_rate")),
+            "after_price": _session_price("after_price"),
+            "after_change_pct": _safe_float(item.get("after_change_rate")),
+            "overnight_price": _session_price("overnight_price"),
+            "overnight_change_pct": _safe_float(item.get("overnight_change_rate")),
             "source": "Futu OpenAPI",
         }
     return out

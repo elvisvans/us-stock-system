@@ -26,7 +26,7 @@ python cli.py serve
 4. **引擎三（小體量爆升＋SEC 掃雷）**：盤前／盤中爆量股掃描，以及任意美股代號 3 秒查 SEC EDGAR `424B5/S-3` 稀釋陷阱。
 5. **倉位計算器、交易日誌與 Penfold 期望值**：自動算股數、生成 IBKR/富途掛單參數、一鍵移止損至保本、分引擎期望值統計、累積 R 資金曲線，並可匯出 Excel／CSV。
 
-> 首次開啟後，點擊右上角「**帳戶設定**」即可填入你實際的總資金（預設 \$100,000 USD，85%/15% 分配）。公開雲端頁的 **AUTO** 預設每 **2 分鐘**重載已發布掃描資料；若瀏覽器裡已存過你選的間隔，會沿用該選擇。AUTO 只重載資料，不會每 2 分鐘重跑全市場掃描。
+> 首次開啟後，點擊右上角「**帳戶設定**」即可填入你實際的總資金（預設 \$100,000 USD，85%/15% 分配）。公開雲端頁會自動更新畫面上的股票報價，大約每 **20 秒**一次，訪客不必設定金鑰。**AUTO** 預設每 **2 分鐘**重載已發布掃描名單；若瀏覽器裡已存過你選的間隔，會沿用該選擇。AUTO 只重載掃描資料，不會每 2 分鐘重跑全市場掃描。報價更新是週期快照，不是逐筆成交。
 
 ---
 
@@ -39,9 +39,10 @@ python cli.py serve
 * **GitHub 限制（無法在倉庫內消除）**：GitHub 的 `schedule` 是 best-effort。高負載時可能延遲數小時，也可能直接丟棄排隊中的排程。這不是把 cron 改密就能保證準點。倉庫內不存放 PAT 或其他密鑰。
 
 ### 公開頁更新方式
-1. **免設定即時行情（已內建）**：頂部 TradingView 跑馬燈與每檔股票的 **「📈 即時 K 線」** 皆直接串流 TradingView 即時價格。
-2. **網頁約 25 秒即時跳價（選填）**：點網頁右上角即時設定，貼上免費 **Finnhub API Key**（[finnhub.io/register](https://finnhub.io/register)）**或**部署本專案附的 [cloudflare_worker/worker.js](./cloudflare_worker/worker.js)。金鑰只存在該瀏覽器的 `localStorage`，不會寫進倉庫或公開網站。未設定時不會啟動跳價迴圈。休市時跳價暫停。
-3. **可選的更準排程**（需要你自己保管 PAT，且不要提交到本倉庫）：
+1. **免設定週期報價（已內建）**：GitHub Actions 使用倉庫 Secrets `FUTU_APP_KEY` / `FUTU_PRIVATE_KEY` 讀取只讀行情，把不含金鑰的 `quotes.json` 推到 `live-quotes` 分支。公開頁大約每 20 秒讀取這份快照，更新總覽、買入機會、自選、以及盤前／盤後／隔夜列上已顯示的價格。請求失敗時保留上次已知價格，不會補造報價。
+2. **免設定圖表**：頂部 TradingView 跑馬燈與每檔股票的 **「📈 即時 K 線」** 仍直接使用 TradingView。
+3. **備援跳價（選填）**：若公開報價快照暫時不可用，仍可在即時設定貼上免費 **Finnhub API Key**（[finnhub.io/register](https://finnhub.io/register)）**或**部署本專案附的 [cloudflare_worker/worker.js](./cloudflare_worker/worker.js)。金鑰只存在該瀏覽器的 `localStorage`，不會寫進倉庫或公開網站。
+4. **可選的更準排程**（需要你自己保管 PAT，且不要提交到本倉庫）：
    * **cron-job.org（選填）**：建立 POST 任務呼叫 `hourly_scan.yml/dispatches`（網頁即時設定內有複製範本）。
    * **本機 Windows 排程（開機時直推）**：執行 `powershell -ExecutionPolicy Bypass -File .\install_windows_hourly_push.ps1`（或手動雙擊 [run_and_push_live.bat](./run_and_push_live.bat)）。
 

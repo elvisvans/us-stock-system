@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=24" />
+  <link rel="stylesheet" href="./styles.css?v=25" />
 </head>
 <body>
   <div class="page-shell">
@@ -61,7 +61,7 @@
         </div>
 
         <div class="masthead-controls">
-          <div class="refresh-box" title="自動重載最新掃描快照（不消耗掃描額度）">
+          <div class="refresh-box" title="自動重載最新掃描快照。公開頁報價另以約 20 秒更新。">
             <span class="refresh-label">AUTO</span>
             <select id="auto-refresh-select" onchange="onAutoRefreshChange()">
               <option value="0">OFF</option>
@@ -960,7 +960,7 @@
         </div>
         <button class="btn btn-sm btn-outline" onclick="closeModal('modal-cloud-sync')">✕</button>
       </div>
-      <p class="small-note" data-i18n="modCloudLead" style="margin-bottom:14px">一般情況無需填寫。公開頁預設每 2 分鐘重載已發布掃描；GitHub 排程以約 15 分鐘為目標，但平台可能延遲或略過。25 秒跳價需在本瀏覽器填入 Finnhub Key 或 Worker 網址。所有金鑰僅存於你自己的瀏覽器，絕不上傳。</p>
+      <p class="small-note" data-i18n="modCloudLead" style="margin-bottom:14px">一般情況無需填寫。公開頁會自動更新畫面上的股票報價，大約每 20 秒一次，訪客不必設定金鑰。掃描名單仍預設每 2 分鐘重載；GitHub 掃描排程以約 15 分鐘為目標，但平台可能延遲或略過。Finnhub Key 或 Worker 網址僅作備援，且只存在你自己的瀏覽器。</p>
 
       <div class="config-section">
         <h4 data-i18n="modCloudH1">1. 手機／外部一鍵雲端掃描（~30 秒更新 live-data）</h4>
@@ -974,7 +974,7 @@
       </div>
 
       <div class="config-section">
-        <h4 data-i18n="modCloudH2">2. 網頁 25 秒即時跳價（選填，二選一）</h4>
+        <h4 data-i18n="modCloudH2">2. 備援即時報價（選填，二選一）</h4>
         <div class="form-grid" style="margin-top:8px;margin-bottom:0">
           <label>Finnhub API Key (<a href="https://finnhub.io/register" target="_blank">Register ↗</a>)
             <input type="password" id="finnhub-key-input" placeholder="Finnhub API Key..." autocomplete="off" />
@@ -1109,7 +1109,7 @@ DISCORD_WEBHOOK_URL (Channel Integrations -> Webhook URL)</pre>
     </div>
   </div>
 
-  <script src="./i18n.js?v=24"></script>
-  <script src="./app.js?v=24"></script>
+  <script src="./i18n.js?v=25"></script>
+  <script src="./app.js?v=25"></script>
 </body>
 </html>
