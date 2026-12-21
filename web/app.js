@@ -282,7 +282,7 @@ function computeUsMarketSession() {
     if (mins >= 960 && mins < 1200) {
       return { code: 'POST', label: `AFTER-HOURS · ${etClock}`, cls: 'post' };
     }
-    return { code: 'CLOSED', label: `CLOSED · ${etClock}`, cls: '' };
+    return { code: 'OVERNIGHT', label: `OVERNIGHT · ${etClock}`, cls: 'post' };
   } catch {
     return { code: 'UNKNOWN', label: '美股時段', cls: '' };
   }
@@ -1540,6 +1540,7 @@ function renderAll() {
   updateMarketSessionBadge();
   renderTopBar();
   renderTop5Briefing();
+  renderFreshScans();
   renderOpportunitiesBoard();
   renderOverviewTab();
   renderMacroDesk();
@@ -2238,9 +2239,136 @@ function renderVcpTable() {
   }).join('') || `<tr><td colspan="14" class="muted">${tr('此篩選條件下無候選標的。', 'No candidates match this filter.')}</td></tr>`;
 }
 
+function freshKindLabel(kind) {
+  const map = {
+    news: tr('新聞', 'News'),
+    premarket: tr('盤前', 'Pre-market'),
+    afterhours: tr('盤後', 'After-hours'),
+    overnight: tr('隔夜', 'Overnight'),
+    x: tr('X討論', 'X discussion'),
+  };
+  return map[kind] || kind || '';
+}
+
+function renderFreshScanBlock(block, emptyText) {
+  if (!block) {
+    return `<div class="fresh-unavailable">${tr('無法取得：', 'Unavailable: ')}${emptyText}</div>`;
+  }
+  if (block.status === 'unavailable' || (!(block.items || []).length && (block.reason_zh || block.reason_en))) {
+    const reason = tr(block.reason_zh || emptyText, block.reason_en || emptyText);
+    return `<div class="table-wrap"><table class="fresh-scan-table">
+      <thead><tr>
+        <th>${tr('類型', 'Type')}</th>
+        <th>${tr('代號', 'Ticker')}</th>
+        <th>${tr('標題或漲跌', 'Headline or move')}</th>
+        <th>${tr('來源', 'Source')}</th>
+        <th>${tr('時間', 'Time')}</th>
+      </tr></thead>
+      <tbody><tr>
+        <td data-label="${tr('類型', 'Type')}">${freshKindLabel(block.kind)}</td>
+        <td class="fresh-ticker" data-label="${tr('代號', 'Ticker')}">--</td>
+        <td data-label="${tr('標題或漲跌', 'Headline or move')}"><div class="fresh-unavailable"><strong>${tr('無法取得', 'Unavailable')}</strong> — ${reason}</div></td>
+        <td data-label="${tr('來源', 'Source')}">${block.source || '--'}</td>
+        <td data-label="${tr('時間', 'Time')}">${block.scanned_at ? fmtHktTime(block.scanned_at) : '--'}</td>
+      </tr></tbody>
+    </table></div>`;
+  }
+  const items = block.items || [];
+  if (!items.length) {
+    return `<p class="small-note">${tr(block.note_zh || emptyText, block.note_en || emptyText)}</p>`;
+  }
+  const picked = [];
+  const seenPrimary = new Set();
+  for (const item of items) {
+    const primary = item.symbol || ((item.tickers || [])[0]) || item.title;
+    if (block.kind === 'news' && primary && seenPrimary.has(primary) && picked.length < 6) continue;
+    if (primary) seenPrimary.add(primary);
+    picked.push(item);
+    if (picked.length >= 6) break;
+  }
+  const rows = picked.map(item => {
+    const tickers = item.symbol ? [item.symbol] : (item.tickers || []);
+    const ticker = tickers.length ? tickers.slice(0, 3).join(', ') + (tickers.length > 3 ? tr(' 等', ' +') : '') : '--';
+    const time = item.time_label || item.published || item.scanned_at || '--';
+    const source = item.publisher || item.source || block.source || '--';
+    const headline = item.title || item.company || item.text || item.snippet || '';
+    const move = (item.change_pct != null)
+      ? `$${Number(item.price || 0).toFixed(2)} (${fmtPct(item.change_pct)})`
+      : '';
+    const detail = [move, headline].filter(Boolean).join(' · ');
+    const link = item.link ? ` <a href="${item.link}" target="_blank" rel="noopener">${tr('原文連結', 'Open link')}</a>` : '';
+    return `<tr>
+      <td data-label="${tr('類型', 'Type')}">${freshKindLabel(item.kind || block.kind)}</td>
+      <td class="fresh-ticker" data-label="${tr('代號', 'Ticker')}">${ticker}</td>
+      <td data-label="${tr('標題或漲跌', 'Headline or move')}">${detail}${link}</td>
+      <td data-label="${tr('來源', 'Source')}">${source}</td>
+      <td data-label="${tr('時間', 'Time')}">${time}</td>
+    </tr>`;
+  }).join('');
+  return `<div class="table-wrap"><table class="fresh-scan-table">
+    <thead><tr>
+      <th>${tr('類型', 'Type')}</th>
+      <th>${tr('代號', 'Ticker')}</th>
+      <th>${tr('標題或漲跌', 'Headline or move')}</th>
+      <th>${tr('來源', 'Source')}</th>
+      <th>${tr('時間', 'Time')}</th>
+    </tr></thead>
+    <tbody>${rows}</tbody>
+  </table></div>`;
+}
+
+function freshSectionHasData(block) {
+  return !!(block && Array.isArray(block.items) && block.items.length);
+}
+
+function visibleFreshScanSections(fresh) {
+  const order = ['news', 'premarket', 'afterhours', 'overnight', 'x_discussion'];
+  if (fresh && Array.isArray(fresh.display_sections) && fresh.display_sections.length) {
+    return fresh.display_sections.filter(name => freshSectionHasData(fresh[name]));
+  }
+  return order.filter(name => freshSectionHasData(fresh && fresh[name]));
+}
+
+function renderFreshScans() {
+  const scan = STATE.smallcap_scan || {};
+  const fresh = scan.fresh_scans || {};
+  const sectionMeta = {
+    news: { title: tr('新聞 · 過去 24 小時', 'News · last 24 hours'), empty: tr('尚未取得新聞掃描結果。', 'News scan results are not available yet.') },
+    premarket: { title: tr('盤前 · 漲跌掃描', 'Pre-market · mover scan'), empty: tr('尚未取得盤前掃描結果。', 'Pre-market scan results are not available yet.') },
+    afterhours: { title: tr('盤後 · 漲跌掃描', 'After-hours · mover scan'), empty: tr('尚未取得盤後掃描結果。', 'After-hours scan results are not available yet.') },
+    overnight: { title: tr('隔夜 · 24 小時盤', 'Overnight · 24-hour session'), empty: tr('隔夜盤資料無法取得。', 'Overnight quotes are unavailable.') },
+    x_discussion: { title: tr('X討論 · 最新貼文', 'X discussion · latest posts'), empty: tr('X 討論無法取得。', 'X discussion is unavailable.') },
+  };
+  const visible = visibleFreshScanSections(fresh);
+  const sectionsHtml = visible.map(name => {
+    const meta = sectionMeta[name] || { title: name, empty: '' };
+    return `<div class="fresh-scan-block">
+        <h3>${meta.title}</h3>
+        ${renderFreshScanBlock(fresh[name], meta.empty)}
+      </div>`;
+  }).join('') || `<p class="small-note">${tr('這次沒有可顯示的新鮮掃描資料。', 'No fresh scan rows are available to show this time.')}</p>`;
+  const html = `
+    <div class="sheet sheet-paper">
+      <div class="sheet-header">
+        <div>
+          <span class="tag tag-butter">${tr('先掃描新鮮催化', 'Fresh catalysts first')}</span>
+          <h3 class="serif-card-title" style="margin-top:8px">${tr('最新消息與有資料的盤前／盤後掃描', 'Latest news and session scans that returned data')}</h3>
+        </div>
+        <span class="micro-label">${scan.generated_at ? fmtHktTime(scan.generated_at) : '--'}</span>
+      </div>
+      <p class="small-note" style="margin-bottom:12px">${tr('只顯示這次真正抓到資料的結果。沒有資料的隔夜盤或 X 討論不會出現，也不會改候選名單。', 'Only sections with real rows are shown. Empty overnight or X results stay hidden and do not change the candidate list.')}</p>
+      ${sectionsHtml}
+    </div>`;
+  ['ov-fresh-scans', 'sc-fresh-scans'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = html;
+  });
+}
+
 function renderSmallCapCards() {
   const scan = STATE.smallcap_scan;
   const box = document.getElementById('smallcap-cards');
+  renderFreshScans();
   if (!scan || !scan.movers || !scan.movers.length) {
     box.innerHTML = `<div class="card"><p class="muted">${tr('目前尚無符合嚴格市值與漲幅門檻的小體量爆升候選股。', 'No small-cap movers meet strict market-cap and momentum criteria.')}</p></div>`;
     return;

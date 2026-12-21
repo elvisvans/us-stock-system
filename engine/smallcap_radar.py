@@ -4,6 +4,12 @@ from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
 from .config_manager import RESULTS_DIR, ensure_dirs, load_config
+from .catalyst_scans import (
+    demo_fresh_scans,
+    merge_fresh_scan_quotes,
+    reserved_fresh_symbols,
+    run_fresh_catalyst_scans,
+)
 from .market_data import (
     check_sec_dilution,
     fetch_dynamic_market_screeners,
@@ -168,6 +174,7 @@ def _demo_smallcap_results() -> Dict[str, Any]:
         "market_session": get_us_market_session(),
         "total_found": len(movers),
         "movers": movers,
+        "fresh_scans": demo_fresh_scans(),
     }
 
 
@@ -310,6 +317,7 @@ def run_smallcap_radar(
 
     raw_jobs: List[Dict[str, Any]] = []
     seen = set()
+    fresh_scans: Dict[str, Any] = {}
 
     if custom_symbols:
         for raw_sym in custom_symbols:
@@ -345,8 +353,10 @@ def run_smallcap_radar(
                 }
             )
     else:
-        # 1. Primary reliable source: 5 live Yahoo Finance screeners (small_cap_gainers, aggressive_small_caps, day_gainers, most_actives)
-        quotes_map = dict(screener_quotes or fetch_dynamic_market_screeners())
+        # 0. Fresh catalyst / session scans BEFORE the candidate list is locked.
+        yahoo_five = dict(screener_quotes or fetch_dynamic_market_screeners())
+        fresh_scans = run_fresh_catalyst_scans(existing_symbols=yahoo_five.keys())
+        quotes_map = merge_fresh_scan_quotes(yahoo_five, fresh_scans)
         ranked_quotes = []
         for sym, q in quotes_map.items():
             price = float(q.get("regularMarketPrice") or 0.0)
@@ -360,19 +370,30 @@ def run_smallcap_radar(
                 ext_p = float(q["postMarketPrice"])
                 ext_c = float(q["postMarketChangePercent"])
                 ext_lbl = "盤後"
+            elif q.get("overnightPrice") and q.get("overnightChangePercent") is not None:
+                ext_p = float(q["overnightPrice"])
+                ext_c = float(q["overnightChangePercent"])
+                ext_lbl = "隔夜"
             eff_chg = max(chg, ext_c if ext_c is not None else -999.0)
             vol = int(q.get("regularMarketVolume") or 0)
             avg_v = int(q.get("averageDailyVolume3Month") or q.get("averageDailyVolume10Day") or 0)
             mcap = q.get("marketCap")
             mcap_m = (float(mcap) / 1e6) if mcap else None
 
-            if price < min_p or vol < 200_000:
+            sources = q.get("_sources") or []
+            from_fresh = any(s in {"news_catalyst", "premarket_scan", "afterhours_scan", "overnight_scan"} for s in sources)
+            session_price = float(ext_p or price or 0.0)
+            if session_price < min_p or (vol < 200_000 and not from_fresh):
                 continue
 
             # Strict Small-Cap (<= $3B, price <= max_p, change >= +5%) OR Mid-Cap Episodic Pivot (<= $15B, change >= +10%)
-            is_true_smallcap = (price <= max_p) and (eff_chg >= 5.0) and (mcap_m is None or mcap_m <= 3000.0)
-            is_ep_gap = (price >= 3.0) and (price <= 150.0) and (eff_chg >= 10.0) and (mcap_m is not None and mcap_m <= 15000.0)
-            if not (is_true_smallcap or is_ep_gap):
+            is_true_smallcap = (session_price <= max_p) and (eff_chg >= 5.0) and (mcap_m is None or mcap_m <= 3000.0)
+            is_ep_gap = (session_price >= 3.0) and (session_price <= 150.0) and (eff_chg >= 10.0) and (mcap_m is not None and mcap_m <= 15000.0)
+            # Fresh news / pre-market names can enter before the old +5% lock, without flooding mega-caps.
+            is_fresh_catalyst = from_fresh and (
+                (session_price <= max_p) or (3.0 <= session_price <= 150.0 and eff_chg >= 8.0)
+            )
+            if not (is_true_smallcap or is_ep_gap or is_fresh_catalyst):
                 continue
 
             rvol_est = (vol / avg_v) * pace_mult if avg_v > 0 else 1.0
@@ -396,6 +417,47 @@ def run_smallcap_radar(
                     "ext_price": ext_p,
                     "ext_chg": ext_c,
                     "ext_label": ext_lbl,
+                    "sources": q.get("_sources") or [],
+                }
+            )
+
+        # 1b. Reserve slots for fresh news / pre-market names that ranking did not already lock in.
+        for sym in reserved_fresh_symbols(fresh_scans, seen, limit=8):
+            q = quotes_map.get(sym) or {}
+            price = float(q.get("regularMarketPrice") or q.get("preMarketPrice") or q.get("postMarketPrice") or 0.0)
+            chg = float(q.get("regularMarketChangePercent") or 0.0)
+            ext_p, ext_c, ext_lbl = None, None, ""
+            if q.get("preMarketPrice") and q.get("preMarketChangePercent") is not None:
+                ext_p = float(q["preMarketPrice"])
+                ext_c = float(q["preMarketChangePercent"])
+                ext_lbl = "盤前"
+            elif q.get("postMarketPrice") and q.get("postMarketChangePercent") is not None:
+                ext_p = float(q["postMarketPrice"])
+                ext_c = float(q["postMarketChangePercent"])
+                ext_lbl = "盤後"
+            session_price = float(ext_p or price or 0.0)
+            if session_price < min_p or session_price > 150.0:
+                continue
+            vol = int(q.get("regularMarketVolume") or 0)
+            avg_v = int(q.get("averageDailyVolume3Month") or q.get("averageDailyVolume10Day") or 0)
+            mcap = q.get("marketCap")
+            mcap_m = (float(mcap) / 1e6) if mcap else None
+            seen.add(sym)
+            raw_jobs.append(
+                {
+                    "sym": sym,
+                    "company": q.get("shortName") or q.get("longName") or sym,
+                    "price": price,
+                    "chg": chg,
+                    "vol": vol,
+                    "avg_v": avg_v,
+                    "mcap_m": mcap_m,
+                    "day_high": q.get("regularMarketDayHigh"),
+                    "day_low": q.get("regularMarketDayLow"),
+                    "ext_price": ext_p,
+                    "ext_chg": ext_c,
+                    "ext_label": ext_lbl,
+                    "sources": q.get("_sources") or [],
                 }
             )
 
@@ -506,6 +568,11 @@ def run_smallcap_radar(
         "market_session": session_info,
         "total_found": len(movers),
         "movers": movers,
+        "fresh_scans": fresh_scans if not custom_symbols else run_fresh_catalyst_scans(),
+        "candidate_sources": {
+            "yahoo_five_count": len(screener_quotes or {}) if screener_quotes is not None else None,
+            "fresh_tickers": (fresh_scans.get("discovered_tickers") if not custom_symbols else []),
+        },
     }
     with open(RESULTS_DIR / "smallcap_radar_latest.json", "w", encoding="utf-8") as f:
         json.dump(output, f, indent=2, ensure_ascii=False)

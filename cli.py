@@ -51,6 +51,13 @@ def _print_vcp_summary(res: dict) -> None:
 def _print_smallcap_summary(res: dict) -> None:
     print("=" * 76)
     print(f" [引擎三] 小體量爆升 / EP 雷達 ({res['mode'].upper()}) | 偵測 {res['total_found']} 檔")
+    fresh = res.get("fresh_scans") or {}
+    visible = fresh.get("display_sections") or []
+    news_n = len(((fresh.get("news") or {}).get("items")) or [])
+    pre_n = len(((fresh.get("premarket") or {}).get("items")) or [])
+    ah_n = len(((fresh.get("afterhours") or {}).get("items")) or [])
+    shown = "、".join(visible) if visible else "無"
+    print(f" 新鮮掃描（只列有資料）：{shown} | 新聞 {news_n} 則 | 盤前 {pre_n} 檔 | 盤後 {ah_n} 檔")
     print("=" * 76)
     for m in res["movers"][:10]:
         dil = m.get("dilution", {}).get("risk_level", "?")
