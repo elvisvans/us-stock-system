@@ -11,6 +11,8 @@ data/scan_results/*.xlsx
 _site/
 _live_data/
 _tmp_prev_history.json
+web-react/node_modules/
+web-react/dist/
 
 # Python 與系統雜項
 __pycache__/
