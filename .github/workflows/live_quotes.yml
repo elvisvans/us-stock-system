@@ -15,7 +15,7 @@ permissions:
 
 concurrency:
   group: "public-live-quotes"
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   publish-quotes:
@@ -54,6 +54,9 @@ jobs:
             fi
             if git fetch origin live-quotes --depth=1 >/dev/null 2>&1; then
               git show origin/live-quotes:quotes.json > /tmp/prev_quotes.json 2>/dev/null || true
+              rm -rf /tmp/prev-quote-slots
+              mkdir -p /tmp/prev-quote-slots
+              git archive origin/live-quotes slots 2>/dev/null | tar -x -C /tmp/prev-quote-slots 2>/dev/null || true
             fi
 
             PREV_ARGS=()
@@ -78,16 +81,32 @@ jobs:
                 echo "Refusing to publish quotes.json because secret markers were detected."
                 exit 3
               fi
+              mkdir -p /tmp/live-quotes/slots
+              if [ -d /tmp/prev-quote-slots/slots ]; then
+                cp /tmp/prev-quote-slots/slots/*.json /tmp/live-quotes/slots/ 2>/dev/null || true
+              fi
+              SLOT=$(( $(date -u +%s) / 20 * 20 ))
+              cp /tmp/live-quotes/quotes.json "/tmp/live-quotes/slots/${SLOT}.json"
+              CUTOFF=$(( SLOT - 600 ))
+              for slot_file in /tmp/live-quotes/slots/*.json; do
+                [ -e "$slot_file" ] || continue
+                slot_name=$(basename "$slot_file" .json)
+                if [ "$slot_name" -lt "$CUTOFF" ] 2>/dev/null; then
+                  rm -f "$slot_file"
+                fi
+              done
               cd /tmp/live-quotes
               rm -rf .git
               git init -b live-quotes >/dev/null
               git config user.name "github-actions[bot]"
               git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-              git add quotes.json
+              git add quotes.json slots
               git commit -m "chore(quotes): public snapshot $(date -u +'%Y-%m-%dT%H:%M:%SZ')" >/dev/null
               if git push --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" live-quotes >/dev/null 2>/tmp/live-quotes-push.err; then
-                curl -fsS "https://purge.jsdelivr.net/gh/${GITHUB_REPOSITORY}@live-quotes/quotes.json" >/dev/null || true
                 cp /tmp/live-quotes/quotes.json /tmp/prev_quotes.json
+                rm -rf /tmp/prev-quote-slots
+                mkdir -p /tmp/prev-quote-slots/slots
+                cp /tmp/live-quotes/slots/*.json /tmp/prev-quote-slots/slots/ 2>/dev/null || true
                 PUBLISHED=1
               else
                 echo "Failed to publish live-quotes branch; keeping last published prices."
