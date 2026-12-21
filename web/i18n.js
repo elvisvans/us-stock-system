@@ -127,6 +127,8 @@ const EV_I18N_EN = {
   thAction: 'Action',
 
   // Tab 4: Small-Cap & SEC
+  freshTitle: 'Latest News & Pre-Market / Overnight Scans',
+  freshSub: 'See the last 24 hours of news, pre-market movers, after-hours and overnight status before the old price/volume list',
   t4Title: 'Small-Cap Momentum & EP Gap Radar',
   t4Sub: 'Strictly filtered for small-caps (≤ $3B) or EP catalyst gaps (≥ +10%, ≤ $15B). Mega-caps excluded.',
   btnAutoScan: 'Auto Scan',

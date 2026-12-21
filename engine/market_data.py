@@ -67,8 +67,9 @@ def get_us_market_session(now_utc: Optional[datetime] = None) -> Dict[str, Any]:
         elapsed = 390
         pace_mult = 1.0
     else:
-        session = "CLOSED"
-        label_zh = "美股休市 (夜間)"
+        # Weekday overnight / 24h session window: 20:00 - 04:00 ET
+        session = "OVERNIGHT"
+        label_zh = "美股隔夜盤 (Overnight 20:00–04:00 ET)"
         elapsed = 0
         pace_mult = 1.0
 
@@ -392,30 +393,47 @@ def fetch_finviz_smallcap_movers(
     return rows
 
 
-def fetch_ticker_news(symbol: str, count: int = 4, timeout: int = 8) -> List[Dict[str, str]]:
-    """Fetch latest news headlines for catalyst verification."""
-    url = f"https://query1.finance.yahoo.com/v1/finance/search?q={symbol}&newsCount={count}&quotesCount=0"
+def fetch_ticker_news(
+    symbol: str,
+    count: int = 4,
+    timeout: int = 8,
+    max_age_hours: int = 24,
+    now_utc: Optional[datetime] = None,
+) -> List[Dict[str, str]]:
+    """Fetch latest news headlines for catalyst verification, keeping only recent items."""
+    url = f"https://query1.finance.yahoo.com/v1/finance/search?q={symbol}&newsCount={max(count * 3, 8)}&quotesCount=0"
+    now = now_utc or datetime.now(timezone.utc)
     try:
         resp = requests.get(url, headers=DEFAULT_HEADERS, timeout=timeout)
         if resp.status_code != 200:
             return []
         news = resp.json().get("news", [])
         out = []
-        for item in news[:count]:
+        for item in news:
             ts = item.get("providerPublishTime")
-            pub = (
-                datetime.fromtimestamp(ts, tz=HKT_TZ).strftime("%m/%d %H:%M HKT")
-                if ts
-                else ""
-            )
+            published_dt = None
+            if ts:
+                try:
+                    published_dt = datetime.fromtimestamp(float(ts), tz=timezone.utc)
+                except Exception:
+                    published_dt = None
+            if published_dt is None:
+                continue
+            age_hours = (now - published_dt).total_seconds() / 3600.0
+            if age_hours < 0 or age_hours > float(max_age_hours):
+                continue
+            pub = published_dt.astimezone(HKT_TZ).strftime("%m/%d %H:%M HKT")
             out.append(
                 {
                     "title": item.get("title", ""),
                     "publisher": item.get("publisher", ""),
                     "published": pub,
+                    "published_iso": published_dt.isoformat(),
                     "link": item.get("link", ""),
                 }
             )
+            if len(out) >= count:
+                break
         return out
     except Exception:
         return []
