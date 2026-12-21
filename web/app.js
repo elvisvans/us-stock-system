@@ -24,6 +24,9 @@ let STATE = {
   lang: 'zh',
   opFilter: 'TOP',
   opShowAll: false,
+  catalystTab: null,
+  scCatalystTab: null,
+  overnightMin2: null,
   vcpFilter: 'ALL',
   rrgFilter: 'sector',
   heatmapMetric: 'ret_20d',
@@ -55,7 +58,7 @@ const LS_KEYS = {
   ghPat: 'us_stock_sys_gh_pat_v1',
   finnhubKey: 'us_stock_sys_finnhub_key_v1',
   workerUrl: 'us_stock_sys_worker_url_v1',
-  hideTape: 'us_stock_sys_hide_tape_v1',
+  showTape: 'ev_capital_show_tape_v2',
   lang: 'ev_capital_lang_v1',
   watchlist: 'ev_capital_watchlist_v1',
   alerts: 'ev_capital_alerts_v1',
@@ -139,6 +142,7 @@ function applyLanguage() {
     if (cab && STATE.mode === 'cloud') cab.textContent = tr('雲端排程：點此查看 Actions ↗', 'Cloud Cron: View Actions ↗');
   }
   if (typeof renderAll === 'function') renderAll();
+  if (typeof renderUsCoreStrip === 'function') renderUsCoreStrip();
   if (typeof renderCryptoBar === 'function') renderCryptoBar();
   const cEntry = document.getElementById('calc-entry');
   const cStop = document.getElementById('calc-stop');
@@ -374,6 +378,57 @@ function hasLiveQuoteProvider() {
   return !!(localStorage.getItem(LS_KEYS.finnhubKey) || localStorage.getItem(LS_KEYS.workerUrl));
 }
 
+function fmtCompactUsd(v) {
+  const n = Number(v);
+  if (!isFinite(n)) return '';
+  const sign = n < 0 ? '-' : '';
+  const a = Math.abs(n);
+  if (a >= 1e9) return `${sign}$${(a / 1e9).toFixed(2)}B`;
+  if (a >= 1e6) return `${sign}$${(a / 1e6).toFixed(2)}M`;
+  if (a >= 1e3) return `${sign}$${(a / 1e3).toFixed(0)}K`;
+  return `${sign}$${a.toFixed(0)}`;
+}
+
+function futuEnrichmentBadges(p) {
+  if (!p) return '';
+  const out = [];
+  if (p.futu_main_flow_usd != null && isFinite(Number(p.futu_main_flow_usd)) && Math.abs(Number(p.futu_main_flow_usd)) >= 10000) {
+    const val = Number(p.futu_main_flow_usd);
+    const isPos = val >= 0;
+    const lbl = isPos
+      ? `${tr('主力', 'Inst.')} +${fmtCompactUsd(Math.abs(val))}`
+      : `${tr('派發', 'Dist.')} -${fmtCompactUsd(Math.abs(val))}`;
+    const tip = tr('富途盤口特大單＋大單淨流入（僅作輔助參考）', 'Futu institutional super+large net flow (read-only)');
+    out.push(`<span class="futu-pill ${isPos ? 'futu-pill-inflow' : 'futu-pill-outflow'}" title="${tip}">${lbl}</span>`);
+  }
+  if (p.futu_spread_pct != null && isFinite(Number(p.futu_spread_pct))) {
+    const sp = Number(p.futu_spread_pct);
+    const wide = sp >= 1.5;
+    const tip = wide
+      ? tr(`富途買賣價差偏寬 (${sp.toFixed(2)}%)，下單請用限價單`, `Wide Futu bid/ask spread (${sp.toFixed(2)}%) — use Limit order`)
+      : tr(`富途即時盤口價差 ${sp.toFixed(2)}%`, `Futu live bid/ask spread ${sp.toFixed(2)}%`);
+    out.push(`<span class="futu-pill ${wide ? 'futu-pill-spread-warn' : 'futu-pill-spread-ok'}" title="${tip}">${tr('價差', 'Spread')} ${sp.toFixed(2)}%</span>`);
+  }
+  return out.join('');
+}
+
+function toggleGearMenu(evt) {
+  if (evt) evt.stopPropagation();
+  const pop = document.getElementById('gear-popover');
+  const btn = document.getElementById('btn-gear-menu');
+  if (!pop) return;
+  const willOpen = pop.classList.contains('hidden');
+  pop.classList.toggle('hidden', !willOpen);
+  if (btn) btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+}
+
+function closeGearMenu() {
+  const pop = document.getElementById('gear-popover');
+  const btn = document.getElementById('btn-gear-menu');
+  if (pop) pop.classList.add('hidden');
+  if (btn) btn.setAttribute('aria-expanded', 'false');
+}
+
 function applyModeUi() {
   const badge = document.getElementById('mode-badge');
   const liveBtn = document.getElementById('btn-scan-live');
@@ -382,6 +437,7 @@ function applyModeUi() {
   const excelBtn = document.getElementById('btn-export-excel');
   const checkBtn = document.getElementById('btn-check-snapshot');
   const tokBtn = document.getElementById('btn-cloud-token');
+  const tokLbl = document.getElementById('btn-cloud-token-label');
   const cloudWrap = document.getElementById('cloud-status-wrap');
   const lqStatus = document.getElementById('live-quote-status');
   const lqBtn = document.getElementById('btn-live-quote-now');
@@ -392,41 +448,48 @@ function applyModeUi() {
     badge.textContent = hasLq ? 'CLOUD · STREAMING' : 'CLOUD · AUTO';
     badge.className = 'tag tag-mint mode-tag cloud';
     liveBtn.textContent = hasPat ? tr('雲端掃描', 'Cloud Scan') : tr('立即掃描', 'Scan Now');
-    demoBtn.classList.add('hidden');
-    scopeSel.classList.add('hidden');
-    checkBtn.classList.remove('hidden');
-    tokBtn.classList.remove('hidden');
-    tokBtn.textContent = (hasPat || hasLq) ? tr('已授權', 'Authorized') : tr('進階設定', 'Live Setup');
-    cloudWrap.classList.remove('hidden');
+    if (demoBtn) demoBtn.classList.add('hidden');
+    if (scopeSel) scopeSel.classList.add('hidden');
+    if (checkBtn) checkBtn.classList.remove('hidden');
+    if (tokBtn) tokBtn.classList.remove('hidden');
+    if (tokLbl) tokLbl.textContent = (hasPat || hasLq) ? tr('即時設定（已授權）', 'Live Setup (Active)') : tr('即時報價與雲端排程', 'Live Quotes & Schedule');
+    if (cloudWrap) cloudWrap.classList.remove('hidden');
     if (excelBtn) excelBtn.classList.add('hidden');
-    lqStatus.classList.toggle('hidden', !hasLq);
-    lqBtn.classList.toggle('hidden', !hasLq);
+    if (lqStatus) lqStatus.classList.toggle('hidden', !hasLq);
+    if (lqBtn) lqBtn.classList.toggle('hidden', !hasLq);
   } else {
     badge.textContent = 'LOCAL · LIVE';
     badge.className = 'tag tag-lavender mode-tag';
     liveBtn.textContent = tr('即時全掃', 'Scan All');
-    demoBtn.classList.remove('hidden');
-    scopeSel.classList.remove('hidden');
-    checkBtn.classList.add('hidden');
-    tokBtn.classList.add('hidden');
-    cloudWrap.classList.add('hidden');
+    if (demoBtn) demoBtn.classList.remove('hidden');
+    if (scopeSel) scopeSel.classList.remove('hidden');
+    if (checkBtn) checkBtn.classList.add('hidden');
+    if (tokBtn) tokBtn.classList.add('hidden');
+    if (cloudWrap) cloudWrap.classList.add('hidden');
     if (excelBtn) excelBtn.classList.remove('hidden');
-    lqStatus.classList.remove('hidden');
-    lqBtn.classList.remove('hidden');
+    if (lqStatus) lqStatus.classList.remove('hidden');
+    if (lqBtn) lqBtn.classList.remove('hidden');
   }
+  syncTapeToggleBtn(localStorage.getItem(LS_KEYS.showTape) !== '1');
 }
 
 // =========================================================================
-// TradingView Official Free Real-Time Ticker Tape & Live Chart Drawer
+// TradingView Official Free Real-Time Ticker Tape (Opt-In) & Unified Live Bar
 // =========================================================================
 function syncTapeToggleBtn(isHidden) {
-  const btn = document.getElementById('btn-show-tape');
-  if (btn) btn.classList.toggle('hidden', !isHidden);
+  const lbl = document.getElementById('tape-menu-label');
+  if (lbl) {
+    lbl.textContent = isHidden
+      ? tr('顯示 TradingView 跑馬燈', 'Show TradingView Ticker Tape')
+      : tr('隱藏 TradingView 跑馬燈', 'Hide TradingView Ticker Tape');
+  }
 }
 
 function initTickerTape(forceReload = false) {
   const wrap = document.getElementById('tv-tape-wrap');
-  if (localStorage.getItem(LS_KEYS.hideTape) === '1') {
+  if (!wrap) return;
+  const shouldShow = localStorage.getItem(LS_KEYS.showTape) === '1';
+  if (!shouldShow) {
     wrap.classList.add('hidden');
     syncTapeToggleBtn(true);
     return;
@@ -448,10 +511,6 @@ function initTickerTape(forceReload = false) {
       { proName: 'AMEX:SPY', title: en ? 'SPY S&P500' : 'SPY 標普' },
       { proName: 'NASDAQ:QQQ', title: en ? 'QQQ Nasdaq' : 'QQQ 納指' },
       { proName: 'AMEX:IWM', title: en ? 'IWM SmallCap' : 'IWM 小盤' },
-      { proName: 'COINBASE:BTCUSD', title: en ? 'BTC Bitcoin' : 'BTC 比特幣' },
-      { proName: 'COINBASE:ETHUSD', title: en ? 'ETH Ethereum' : 'ETH 以太幣' },
-      { proName: 'COINBASE:SOLUSD', title: en ? 'SOL Solana' : 'SOL 索拉納' },
-      { proName: 'COINBASE:XRPUSD', title: 'XRP' },
       { proName: 'NASDAQ:SMH', title: en ? 'SMH Semis' : 'SMH 半導體' },
       { proName: 'AMEX:XLF', title: en ? 'XLF Financials' : 'XLF 金融' },
       { proName: 'AMEX:GLD', title: en ? 'GLD Gold' : 'GLD 黃金' },
@@ -465,6 +524,52 @@ function initTickerTape(forceReload = false) {
     locale: en ? 'en' : 'zh_TW',
   });
   container.appendChild(script);
+}
+
+function renderUsCoreStrip() {
+  const box = document.getElementById('us-strip-items');
+  if (!box) return;
+  const ranks = (STATE.etf_scan && STATE.etf_scan.rankings) || [];
+  const bySym = Object.fromEntries(ranks.map(r => [r.symbol, r]));
+  const raw = (STATE.macro_desk && STATE.macro_desk.raw) || {};
+  const pos = (STATE.buy_opportunities && STATE.buy_opportunities.posture) || {};
+
+  const items = ['SPY', 'QQQ', 'IWM'].map(sym => {
+    const lq = STATE.liveQuotes[sym];
+    const row = bySym[sym];
+    const px = (lq && lq.price > 0) ? Number(lq.price)
+      : (row && row.price != null) ? Number(row.price)
+      : (sym === 'SPY' && pos.spy_price != null ? Number(pos.spy_price)
+        : (sym === 'QQQ' && pos.qqq_price != null ? Number(pos.qqq_price) : null));
+    const chg = (lq && lq.change_pct != null) ? Number(lq.change_pct)
+      : (row && row.ret_1d != null) ? Number(row.ret_1d)
+      : (sym === 'SPY' && pos.spy_1d != null ? Number(pos.spy_1d)
+        : (sym === 'QQQ' && pos.qqq_1d != null ? Number(pos.qqq_1d) : null));
+    return { sym, tvSym: sym, px, chg, isVix: false };
+  });
+
+  if (raw.vix != null && isFinite(Number(raw.vix))) {
+    items.push({ sym: 'VIX', tvSym: 'TVC:VIX', px: Number(raw.vix), chg: raw.vix_1d_pct != null ? Number(raw.vix_1d_pct) : null, isVix: true });
+  }
+
+  const valid = items.filter(it => it.px != null);
+  if (!valid.length) {
+    box.innerHTML = `<span class="small-note">${tr('等待掃描...', 'Loading...')}</span>`;
+    return;
+  }
+  box.innerHTML = valid.map(it => {
+    const pxStr = it.isVix ? it.px.toFixed(1) : `$${it.px.toFixed(2)}`;
+    const chgHtml = (it.chg != null && isFinite(it.chg))
+      ? `<span class="crypto-chg ${(it.isVix ? it.chg <= 0 : it.chg >= 0) ? 'pos' : 'neg'}">${it.chg >= 0 ? '+' : ''}${it.chg.toFixed(2)}%</span>`
+      : '';
+    return `
+      <button class="crypto-chip" onclick="openLiveChart('${it.tvSym}')" title="${tr(`開啟 ${it.sym} 即時 K 線`, `Open ${it.sym} live chart`)}">
+        <span class="crypto-sym">${it.sym}</span>
+        <span class="crypto-px">${pxStr}</span>
+        ${chgHtml}
+      </button>
+    `;
+  }).join('');
 }
 
 const CRYPTO_DEFAULTS = [
@@ -569,14 +674,15 @@ async function fetchCryptoPrices() {
 
 function toggleTickerTape() {
   const wrap = document.getElementById('tv-tape-wrap');
+  if (!wrap) return;
   const hidden = wrap.classList.toggle('hidden');
-  localStorage.setItem(LS_KEYS.hideTape, hidden ? '1' : '0');
+  localStorage.setItem(LS_KEYS.showTape, hidden ? '0' : '1');
   syncTapeToggleBtn(hidden);
   if (!hidden) {
     initTickerTape(false);
-    showToast(tr('已重新顯示即時跑馬燈', 'Ticker tape restored'));
+    showToast(tr('已顯示 TradingView 跑馬燈', 'TradingView ticker tape enabled'));
   } else {
-    showToast(tr('已隱藏跑馬燈，可隨時按上方「顯示跑馬燈」恢復', 'Ticker hidden — click "Show Ticker" above to restore'));
+    showToast(tr('已隱藏跑馬燈，可隨時在「⚙ 設定」內重新開啟', 'Ticker hidden — toggle anytime inside ⚙ Settings'));
   }
 }
 
@@ -1167,6 +1273,7 @@ async function refreshLiveQuotes(manual = false) {
         }
       });
       if (txtEl) txtEl.textContent = tr(`即時跳價 ${updatedCount} 檔 (${fmtHktClock(new Date())})`, `Live quotes ${updatedCount} (${fmtHktClock(new Date())})`);
+      renderUsCoreStrip();
       renderOpportunitiesBoard();
       renderVcpTable();
       if (typeof checkPriceAlerts === 'function') checkPriceAlerts();
@@ -1261,7 +1368,7 @@ function renderCloudActionsBadge(run, repo) {
 async function checkCloudNow(userInitiated = false) {
   const prevTs = getLatestDataTimestamp();
   const btn = document.getElementById('btn-check-snapshot');
-  if (btn && userInitiated) { btn.disabled = true; btn.textContent = '檢查中...'; }
+  if (btn && userInitiated) { btn.disabled = true; }
   try {
     const result = await loadOverview({ skipUnchanged: !userInitiated });
     const shouldFetchActions = userInitiated
@@ -1275,14 +1382,14 @@ async function checkCloudNow(userInitiated = false) {
     const newTs = getLatestDataTimestamp();
     if (userInitiated) {
       if (newTs && newTs !== prevTs) {
-        showToast(`✅ 已從 live-data 載入最新掃描（${fmtHktTime(newTs)}）！`, 4500);
+        showToast(tr(`✅ 已從 live-data 載入最新掃描（${fmtHktTime(newTs)}）！`, `✅ Loaded latest scan from live-data (${fmtHktTime(newTs)})!`), 4500);
       } else {
-        showToast(`已於 ${fmtHktClock(STATE.lastCheckedAt)} 檢查：目前為 ${fmtHktTime(newTs)}，欲立即重掃請按「🚀 一鍵雲端掃描」。`, 4500);
+        showToast(tr(`已於 ${fmtHktClock(STATE.lastCheckedAt)} 檢查：目前為 ${fmtHktTime(newTs)}。`, `Checked at ${fmtHktClock(STATE.lastCheckedAt)}: currently ${fmtHktTime(newTs)}.`), 4500);
       }
     }
     return { prevTs, newTs, unchanged: !!(result && result.unchanged) };
   } finally {
-    if (btn && userInitiated) { btn.disabled = false; btn.textContent = '檢查快照'; }
+    if (btn && userInitiated) { btn.disabled = false; }
   }
 }
 
@@ -1539,6 +1646,7 @@ async function triggerAutoRefreshTick() {
 function renderAll() {
   updateMarketSessionBadge();
   renderTopBar();
+  renderUsCoreStrip();
   renderTop5Briefing();
   renderFreshScans();
   renderOpportunitiesBoard();
@@ -1898,6 +2006,10 @@ function renderOpportunitiesBoard() {
       : loc(String(p.action_zh || '').replace(/^[🔵⚡🎯👀🔥⏳\s]+/u, ''));
     const coreThesis = loc((p.reasons && p.reasons[0]) || p.metrics_summary || '');
     const reasonsHtml = (p.reasons || []).map(r => `<li>${loc(r)}</li>`).join('');
+    const futuBadgesHtml = futuEnrichmentBadges(p);
+    const futuTurnoverTxt = (p.futu_turnover_usd != null && Number(p.futu_turnover_usd) > 0)
+      ? ` · ${tr('富途額', 'Futu Vol$')} ${fmtCompactUsd(p.futu_turnover_usd)}`
+      : '';
 
     return `
       <div class="op-card slim ${cardCls}">
@@ -1906,7 +2018,7 @@ function renderOpportunitiesBoard() {
             <div class="op-sym"><span class="op-rank-num">#${idx + 1}</span><span class="ticker-inline">${p.symbol}${starIconBtn(p.symbol)}</span></div>
             <div class="op-tags-inline">
               <span class="badge badge-neutral">${p.broker} · ${loc(p.grade)}</span>
-              ${extBadge}${betaBadge}
+              ${extBadge}${betaBadge}${futuBadgesHtml}
             </div>
             <div class="small-note" style="margin-top:4px">${loc(p.name || '')}</div>
           </div>
@@ -1937,7 +2049,7 @@ function renderOpportunitiesBoard() {
         <details class="op-details">
           <summary>${tr('展開完整理由、掛單指引與風控備註', 'Expand full thesis, order guide & risk notes')}</summary>
           <div class="op-details-body">
-            <div class="small-note">${loc(p.metrics_summary || '')} · ${loc(p.horizon || '')}</div>
+            <div class="small-note">${loc(p.metrics_summary || '')}${futuTurnoverTxt} · ${loc(p.horizon || '')}</div>
             <ul class="op-reasons">${reasonsHtml}</ul>
             <div class="op-hint">${loc(p.order_hint)} ${riskDollar ? tr(`（建議 ${sh} 股 · 風險 ${riskDollar}）`, `(Rec. ${sh} sh · Risk ${riskDollar})`) : ''}</div>
             <div class="small-note">${loc(p.caution || '')}</div>
@@ -1997,9 +2109,12 @@ function renderOverviewTab() {
   const reg = STATE.etf_scan && STATE.etf_scan.regime;
   if (reg) {
     const badge = document.getElementById('ov-regime-badge');
-    badge.textContent = loc(reg.light_zh);
-    badge.className = `badge ${reg.light === 'GREEN' ? 'badge-green' : reg.light === 'YELLOW' ? 'badge-amber' : 'badge-red'}`;
-    document.getElementById('ov-regime-score').textContent = `${reg.score} / 100`;
+    if (badge) {
+      badge.textContent = loc(reg.light_zh);
+      badge.className = `badge ${reg.light === 'GREEN' ? 'badge-green' : reg.light === 'YELLOW' ? 'badge-amber' : 'badge-red'}`;
+    }
+    const scEl = document.getElementById('ov-regime-score');
+    if (scEl) scEl.textContent = `${reg.score} / 100`;
     const gSvg = document.getElementById('ov-regime-gauge-svg');
     if (gSvg) {
       const scVal = Math.max(0, Math.min(100, Number(reg.score || 0)));
@@ -2012,7 +2127,8 @@ function renderOverviewTab() {
         <text x="36" y="39.5" text-anchor="middle" fill="#F3F5FA" font-family="JetBrains Mono,monospace" font-size="13" font-weight="700">L${reg.recommended_exposure_level}</text>
       `;
     }
-    document.getElementById('ov-regime-guidance').textContent = loc(reg.guidance);
+    const guidEl = document.getElementById('ov-regime-guidance');
+    if (guidEl) guidEl.textContent = loc(reg.guidance);
     const miniBox = document.getElementById('ov-macro-mini-kpis');
     if (miniBox) {
       const df = (STATE.macro_desk && STATE.macro_desk.distribution_ftd) || {};
@@ -2025,9 +2141,12 @@ function renderOverviewTab() {
         <div><span>ETF > 50MA</span><strong>${br50}</strong></div>
       `;
     }
-    document.getElementById('ov-regime-signals').innerHTML = Object.entries(reg.signals || {}).map(([k, v]) =>
-      `<div class="${v ? 'sig-chip sig-on' : 'sig-chip sig-off'}">${v ? '✓' : '✕'} ${loc(k)}</div>`
-    ).join('');
+    const sigEl = document.getElementById('ov-regime-signals');
+    if (sigEl) {
+      sigEl.innerHTML = Object.entries(reg.signals || {}).map(([k, v]) =>
+        `<div class="${v ? 'sig-chip sig-on' : 'sig-chip sig-off'}">${v ? '✓' : '✕'} ${loc(k)}</div>`
+      ).join('');
+    }
   }
 
   const cs = STATE.risk_status && STATE.risk_status.core_swing;
@@ -2075,7 +2194,7 @@ function renderOverviewTab() {
 
   const topBox = document.getElementById('ov-top-sectors');
   const tops = (STATE.etf_scan && STATE.etf_scan.top_sectors) || [];
-  if (tops.length) {
+  if (topBox && tops.length) {
     topBox.innerHTML = tops.map((r, idx) => `
       <div class="mini-item">
         <div>
@@ -2250,73 +2369,95 @@ function freshKindLabel(kind) {
   return map[kind] || kind || '';
 }
 
-function renderFreshScanBlock(block, emptyText) {
+function setCatalystTab(name, isSmallCapPane = false) {
+  if (isSmallCapPane) STATE.scCatalystTab = name;
+  else STATE.catalystTab = name;
+  renderFreshScans();
+}
+
+function toggleOvernightMin2() {
+  const cur = getEffectiveOvernightMin2(STATE.smallcap_scan && STATE.smallcap_scan.fresh_scans);
+  STATE.overnightMin2 = !cur;
+  renderFreshScans();
+}
+
+function getEffectiveOvernightMin2(fresh) {
+  if (STATE.overnightMin2 !== null) return !!STATE.overnightMin2;
+  const items = (fresh && fresh.overnight && Array.isArray(fresh.overnight.items)) ? fresh.overnight.items : [];
+  const ge2 = items.filter(it => Number(it.overnight_price ?? it.price ?? 0) >= 2).length;
+  return ge2 >= 3;
+}
+
+function _preferredFreshTabOrder() {
+  const code = computeUsMarketSession().code;
+  if (code === 'OVERNIGHT') return ['overnight', 'premarket', 'afterhours', 'news', 'x_discussion'];
+  if (code === 'PRE') return ['premarket', 'overnight', 'afterhours', 'news', 'x_discussion'];
+  if (code === 'POST') return ['afterhours', 'news', 'premarket', 'overnight', 'x_discussion'];
+  return ['overnight', 'premarket', 'afterhours', 'news', 'x_discussion'];
+}
+
+function renderFreshScanBlock(block, emptyText, maxRows = 6, applyMin2 = false) {
   if (!block) {
     return `<div class="fresh-unavailable">${tr('無法取得：', 'Unavailable: ')}${emptyText}</div>`;
   }
-  if (block.status === 'unavailable' || (!(block.items || []).length && (block.reason_zh || block.reason_en))) {
-    const reason = tr(block.reason_zh || emptyText, block.reason_en || emptyText);
-    return `<div class="table-wrap"><table class="fresh-scan-table">
-      <thead><tr>
-        <th>${tr('類型', 'Type')}</th>
-        <th>${tr('代號', 'Ticker')}</th>
-        <th>${tr('標題或漲跌', 'Headline or move')}</th>
-        <th>${tr('來源', 'Source')}</th>
-        <th>${tr('時間', 'Time')}</th>
-      </tr></thead>
-      <tbody><tr>
-        <td data-label="${tr('類型', 'Type')}">${freshKindLabel(block.kind)}</td>
-        <td class="fresh-ticker" data-label="${tr('代號', 'Ticker')}">--</td>
-        <td data-label="${tr('標題或漲跌', 'Headline or move')}"><div class="fresh-unavailable"><strong>${tr('無法取得', 'Unavailable')}</strong> — ${reason}</div></td>
-        <td data-label="${tr('來源', 'Source')}">${block.source || '--'}</td>
-        <td data-label="${tr('時間', 'Time')}">${block.scanned_at ? fmtHktTime(block.scanned_at) : '--'}</td>
-      </tr></tbody>
-    </table></div>`;
-  }
-  const items = block.items || [];
-  if (!items.length) {
+  const rawItems = block.items || [];
+  if (!rawItems.length) {
     return `<p class="small-note">${tr(block.note_zh || emptyText, block.note_en || emptyText)}</p>`;
+  }
+  const items = (block.kind === 'overnight' && applyMin2)
+    ? rawItems.filter(it => Number(it.overnight_price ?? it.price ?? 0) >= 2)
+    : rawItems;
+  if (!items.length) {
+    return `<p class="small-note">${tr('目前無股價 ≥ $2 的隔夜標的，可點上方「≥ $2 主力」切換顯示全部。', 'No overnight movers ≥ $2 right now — toggle "≥ $2 Filter" above to view all.')}</p>`;
   }
   const picked = [];
   const seenPrimary = new Set();
   for (const item of items) {
     const primary = item.symbol || ((item.tickers || [])[0]) || item.title;
-    if (block.kind === 'news' && primary && seenPrimary.has(primary) && picked.length < 6) continue;
+    if (block.kind === 'news' && primary && seenPrimary.has(primary) && picked.length < maxRows) continue;
     if (primary) seenPrimary.add(primary);
     picked.push(item);
-    if (picked.length >= 6) break;
+    if (picked.length >= maxRows) break;
   }
   const rows = picked.map(item => {
     const tickers = item.symbol ? [item.symbol] : (item.tickers || []);
-    const ticker = tickers.length ? tickers.slice(0, 3).join(', ') + (tickers.length > 3 ? tr(' 等', ' +') : '') : '--';
+    const primarySym = tickers[0] || '';
+    const tickerHtml = tickers.length
+      ? (primarySym
+        ? `<span class="ticker-inline"><strong>${tickers.slice(0, 2).join(', ')}</strong>${tickers.length > 2 ? tr(' 等', ' +') : ''}${chartIconBtn(primarySym)}${starIconBtn(primarySym)}</span>`
+        : tickers.slice(0, 3).join(', '))
+      : '--';
     const time = item.time_label || item.published || item.scanned_at || '--';
     const source = item.publisher || item.source || block.source || '--';
     const headline = item.title || item.name || item.company || item.text || item.snippet || '';
     const itemKind = item.kind || block.kind;
     const rawPx = itemKind === 'overnight' && item.overnight_price != null ? item.overnight_price : item.price;
     const rawChg = itemKind === 'overnight' && item.overnight_change_ratio != null ? item.overnight_change_ratio : item.change_pct;
+    const chgCls = rawChg != null ? (Number(rawChg) >= 0 ? 'pos' : 'neg') : '';
     const move = (rawChg != null)
-      ? `$${Number(rawPx || 0).toFixed(2)} (${fmtPct(rawChg)})`
+      ? `<strong>$${Number(rawPx || 0).toFixed(2)}</strong> <span class="${chgCls}">(${fmtPct(rawChg)})</span>`
       : '';
-    const rawVol = itemKind === 'overnight' ? (item.overnight_volume != null ? item.overnight_volume : item.volume) : null;
+    const rawVol = itemKind === 'overnight' ? (item.overnight_volume != null ? item.overnight_volume : item.volume) : item.volume;
+    const rawTurn = itemKind === 'overnight' ? (item.overnight_turnover != null ? item.overnight_turnover : item.turnover) : item.turnover;
+    const turnTxt = (itemKind === 'overnight' && rawTurn != null && Number(rawTurn) > 0)
+      ? `<span class="muted">${tr('額', 'Val')} ${fmtCompactUsd(rawTurn)}</span>`
+      : '';
     const volTxt = (itemKind === 'overnight' && rawVol != null && !isNaN(Number(rawVol)))
-      ? `${tr('量', 'Vol')} ${Number(rawVol).toLocaleString('en-US')}`
+      ? `<span class="muted">${tr('量', 'Vol')} ${Number(rawVol).toLocaleString('en-US')}</span>`
       : '';
-    const detail = [move, volTxt, headline].filter(Boolean).join(' · ');
-    const link = item.link ? ` <a href="${item.link}" target="_blank" rel="noopener">${tr('原文連結', 'Open link')}</a>` : '';
+    const detail = [move, turnTxt, volTxt, headline].filter(Boolean).join(' · ');
+    const link = item.link ? ` <a href="${item.link}" target="_blank" rel="noopener">${tr('原文 ↗', 'Link ↗')}</a>` : '';
     return `<tr>
-      <td data-label="${tr('類型', 'Type')}">${freshKindLabel(item.kind || block.kind)}</td>
-      <td class="fresh-ticker" data-label="${tr('代號', 'Ticker')}">${ticker}</td>
-      <td data-label="${tr('標題或漲跌', 'Headline or move')}">${detail}${link}</td>
-      <td data-label="${tr('來源', 'Source')}">${source}</td>
-      <td data-label="${tr('時間', 'Time')}">${time}</td>
+      <td class="fresh-ticker" data-label="${tr('代號', 'Ticker')}">${tickerHtml}</td>
+      <td data-label="${tr('行情或標題', 'Move / Headline')}">${detail}${link}</td>
+      <td data-label="${tr('來源', 'Source')}"><span class="muted">${source}</span></td>
+      <td data-label="${tr('時間', 'Time')}"><span class="muted">${time}</span></td>
     </tr>`;
   }).join('');
   return `<div class="table-wrap"><table class="fresh-scan-table">
     <thead><tr>
-      <th>${tr('類型', 'Type')}</th>
       <th>${tr('代號', 'Ticker')}</th>
-      <th>${tr('標題或漲跌', 'Headline or move')}</th>
+      <th>${tr('行情或標題', 'Move / Headline')}</th>
       <th>${tr('來源', 'Source')}</th>
       <th>${tr('時間', 'Time')}</th>
     </tr></thead>
@@ -2329,47 +2470,86 @@ function freshSectionHasData(block) {
 }
 
 function visibleFreshScanSections(fresh) {
-  const order = ['news', 'premarket', 'afterhours', 'overnight', 'x_discussion'];
-  if (fresh && Array.isArray(fresh.display_sections) && fresh.display_sections.length) {
-    return fresh.display_sections.filter(name => freshSectionHasData(fresh[name]));
+  const order = _preferredFreshTabOrder();
+  const base = (fresh && Array.isArray(fresh.display_sections) && fresh.display_sections.length)
+    ? fresh.display_sections.filter(name => freshSectionHasData(fresh[name]))
+    : ['news', 'premarket', 'afterhours', 'overnight', 'x_discussion'].filter(name => freshSectionHasData(fresh && fresh[name]));
+  return order.filter(name => base.includes(name));
+}
+
+function _buildFreshTabbedCard(fresh, scan, opts) {
+  const { isSmallCapPane, maxRows } = opts;
+  const visible = visibleFreshScanSections(fresh);
+  if (!visible.length) {
+    return `<div class="sheet sheet-paper"><p class="small-note">${tr('目前沒有可顯示的盤別催化資料。', 'No fresh session catalyst rows available right now.')}</p></div>`;
   }
-  return order.filter(name => freshSectionHasData(fresh && fresh[name]));
+  const tabLabels = {
+    overnight: tr('隔夜', 'Overnight'),
+    premarket: tr('盤前', 'Pre-Mkt'),
+    afterhours: tr('盤後', 'After-Hrs'),
+    news: tr('24h 新聞', '24h News'),
+    x_discussion: tr('X討論', 'X Posts'),
+  };
+  let activeTab = isSmallCapPane ? STATE.scCatalystTab : STATE.catalystTab;
+  const allowedTabs = isSmallCapPane ? [...visible, 'all'] : visible;
+  if (!activeTab || !allowedTabs.includes(activeTab)) {
+    activeTab = visible[0];
+  }
+
+  const min2On = getEffectiveOvernightMin2(fresh);
+  const ovItems = (fresh.overnight && fresh.overnight.items) || [];
+  const ovGe2Cnt = ovItems.filter(it => Number(it.overnight_price ?? it.price ?? 0) >= 2).length;
+  const showMin2Toggle = (activeTab === 'overnight' || activeTab === 'all') && ovItems.length > 0;
+
+  const tabsHtml = visible.map(name => {
+    const cnt = ((fresh[name] && fresh[name].items) || []).length;
+    return `<button class="cat-tab-btn ${activeTab === name ? 'active' : ''}" data-cat-tab="${name}" onclick="setCatalystTab('${name}', ${isSmallCapPane})">
+      <span>${tabLabels[name] || name}</span><span class="cat-tab-cnt">${cnt}</span>
+    </button>`;
+  }).join('') + (isSmallCapPane && visible.length > 1
+    ? `<button class="cat-tab-btn ${activeTab === 'all' ? 'active' : ''}" data-cat-tab="all" onclick="setCatalystTab('all', true)"><span>${tr('全部展開', 'Show All')}</span></button>`
+    : '');
+
+  const min2Html = showMin2Toggle
+    ? `<button class="cat-filter-pill ${min2On ? 'active' : ''}" onclick="toggleOvernightMin2()" title="${tr('過濾掉股價低於 $2 的仙股雜訊', 'Filter out sub-$2 penny stock noise')}">${min2On ? '✓ ' : ''}${tr(`≥ $2 主力 (${ovGe2Cnt}/${ovItems.length})`, `≥ $2 Only (${ovGe2Cnt}/${ovItems.length})`)}</button>`
+    : '';
+
+  let bodyHtml = '';
+  if (activeTab === 'all') {
+    bodyHtml = visible.map(name => `
+      <div class="fresh-scan-block">
+        <h3>${tabLabels[name] || name} (${((fresh[name] && fresh[name].items) || []).length})</h3>
+        ${renderFreshScanBlock(fresh[name], '', maxRows, name === 'overnight' && min2On)}
+      </div>
+    `).join('');
+  } else {
+    bodyHtml = renderFreshScanBlock(fresh[activeTab], '', maxRows, activeTab === 'overnight' && min2On);
+  }
+
+  return `
+    <div class="sheet sheet-paper">
+      <div class="catalyst-head-row">
+        <div class="catalyst-tabs">${tabsHtml}</div>
+        <div class="catalyst-right-tools">
+          ${min2Html}
+          <span class="micro-label">${scan.generated_at ? fmtHktShort(scan.generated_at) + ' HKT' : '--'}</span>
+        </div>
+      </div>
+      ${bodyHtml}
+    </div>`;
 }
 
 function renderFreshScans() {
   const scan = STATE.smallcap_scan || {};
   const fresh = scan.fresh_scans || {};
-  const sectionMeta = {
-    news: { title: tr('新聞 · 過去 24 小時', 'News · last 24 hours'), empty: tr('尚未取得新聞掃描結果。', 'News scan results are not available yet.') },
-    premarket: { title: tr('盤前 · 漲跌掃描', 'Pre-market · mover scan'), empty: tr('尚未取得盤前掃描結果。', 'Pre-market scan results are not available yet.') },
-    afterhours: { title: tr('盤後 · 漲跌掃描', 'After-hours · mover scan'), empty: tr('尚未取得盤後掃描結果。', 'After-hours scan results are not available yet.') },
-    overnight: { title: tr('隔夜 · 24 小時盤', 'Overnight · 24-hour session'), empty: tr('隔夜盤資料無法取得。', 'Overnight quotes are unavailable.') },
-    x_discussion: { title: tr('X討論 · 最新貼文', 'X discussion · latest posts'), empty: tr('X 討論無法取得。', 'X discussion is unavailable.') },
-  };
-  const visible = visibleFreshScanSections(fresh);
-  const sectionsHtml = visible.map(name => {
-    const meta = sectionMeta[name] || { title: name, empty: '' };
-    return `<div class="fresh-scan-block">
-        <h3>${meta.title}</h3>
-        ${renderFreshScanBlock(fresh[name], meta.empty)}
-      </div>`;
-  }).join('') || `<p class="small-note">${tr('這次沒有可顯示的新鮮掃描資料。', 'No fresh scan rows are available to show this time.')}</p>`;
-  const html = `
-    <div class="sheet sheet-paper">
-      <div class="sheet-header">
-        <div>
-          <span class="tag tag-butter">${tr('先掃描新鮮催化', 'Fresh catalysts first')}</span>
-          <h3 class="serif-card-title" style="margin-top:8px">${tr('最新消息與有資料的盤前／盤後掃描', 'Latest news and session scans that returned data')}</h3>
-        </div>
-        <span class="micro-label">${scan.generated_at ? fmtHktTime(scan.generated_at) : '--'}</span>
-      </div>
-      <p class="small-note" style="margin-bottom:12px">${tr('只顯示這次真正抓到資料的結果。沒有資料的隔夜盤或 X 討論不會出現，也不會改候選名單。', 'Only sections with real rows are shown. Empty overnight or X results stay hidden and do not change the candidate list.')}</p>
-      ${sectionsHtml}
-    </div>`;
-  ['ov-fresh-scans', 'sc-fresh-scans'].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.innerHTML = html;
-  });
+  const ovEl = document.getElementById('ov-fresh-scans');
+  if (ovEl) {
+    ovEl.innerHTML = _buildFreshTabbedCard(fresh, scan, { isSmallCapPane: false, maxRows: 5 });
+  }
+  const scEl = document.getElementById('sc-fresh-scans');
+  if (scEl) {
+    scEl.innerHTML = _buildFreshTabbedCard(fresh, scan, { isSmallCapPane: true, maxRows: 20 });
+  }
 }
 
 function renderSmallCapCards() {
@@ -3738,6 +3918,11 @@ function resolveTickerProfile(rawSym) {
   const beta = (pick && pick.beta_spy != null) ? Number(pick.beta_spy) : (tech && tech.beta != null ? Number(tech.beta) : null);
   const dte = (vcp && vcp.days_to_earnings != null) ? vcp.days_to_earnings : (tech && tech.dte != null ? tech.dte : null);
   const secRisk = (sc && sc.dilution && sc.dilution.risk_level) || (trap && trap.trap_type ? 'TRAP' : null);
+  const ovMatch = ((STATE.smallcap_scan && STATE.smallcap_scan.fresh_scans && STATE.smallcap_scan.fresh_scans.overnight && STATE.smallcap_scan.fresh_scans.overnight.items) || []).find(it => it.symbol === sym);
+  const futuSpread = (pick && pick.futu_spread_pct != null) ? Number(pick.futu_spread_pct) : null;
+  const futuTurnover = (pick && pick.futu_turnover_usd != null) ? Number(pick.futu_turnover_usd)
+    : (ovMatch && ovMatch.overnight_turnover != null ? Number(ovMatch.overnight_turnover) : null);
+  const futuMainFlow = (pick && pick.futu_main_flow_usd != null) ? Number(pick.futu_main_flow_usd) : null;
 
   // Pairwise 60D correlation vs open trades
   const openTrades = (STATE.trades || []).filter(t => t.status === 'OPEN' && t.symbol !== sym);
@@ -3779,6 +3964,9 @@ function resolveTickerProfile(rawSym) {
     target2r,
     secRisk,
     dte,
+    futuSpread,
+    futuTurnover,
+    futuMainFlow,
     notes,
   };
 }
@@ -3854,6 +4042,13 @@ function inspectXrayTicker(rawSym) {
   const guardTxt = p.dte != null && p.dte >= 0
     ? tr(`${p.dte} 天後財報`, `Earnings in ${p.dte}d`)
     : (p.secRisk ? `SEC: ${p.secRisk}` : tr('無即時警示', 'Clear'));
+  const futuXrayBadges = futuEnrichmentBadges({
+    futu_spread_pct: p.futuSpread,
+    futu_main_flow_usd: p.futuMainFlow,
+  });
+  const futuTurnPill = (p.futuTurnover != null && p.futuTurnover > 0)
+    ? `<span class="futu-pill futu-pill-spread-ok">${tr('成交額', 'Turnover')} ${fmtCompactUsd(p.futuTurnover)}</span>`
+    : '';
 
   const canCalc = !p.isCrypto && p.entry && p.stop && p.entry > p.stop;
   const defaultAlertPx = p.entry || p.price || '';
@@ -3864,6 +4059,7 @@ function inspectXrayTicker(rawSym) {
         <div>
           <div class="xray-sym-big">${p.symbol} ${starIconBtn(p.symbol)} <span class="badge badge-blue">${p.engine}</span></div>
           <div class="small-note" style="margin-top:4px">${p.name}</div>
+          ${(futuXrayBadges || futuTurnPill) ? `<div class="op-tags-inline" style="margin-top:6px">${futuXrayBadges}${futuTurnPill}</div>` : ''}
         </div>
         <div style="text-align:right">
           <div class="op-price">${pxTxt}</div>
@@ -4369,12 +4565,19 @@ function renderRegimeTrendCharts() {
   drawCurve(macSvg, 840, 140, 14, 14, true);
 }
 
-// Global keyboard shortcuts: Ctrl+K / Cmd+K opens X-Ray, Escape closes modals
+// Global keyboard shortcuts & click-outside close for gear menu
+document.addEventListener('click', (e) => {
+  const wrap = document.getElementById('gear-menu-wrap');
+  if (wrap && !wrap.contains(e.target)) closeGearMenu();
+});
+
 document.addEventListener('keydown', (e) => {
   if ((e.ctrlKey || e.metaKey) && String(e.key || '').toLowerCase() === 'k') {
     e.preventDefault();
+    closeGearMenu();
     openXrayModal();
   } else if (e.key === 'Escape') {
+    closeGearMenu();
     ['modal-xray', 'modal-watchlist', 'modal-tv-chart', 'modal-settings', 'modal-close-trade', 'modal-cloud-sync'].forEach(id => {
       const el = document.getElementById(id);
       if (el && !el.classList.contains('hidden')) {

@@ -671,7 +671,9 @@ def scan_overnight_session(
         name = str(row.get("name") or row.get("company") or sym).strip() or sym
         price = row.get("overnight_price") if row.get("overnight_price") is not None else row.get("price")
         chg = row.get("overnight_change_ratio") if row.get("overnight_change_ratio") is not None else row.get("change_pct")
+        chg_amt = row.get("overnight_change_amount")
         vol = row.get("overnight_volume") if row.get("overnight_volume") is not None else row.get("volume")
+        turnover = row.get("overnight_turnover") if row.get("overnight_turnover") is not None else row.get("turnover")
         item = dict(row)
         item["symbol"] = sym
         item["code"] = str(row.get("code") or (f"US.{sym}" if sym else ""))
@@ -681,8 +683,13 @@ def scan_overnight_session(
         item["overnight_price"] = price
         item["change_pct"] = chg
         item["overnight_change_ratio"] = chg
+        if chg_amt is not None:
+            item["overnight_change_amount"] = chg_amt
         item["volume"] = vol
         item["overnight_volume"] = vol
+        if turnover is not None:
+            item["turnover"] = turnover
+            item["overnight_turnover"] = turnover
         item["kind"] = "overnight"
         item["kind_zh"] = "隔夜"
         item["source"] = row.get("source") or default_source

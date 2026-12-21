@@ -3,6 +3,11 @@ from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
 from .config_manager import RESULTS_DIR, ensure_dirs, load_config
+from .futu_overnight import (
+    fetch_futu_capital_flow,
+    fetch_futu_us_snapshots,
+    has_futu_credentials,
+)
 from .market_data import get_us_market_session
 from .risk_engine import calculate_position_size
 
@@ -23,6 +28,9 @@ def generate_buy_opportunities(
     vcp_res: Optional[Dict[str, Any]] = None,
     sc_res: Optional[Dict[str, Any]] = None,
     cfg: Optional[Dict[str, Any]] = None,
+    futu_snapshot_fetcher=None,
+    futu_flow_fetcher=None,
+    write_files: bool = True,
 ) -> Dict[str, Any]:
     """
     Hourly Actionable Buy Opportunity Engine.
@@ -536,11 +544,101 @@ def generate_buy_opportunities(
     sc_shown = smallcap_buys[:12]
     traps_shown = avoid_traps[:16]
 
+    # ------------------------------------------------------------------
+    # 5. Optional Read-Only Futu Quote Enrichment (Turnover, Bid/Ask Spread, Main Flow)
+    # ------------------------------------------------------------------
+    is_demo = (
+        str(etf_res.get("mode") or "").lower() == "demo"
+        or str(vcp_res.get("mode") or "").lower() == "demo"
+        or str(sc_res.get("mode") or "").lower() == "demo"
+    )
+    all_pick_lists = (top_picks, vcp_shown, etf_shown, sc_shown, rs_early_leaders)
+    all_symbols: List[str] = []
+    seen_syms: set[str] = set()
+    for plist in all_pick_lists:
+        for item in plist:
+            sym = str(item.get("symbol") or "").strip().upper()
+            if sym and sym not in seen_syms:
+                seen_syms.add(sym)
+                all_symbols.append(sym)
+
+    priority_flow_syms: List[str] = []
+    seen_flow: set[str] = set()
+    for item in list(top_picks) + list(vcp_shown[:4]) + list(sc_shown[:4]):
+        sym = str(item.get("symbol") or "").strip().upper()
+        if sym and sym not in seen_flow:
+            seen_flow.add(sym)
+            priority_flow_syms.append(sym)
+            if len(priority_flow_syms) >= 10:
+                break
+
+    futu_snaps: Dict[str, Dict[str, Any]] = {}
+    futu_flows: Dict[str, Dict[str, Any]] = {}
+    snap_status = "skipped"
+    flow_status = "skipped"
+
+    should_enrich = (
+        futu_snapshot_fetcher is not None
+        or futu_flow_fetcher is not None
+        or (not is_demo and has_futu_credentials())
+    )
+    if should_enrich and all_symbols:
+        snap_fn = futu_snapshot_fetcher or fetch_futu_us_snapshots
+        try:
+            futu_snaps, snap_status = snap_fn(all_symbols)
+        except Exception:
+            futu_snaps, snap_status = {}, "request_error"
+
+        if priority_flow_syms:
+            flow_fn = futu_flow_fetcher or (lambda syms: fetch_futu_capital_flow(syms, max_symbols=10))
+            try:
+                futu_flows, flow_status = flow_fn(priority_flow_syms)
+            except Exception:
+                futu_flows, flow_status = {}, "request_error"
+
+    if futu_snaps or futu_flows:
+        seen_obj_ids: set[int] = set()
+        for plist in all_pick_lists:
+            for item in plist:
+                if id(item) in seen_obj_ids:
+                    continue
+                seen_obj_ids.add(id(item))
+                sym = str(item.get("symbol") or "").strip().upper()
+                snap = futu_snaps.get(sym)
+                if snap:
+                    if snap.get("turnover_usd") is not None:
+                        item["futu_turnover_usd"] = snap["turnover_usd"]
+                    if snap.get("turnover_rate") is not None:
+                        item["futu_turnover_rate"] = snap["turnover_rate"]
+                    if snap.get("bid_price") is not None:
+                        item["futu_bid"] = snap["bid_price"]
+                    if snap.get("ask_price") is not None:
+                        item["futu_ask"] = snap["ask_price"]
+                    if snap.get("spread_pct") is not None:
+                        item["futu_spread_pct"] = snap["spread_pct"]
+                        if snap["spread_pct"] >= 1.5:
+                            reasons_list = item.setdefault("reasons", [])
+                            spread_note = f"⚠️ 富途盤口買賣價差偏寬 ({snap['spread_pct']:.2f}%)，請務必使用限價單"
+                            if spread_note not in reasons_list:
+                                reasons_list.append(spread_note)
+                flow = futu_flows.get(sym)
+                if flow and flow.get("main_net_usd") is not None:
+                    item["futu_main_flow_usd"] = flow["main_net_usd"]
+                    item["futu_main_flow_tone"] = flow.get("tone") or "neutral"
+                    if flow.get("main_net_ratio_pct") is not None:
+                        item["futu_main_flow_ratio_pct"] = flow["main_net_ratio_pct"]
+
     output = {
         "status": "ok",
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "data_as_of": etf_res.get("data_as_of", ""),
         "market_session": session,
+        "futu_enrichment": {
+            "snapshots_enriched": len(futu_snaps),
+            "capital_flow_enriched": len(futu_flows),
+            "snapshot_status": snap_status,
+            "capital_flow_status": flow_status,
+        },
         "posture": {
             "light": light,
             "score": regime.get("score", 50.0),
@@ -570,6 +668,9 @@ def generate_buy_opportunities(
         "avoid_traps": traps_shown,
         "disclaimer": "以上買入候選均依 Walter Deemer / Mark Minervini / 威科夫 / Elder / SEC EDGAR 量化規則自動篩出，僅供個人交易研究與作戰規劃，下單前請務必看圖確認型態、新聞與嚴格掛好止損單。",
     }
+
+    if not write_files:
+        return output
 
     with open(RESULTS_DIR / "buy_opportunities_latest.json", "w", encoding="utf-8") as f:
         json.dump(output, f, indent=2, ensure_ascii=False)

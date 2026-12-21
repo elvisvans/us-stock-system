@@ -12,6 +12,7 @@ import requests
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ed25519, padding, rsa
 
+from engine.buy_signals import generate_buy_opportunities
 from engine.catalyst_scans import (
     merge_fresh_scan_quotes,
     run_fresh_catalyst_scans,
@@ -20,10 +21,13 @@ from engine.catalyst_scans import (
 )
 from engine.futu_overnight import (
     FUTU_US_OVERNIGHT_PATH,
+    FUTU_US_SNAPSHOT_PATH,
     FUTU_WEBAPI_BASE,
     build_futu_auth_headers,
     build_signature_payload,
+    fetch_futu_capital_flow,
     fetch_futu_us_overnight_rank,
+    fetch_futu_us_snapshots,
 )
 
 NOW = datetime(2026, 12, 21, 12, 0, tzinfo=timezone.utc)
@@ -212,6 +216,9 @@ class FutuOvernightTests(unittest.TestCase):
         self.assertEqual(first["change_pct"], 425.0)
         self.assertEqual(first["overnight_volume"], 99632)
         self.assertEqual(first["volume"], 99632)
+        self.assertEqual(first["overnight_turnover"], 1250400.0)
+        self.assertEqual(first["turnover"], 1250400.0)
+        self.assertEqual(first["overnight_change_amount"], 10.16)
         self.assertTrue(first["outside_yahoo_five"])
         self.assertFalse(ov["items"][1]["outside_yahoo_five"])
 
@@ -316,9 +323,242 @@ class FutuOvernightTests(unittest.TestCase):
 
         futu_src = (REPO_ROOT / "engine" / "futu_overnight.py").read_text(encoding="utf-8")
         self.assertIn("/api/v1.0/quote/rank/us-overnight", futu_src)
+        self.assertIn("/api/v1.0/quote/snapshot", futu_src)
+        self.assertIn("/capital-distribution", futu_src)
         # Ensure strictly read-only quote scope: no trading/account endpoints
         for forbidden_ep in ("/trade/", "/order", "/position", "/account", "/funds"):
             self.assertNotIn(forbidden_ep, futu_src.lower())
+
+    def test_case6_futu_batch_snapshot_signing_spread_and_fail_silent(self):
+        pub_rsa, pem_rsa = _generate_ephemeral_rsa_pem()
+        captured = {}
+
+        def fake_post(url, data=None, headers=None, timeout=None):
+            captured["url"] = url
+            captured["data"] = data
+            captured["headers"] = dict(headers or {})
+            return _FakeResp(
+                200,
+                {
+                    "code": 0,
+                    "msg": "success",
+                    "data": {
+                        "snapshot_list": [
+                            {
+                                "code": "US.HALO",
+                                "last_price": "74.50",
+                                "prev_close_price": "72.00",
+                                "volume": "1820000",
+                                "turnover": "135590000.00",
+                                "turnover_rate": "1.45",
+                                "bid_price": "74.45",
+                                "ask_price": "74.55",
+                                "is_suspend": False,
+                            },
+                            {
+                                "code": "US.THIN",
+                                "last_price": "4.00",
+                                "prev_close_price": "3.80",
+                                "volume": "150000",
+                                "turnover": "600000.00",
+                                "bid_price": "3.95",
+                                "ask_price": "4.05",
+                            },
+                        ]
+                    },
+                },
+            )
+
+        snaps, status = fetch_futu_us_snapshots(
+            ["HALO", "US.THIN", "HALO"],
+            app_key="DUMMY_SNAP_KEY_888",
+            private_key_pem=pem_rsa,
+            http_post=fake_post,
+            timestamp_ms="1782357999000",
+            nonce="snap_nonce_abc",
+        )
+        self.assertEqual(status, "ok")
+        self.assertEqual(captured["url"], f"{FUTU_WEBAPI_BASE}{FUTU_US_SNAPSHOT_PATH}")
+        self.assertEqual(captured["headers"]["Content-Type"], "application/json")
+        self.assertEqual(json.loads(captured["data"].decode("utf-8")), {"code_list": ["US.HALO", "US.THIN"]})
+
+        # Verify cryptographic RSA signature over exact POST body SHA-256
+        expected_payload = build_signature_payload(
+            "1782357999000", "POST", FUTU_US_SNAPSHOT_PATH, "", captured["data"]
+        )
+        pub_rsa.verify(
+            base64.b64decode(captured["headers"]["Authorization"]),
+            expected_payload.encode("utf-8"),
+            padding.PKCS1v15(),
+            hashes.SHA256(),
+        )
+
+        self.assertEqual(snaps["HALO"]["turnover_usd"], 135590000.0)
+        self.assertAlmostEqual(snaps["HALO"]["spread_pct"], 0.13, places=2)
+        self.assertAlmostEqual(snaps["THIN"]["spread_pct"], 2.50, places=2)
+
+        # Missing credentials -> fail silent without calling HTTP
+        env_clean = {k: v for k, v in os.environ.items() if k not in {"FUTU_APP_KEY", "FUTU_PRIVATE_KEY"}}
+        with patch.dict(os.environ, env_clean, clear=True):
+            empty_snaps, empty_status = fetch_futu_us_snapshots(
+                ["HALO"],
+                http_post=lambda *a, **k: (_ for _ in ()).throw(AssertionError("should not call")),
+            )
+        self.assertEqual(empty_snaps, {})
+        self.assertEqual(empty_status, "no_credentials")
+
+        # HTTP 500 -> fail silent
+        err_snaps, err_status = fetch_futu_us_snapshots(
+            ["HALO"],
+            app_key="DUMMY_SNAP_KEY_888",
+            private_key_pem=pem_rsa,
+            http_post=lambda *a, **k: _FakeResp(500, {"error": "down"}),
+        )
+        self.assertEqual(err_snaps, {})
+        self.assertEqual(err_status, "http_error")
+
+    def test_case7_futu_capital_flow_parsing_fallback_and_short_circuit(self):
+        _, pem_rsa = _generate_ephemeral_rsa_pem()
+
+        def fake_get_dist(url, headers=None, timeout=None):
+            if "US.HALO/capital-distribution" in url:
+                return _FakeResp(
+                    200,
+                    {
+                        "code": 0,
+                        "data": {
+                            "capital_in_super": "5000000",
+                            "capital_in_big": "3000000",
+                            "capital_in_mid": "1000000",
+                            "capital_in_small": "500000",
+                            "capital_out_super": "1500000",
+                            "capital_out_big": "1700000",
+                            "capital_out_mid": "1200000",
+                            "capital_out_small": "600000",
+                        },
+                    },
+                )
+            if "US.DIST/capital-distribution" in url:
+                return _FakeResp(200, {"code": -1, "msg": "not available"})
+            if "US.DIST/capital-flow" in url:
+                return _FakeResp(
+                    200,
+                    {
+                        "code": 0,
+                        "data": {
+                            "capital_flow_list": [
+                                {"main_in_flow": "-2100000.50"},
+                            ]
+                        },
+                    },
+                )
+            return _FakeResp(404, {})
+
+        flows, status = fetch_futu_capital_flow(
+            ["HALO", "DIST"],
+            app_key="DUMMY_FLOW_KEY_999",
+            private_key_pem=pem_rsa,
+            http_get=fake_get_dist,
+        )
+        self.assertEqual(status, "ok")
+        # (5M + 3M) - (1.5M + 1.7M) = +4.8M
+        self.assertEqual(flows["HALO"]["main_net_usd"], 4800000.0)
+        self.assertEqual(flows["HALO"]["tone"], "inflow")
+        self.assertEqual(flows["DIST"]["main_net_usd"], -2100000.5)
+        self.assertEqual(flows["DIST"]["tone"], "outflow")
+
+        # Short-circuit on 403 Unauthorized: must NOT call remaining symbols
+        calls = {"n": 0}
+
+        def fake_unauth(url, headers=None, timeout=None):
+            calls["n"] += 1
+            return _FakeResp(403, {"code": 403, "msg": "forbidden"})
+
+        unauth_flows, unauth_status = fetch_futu_capital_flow(
+            ["AAA", "BBB", "CCC", "DDD"],
+            app_key="DUMMY_FLOW_KEY_999",
+            private_key_pem=pem_rsa,
+            http_get=fake_unauth,
+        )
+        self.assertEqual(unauth_flows, {})
+        self.assertEqual(unauth_status, "unauthorized")
+        self.assertEqual(calls["n"], 1)
+
+    def test_case8_buy_opportunities_futu_enrichment_and_dedup_warning(self):
+        fake_etf = {
+            "mode": "live",
+            "data_as_of": "2026-12-21",
+            "regime": {
+                "score": 78.0,
+                "light": "GREEN",
+                "light_zh": "綠燈",
+                "recommended_exposure_level": 2,
+                "guidance": "ok",
+            },
+            "rankings": [],
+            "top_sectors": [],
+        }
+        fake_vcp = {
+            "mode": "live",
+            "total_scanned": 50,
+            "candidates": [
+                {
+                    "symbol": "HALO",
+                    "name": "Halozyme",
+                    "setup_status": "NEAR_PIVOT (貼近樞紐)",
+                    "stop_dist_pct": 4.2,
+                    "stop_within_8pct": True,
+                    "vcp_score": 82.0,
+                    "rs_rank": 92.0,
+                    "dist_to_pivot_pct": -0.6,
+                    "projected_rvol": 1.3,
+                    "vol_dryup_ratio": 0.65,
+                    "earnings_warning": False,
+                    "price": 74.5,
+                    "pivot_buy": 75.0,
+                    "suggested_stop": 71.8,
+                    "template_score": "8/8",
+                    "contractions": "14%->7%->3%",
+                    "right_range_10d_pct": 3.1,
+                    "sector_etf": "XLV",
+                    "grade": "A+",
+                    "ret_1d": 1.4,
+                }
+            ],
+        }
+        fake_sc = {"mode": "live", "movers": []}
+
+        out = generate_buy_opportunities(
+            etf_res=fake_etf,
+            vcp_res=fake_vcp,
+            sc_res=fake_sc,
+            futu_snapshot_fetcher=lambda syms: (
+                {
+                    "HALO": {
+                        "turnover_usd": 48500000.0,
+                        "turnover_rate": 1.2,
+                        "bid_price": 73.80,
+                        "ask_price": 75.20,
+                        "spread_pct": 1.88,
+                    }
+                },
+                "ok",
+            ),
+            futu_flow_fetcher=lambda syms: (
+                {"HALO": {"main_net_usd": 6200000.0, "tone": "inflow", "main_net_ratio_pct": 12.8}},
+                "ok",
+            ),
+            write_files=False,
+        )
+        self.assertEqual(out["futu_enrichment"]["snapshots_enriched"], 1)
+        self.assertEqual(out["futu_enrichment"]["capital_flow_enriched"], 1)
+        pick = out["top_picks"][0]
+        self.assertEqual(pick["futu_turnover_usd"], 48500000.0)
+        self.assertEqual(pick["futu_spread_pct"], 1.88)
+        self.assertEqual(pick["futu_main_flow_usd"], 6200000.0)
+        spread_warnings = [r for r in pick["reasons"] if "買賣價差偏寬" in r]
+        # Must be appended exactly once (no duplication across top_picks & vcp_buys)
+        self.assertEqual(len(spread_warnings), 1)
 
 
 if __name__ == "__main__":

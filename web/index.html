@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=21" />
+  <link rel="stylesheet" href="./styles.css?v=22" />
 </head>
 <body>
   <div class="page-shell">
@@ -21,14 +21,18 @@
       <button class="btn btn-sm btn-outline-light" onclick="hideSyncBanner()">HIDE</button>
     </div>
 
-    <!-- QUANTUM GLASS TELEMETRY MASTHEAD -->
-    <header class="masthead">
+    <!-- COMPACT 2-LAYER QUANTUM GLASS MASTHEAD -->
+    <header class="masthead masthead-compact">
       <div class="masthead-beam-track"><div id="auto-progress-bar" class="masthead-beam-fill"></div></div>
+
       <div class="masthead-top-row">
         <div class="masthead-meta-left">
           <span class="tag tag-mint" id="mode-badge">CLOUD</span>
           <span class="tag tag-white" id="market-session-badge">NEW YORK · --</span>
           <span class="tag tag-neutral" id="data-age-badge">--</span>
+          <span id="cloud-status-wrap" class="hidden">
+            <a id="cloud-actions-badge" class="actions-link" target="_blank" href="#">雲端排程：檢查中</a>
+          </span>
         </div>
         <div class="masthead-meta-right">
           <span id="pill-regime" class="status-text">大盤：--</span>
@@ -39,31 +43,25 @@
         </div>
       </div>
 
-      <div class="masthead-center">
-        <div class="masthead-brand">
-          <h1 class="wordmark">EV CAPITAL</h1>
-          <span class="wordmark-tag">// LIVE TERMINAL</span>
-        </div>
-        <p class="wordmark-sub" data-i18n="brandSub">Deemer ETF · Minervini VCP · Small-Cap SEC Shield · Crypto</p>
-      </div>
-
-      <div class="masthead-footer">
-        <div class="masthead-timestamps">
-          <span id="last-updated-text">數據掃描：--</span>
-          <span class="meta-sep">·</span>
-          <span id="last-checked-text">上次檢查：--</span>
-          <span id="live-quote-status" class="hidden">
+      <div class="masthead-main-row">
+        <div class="masthead-brand-col">
+          <div class="masthead-brand">
+            <h1 class="wordmark">EV CAPITAL</h1>
+            <span class="wordmark-tag">// LIVE TERMINAL</span>
+          </div>
+          <div class="masthead-timestamps">
+            <span id="last-updated-text">數據掃描：--</span>
             <span class="meta-sep">·</span>
-            <span class="live-dot"></span><span id="live-quote-text">即時跳價：待命</span>
-          </span>
-          <span id="cloud-status-wrap" class="hidden">
-            <span class="meta-sep">·</span>
-            <a id="cloud-actions-badge" class="actions-link" target="_blank" href="#">雲端排程：檢查中</a>
-          </span>
+            <span id="last-checked-text">上次檢查：--</span>
+            <span id="live-quote-status" class="hidden">
+              <span class="meta-sep">·</span>
+              <span class="live-dot"></span><span id="live-quote-text">即時跳價：待命</span>
+            </span>
+          </div>
         </div>
 
         <div class="masthead-controls">
-          <div class="refresh-box" title="雲端預設每 2 分鐘重載已發布掃描；若你曾手動選擇間隔，會沿用該選擇。此控制只重載已發布資料，不會觸發全市場掃描。">
+          <div class="refresh-box" title="自動重載最新掃描快照（不消耗掃描額度）">
             <span class="refresh-label">AUTO</span>
             <select id="auto-refresh-select" onchange="onAutoRefreshChange()">
               <option value="0">OFF</option>
@@ -83,48 +81,72 @@
             <span>⌕</span><span data-i18n="btnXray">透視</span><span class="kbd-hint">Ctrl+K</span>
           </button>
           <button class="btn btn-outline" id="btn-watchlist" onclick="openWatchlistModal('watchlist')">
-            <span>★</span><span data-i18n="btnWatchlist">自選與提醒</span><span id="wl-badge-count" class="alert-badge-pill">0</span>
+            <span>★</span><span data-i18n="btnWatchlist">自選</span><span id="wl-badge-count" class="alert-badge-pill">0</span>
           </button>
           <div class="lang-toggle" role="group" aria-label="Language">
             <button id="lang-btn-zh" class="lang-btn active" onclick="setLanguage('zh')">中文</button>
             <button id="lang-btn-en" class="lang-btn" onclick="setLanguage('en')">EN</button>
           </div>
-          <button class="btn btn-outline hidden" id="btn-show-tape" data-i18n="btnShowTape" onclick="toggleTickerTape()">顯示跑馬燈</button>
-          <button class="btn btn-outline" data-i18n="btnAccount" onclick="openSettingsModal()">帳戶設定</button>
-          <button class="btn btn-outline hidden" id="btn-check-snapshot" data-i18n="btnCheckSnap" onclick="checkCloudNow(true)">檢查快照</button>
-          <button class="btn btn-outline hidden" id="btn-cloud-token" data-i18n="btnLiveSetup" onclick="openCloudSyncModal()">即時設定</button>
-          <button class="btn btn-outline" id="btn-scan-demo" data-i18n="btnDemoScan" onclick="runAllScans(true)">示範掃描</button>
+          <div class="gear-menu-wrap" id="gear-menu-wrap">
+            <button class="btn btn-outline" id="btn-gear-menu" onclick="toggleGearMenu(event)" aria-haspopup="true" aria-expanded="false">
+              <span>⚙</span><span data-i18n="btnMenu">設定</span>
+            </button>
+            <div id="gear-popover" class="gear-popover hidden" role="menu">
+              <div class="gear-section-label" data-i18n="gearSecTools">工作台設定</div>
+              <button class="gear-item" role="menuitem" onclick="closeGearMenu();openSettingsModal()">
+                <span>💼</span><span data-i18n="btnAccount">帳戶與風控參數</span>
+              </button>
+              <button class="gear-item hidden" role="menuitem" id="btn-check-snapshot" onclick="closeGearMenu();checkCloudNow(true)">
+                <span>🔄</span><span data-i18n="btnCheckSnap">檢查最新快照</span>
+              </button>
+              <button class="gear-item hidden" role="menuitem" id="btn-cloud-token" onclick="closeGearMenu();openCloudSyncModal()">
+                <span>⚡</span><span id="btn-cloud-token-label" data-i18n="btnLiveSetup">即時報價與雲端排程</span>
+              </button>
+              <button class="gear-item" role="menuitem" id="btn-toggle-tape-menu" onclick="closeGearMenu();toggleTickerTape()">
+                <span>📺</span><span id="tape-menu-label" data-i18n="btnShowTape">顯示 TradingView 跑馬燈</span>
+              </button>
+              <button class="gear-item" role="menuitem" id="btn-scan-demo" onclick="closeGearMenu();runAllScans(true)">
+                <span>🧪</span><span data-i18n="btnDemoScan">示範掃描</span>
+              </button>
+            </div>
+          </div>
           <button class="btn btn-solid" id="btn-scan-live" data-i18n="btnScanNow" onclick="onPrimaryScanClick()">立即掃描</button>
         </div>
       </div>
     </header>
 
-    <!-- SLEEK FLOATING TRADINGVIEW TICKER TAPE -->
-    <div id="tv-tape-wrap" class="tv-tape-wrap">
+    <!-- UNIFIED SINGLE-ROW LIVE KEY BAR (US INDICES + 24/7 CRYPTO) -->
+    <div id="live-key-strip" class="live-key-strip">
+      <div class="live-key-group">
+        <span class="live-key-head"><span class="live-dot"></span><span data-i18n="usLiveHead">US CORE</span></span>
+        <div id="us-strip-items" class="crypto-strip-items">
+          <span class="small-note">--</span>
+        </div>
+      </div>
+      <div class="live-key-divider" aria-hidden="true"></div>
+      <div class="live-key-group">
+        <span class="live-key-head" data-i18n="cryptoTitle">CRYPTO 24/7</span>
+        <div id="crypto-strip-items" class="crypto-strip-items">
+          <span class="small-note" data-i18n="cryptoLoading">載入加密報價...</span>
+        </div>
+      </div>
+      <span id="crypto-strip-meta" class="crypto-strip-meta">LIVE</span>
+    </div>
+
+    <!-- OPT-IN TRADINGVIEW TICKER TAPE (collapsed by default; toggle in ⚙ menu) -->
+    <div id="tv-tape-wrap" class="tv-tape-wrap hidden">
       <div class="tradingview-widget-container" id="tv-ticker-container">
         <div class="tradingview-widget-container__widget"></div>
       </div>
       <button class="tape-toggle" onclick="toggleTickerTape()" title="隱藏跑馬燈">✕</button>
     </div>
 
-    <!-- 24/7 MAJOR CRYPTO LIVE PRICE BAR -->
-    <div id="crypto-live-bar" class="crypto-strip">
-      <div class="crypto-strip-head">
-        <span class="live-dot"></span>
-        <span data-i18n="cryptoTitle">CRYPTO 24/7</span>
-      </div>
-      <div id="crypto-strip-items" class="crypto-strip-items">
-        <span class="small-note" data-i18n="cryptoLoading">載入即時加密報價中...</span>
-      </div>
-      <span id="crypto-strip-meta" class="crypto-strip-meta">LIVE SPOT</span>
-    </div>
-
-    <!-- EDITORIAL FLOATING PILL NAVIGATION -->
+    <!-- STREAMLINED 6-TAB PILL NAVIGATION (ZERO DUPLICATION) -->
     <nav class="tabs" aria-label="主導覽">
       <button class="tab active" data-tab="overview" data-i18n="tabOverview" onclick="switchTab('overview')">01 · 今日總覽</button>
-      <button class="tab" data-tab="deemer" data-i18n="tabDeemer" onclick="switchTab('deemer')">02 · Deemer ETF</button>
-      <button class="tab" data-tab="vcp" data-i18n="tabVcp" onclick="switchTab('vcp')">03 · Minervini VCP</button>
-      <button class="tab" data-tab="smallcap" data-i18n="tabSmallcap" onclick="switchTab('smallcap')">04 · 小體量與 SEC</button>
+      <button class="tab" data-tab="smallcap" data-i18n="tabSmallcap" onclick="switchTab('smallcap')">02 · 盤別與小盤</button>
+      <button class="tab" data-tab="deemer" data-i18n="tabDeemer" onclick="switchTab('deemer')">03 · Deemer ETF</button>
+      <button class="tab" data-tab="vcp" data-i18n="tabVcp" onclick="switchTab('vcp')">04 · Minervini VCP</button>
       <button class="tab" data-tab="journal" data-i18n="tabJournal" onclick="switchTab('journal')">05 · 算倉與日誌</button>
       <button class="tab" data-tab="macro" data-i18n="tabMacro" onclick="switchTab('macro')">06 · 宏觀與驗證</button>
     </nav>
@@ -132,7 +154,7 @@
     <div id="toast" class="toast hidden"></div>
 
     <main class="container">
-      <!-- TAB 1: CLEAN EXECUTIVE OVERVIEW (3 CLEAR CHAPTERS) -->
+      <!-- TAB 1: DECLUTTERED EXECUTIVE OVERVIEW -->
       <section id="tab-overview" class="tab-panel active">
         <!-- ACTIVE EXIT DESK ALERT STRIP (shown only when open trades trigger urgent signals) -->
         <div id="ov-exit-alert-strip" class="exit-alert-strip hidden">
@@ -156,23 +178,12 @@
           <div class="top5-card skeleton-card">載入今日 5 大重點中...</div>
         </div>
 
-        <div class="zone-header" style="margin-top:26px">
-          <div class="zone-title-group">
-            <span class="zone-num">01B</span>
-            <h2 class="zone-heading" data-i18n="freshTitle">最新消息與有資料的盤前／盤後掃描</h2>
-            <span class="zone-sub" data-i18n="freshSub">只顯示這次真正抓到的新聞、盤前與盤後資料，再對照後面的價量名單</span>
-          </div>
-        </div>
-        <div id="ov-fresh-scans" class="fresh-scans-panel">
-          <div class="sheet sheet-paper"><p class="body-muted">載入最新掃描中...</p></div>
-        </div>
-
-        <!-- ZONE 02: TOP 5 BUY OPPORTUNITIES -->
-        <div class="zone-header" style="margin-top:26px">
+        <!-- ZONE 02: TOP 5 BUY OPPORTUNITIES (IMMEDIATELY ABOVE/NEAR THE FOLD) -->
+        <div class="zone-header" style="margin-top:22px">
           <div class="zone-title-group">
             <span class="zone-num">02</span>
             <h2 class="zone-heading" data-i18n="z2Title">前 5 大精選買入機會</h2>
-            <span class="zone-sub" id="op-sizing-note" data-i18n="z2Sub">依你的資金即時換算股數 · 點卡片「詳情」展開完整分析</span>
+            <span class="zone-sub" id="op-sizing-note" data-i18n="z2Sub">依你的資金即時換算股數 · 含富途盤口價差與主力流向（有資料時顯示）</span>
           </div>
           <div class="zone-actions">
             <button class="btn btn-sm btn-outline-light" onclick="copyTvList('picks')">COPY TRADINGVIEW</button>
@@ -206,12 +217,27 @@
         </div>
         <p class="disclaimer-line" id="op-disclaimer" data-i18n="disclaimer">量化規則自動篩選，僅供個人研究規劃，下單前請看圖確認並掛好硬止損。</p>
 
-        <!-- ZONE 03: RISK FIREWALL & SECTOR ROTATION -->
-        <div class="zone-header" style="margin-top:26px">
+        <!-- ZONE 03: SINGLE-CARD 4-TAB SESSION CATALYSTS TOP 5 -->
+        <div class="zone-header" style="margin-top:18px">
           <div class="zone-title-group">
             <span class="zone-num">03</span>
-            <h2 class="zone-heading" data-i18n="z3Title">資金防火牆與板塊輪動</h2>
-            <span class="zone-sub" data-i18n="z3Sub">大盤廣度、IBKR / FUTU 實體隔離額度與盤前 5 步檢查</span>
+            <h2 class="zone-heading" data-i18n="freshCompactTitle">即時盤別異動 Top 5</h2>
+            <span class="zone-sub" data-i18n="freshCompactSub">自動切換當前活躍時段 · 只顯示有真實行情資料的盤別</span>
+          </div>
+          <div class="zone-actions">
+            <button class="btn btn-sm btn-outline-light" data-i18n="btnFullCatalysts" onclick="switchTab('smallcap')">完整盤別與小盤 →</button>
+          </div>
+        </div>
+        <div id="ov-fresh-scans" class="fresh-scans-panel">
+          <div class="sheet sheet-paper"><p class="body-muted">載入最新盤別掃描中...</p></div>
+        </div>
+
+        <!-- ZONE 04: COMPACT RISK FIREWALLS & 5-STEP CHECKLIST -->
+        <div class="zone-header" style="margin-top:22px">
+          <div class="zone-title-group">
+            <span class="zone-num">04</span>
+            <h2 class="zone-heading" data-i18n="z3Title">資金防火牆與盤前檢查</h2>
+            <span class="zone-sub" data-i18n="z3Sub">IBKR 85% / FUTU 15% 實體隔離額度、紐約實時鐘與 5 步清單</span>
           </div>
           <div class="zone-actions">
             <button class="btn btn-sm btn-outline-light" data-i18n="btnGoRrg" onclick="switchTab('deemer')">RRG 輪動圖 →</button>
@@ -219,35 +245,9 @@
           </div>
         </div>
 
-        <!-- 3-COLUMN BENTO: CREAM + TAUPE + PUTTY -->
+        <!-- 3-COLUMN BENTO: IBKR FIREWALL + FUTU/NYC CLOCK + 5-STEP CHECKLIST (NO REDUNDANT REGIME CARD) -->
         <div class="bento-3">
-          <!-- Card 1: Cream Paper — Compact Macro Regime -->
-          <div class="sheet sheet-paper">
-            <div class="sheet-badge-row">
-              <span class="tag tag-mint" id="ov-regime-badge">MACRO</span>
-              <button class="btn btn-sm btn-outline" data-i18n="btnFullMacro" onclick="switchTab('macro')">完整宏觀 →</button>
-            </div>
-            <h3 class="serif-card-title" data-i18n="cardRegime">宏觀市場燈號</h3>
-            <div class="regime-hero-row">
-              <div class="serif-big-metric" id="ov-regime-score">-- / 100</div>
-              <svg id="ov-regime-gauge-svg" class="regime-gauge-svg" viewBox="0 0 72 72" aria-label="大盤燈號儀表"></svg>
-            </div>
-            <p class="body-muted compact-guidance" id="ov-regime-guidance">尚未取得大盤燈號。</p>
-            <div id="ov-macro-mini-kpis" class="mini-kpi-3"></div>
-            <div class="regime-spark-wrap">
-              <div class="regime-spark-head">
-                <span data-i18n="regimeTrendLbl">REGIME TRAJECTORY · 燈號走勢</span>
-                <span id="ov-regime-trend-delta">--</span>
-              </div>
-              <svg id="ov-regime-trend-svg" viewBox="0 0 320 54" preserveAspectRatio="none"></svg>
-            </div>
-            <details class="inline-drawer">
-              <summary data-i18n="expandBreadth">展開 9 項大盤廣度細項</summary>
-              <div id="ov-regime-signals" class="signal-grid" style="margin-top:10px"></div>
-            </details>
-          </div>
-
-          <!-- Card 2: Warm Taupe — IBKR Core Swing Firewall -->
+          <!-- Card 1: IBKR Core Swing Firewall -->
           <div class="sheet sheet-taupe">
             <div class="sheet-badge-row">
               <span class="tag tag-mint">CORE SWING · 85%</span>
@@ -271,7 +271,7 @@
             <p class="warn-banner hidden" id="ov-pe-override"></p>
           </div>
 
-          <!-- Card 3: Warm Putty — Live New York Clock + FUTU Small-Cap Bucket -->
+          <!-- Card 2: Live New York Clock + FUTU Small-Cap Bucket -->
           <div class="sheet sheet-putty">
             <div class="nyc-clock-block">
               <span class="tag tag-white">NEW YORK CITY</span>
@@ -291,23 +291,8 @@
             </div>
             <p class="small-note" style="margin-top:8px" data-i18n="scRulesNote">嚴禁攤平 · 僅首 2 小時 · 觸 -2R 停手</p>
           </div>
-        </div>
 
-        <!-- 2-COLUMN BENTO: TOP 5 SECTORS + CONCISE 5-STEP CHECKLIST -->
-        <div class="bento-2">
-          <div class="sheet sheet-paper">
-            <div class="sheet-header">
-              <div>
-                <span class="tag tag-lavender">TOP 5 ROTATION</span>
-                <h3 class="serif-card-title" style="margin-top:8px" data-i18n="cardTopSectors">最強前 5 板塊 ETF</h3>
-              </div>
-              <button class="btn btn-sm btn-outline" data-i18n="btnFullList" onclick="switchTab('deemer')">完整清單 →</button>
-            </div>
-            <div id="ov-top-sectors" class="mini-list">
-              <p class="body-muted">尚未掃描 ETF 數據。</p>
-            </div>
-          </div>
-
+          <!-- Card 3: Pre-Market 5-Step Checklist -->
           <div class="sheet sheet-paper">
             <div class="sheet-header">
               <div>
@@ -350,6 +335,13 @@
             </div>
             <div class="toolbar-right">
               <button class="btn btn-outline" onclick="copyTvList('etf')">COPY TOP 20</button>
+            </div>
+          </div>
+
+          <div class="sub-block" style="margin-bottom:14px">
+            <div class="micro-label" data-i18n="cardTopSectors" style="margin-bottom:10px">TOP 5 LEADING SECTORS · 最強前 5 板塊 ETF</div>
+            <div id="ov-top-sectors" class="top-sectors-strip">
+              <p class="body-muted">尚未掃描 ETF 數據。</p>
             </div>
           </div>
 
@@ -479,8 +471,10 @@
         </div>
       </section>
 
-      <!-- TAB 4: SMALL-CAP RADAR + SEC DILUTION SHIELD -->
+      <!-- TAB 2: SESSION CATALYSTS & SMALL-CAP RADAR + SEC DILUTION SHIELD -->
       <section id="tab-smallcap" class="tab-panel">
+        <div id="sc-fresh-scans" class="fresh-scans-panel" style="margin-top:0"></div>
+
         <div class="bento-2">
           <div class="sheet sheet-paper">
             <span class="tag tag-butter">ENGINE 03 · FUTU 15%</span>
@@ -505,7 +499,6 @@
           </div>
         </div>
 
-        <div id="sc-fresh-scans" class="fresh-scans-panel"></div>
         <div id="smallcap-cards" class="cards-grid"></div>
       </section>
 
@@ -711,11 +704,42 @@
         <div class="zone-header">
           <div class="zone-title-group">
             <span class="zone-num">A</span>
-            <h2 class="zone-heading" data-i18n="t6MacroTitle">機構派發日、跨資產與宏觀日曆</h2>
-            <span class="zone-sub" data-i18n="t6MacroSub">O'Neil 25D D-Days / FTD · VIX 期限結構 · FOMC / CPI / PCE (HKT)</span>
+            <h2 class="zone-heading" data-i18n="t6MacroTitle">大盤廣度、機構派發日與宏觀日曆</h2>
+            <span class="zone-sub" data-i18n="t6MacroSub">9 項廣度燈號 · O'Neil 25D D-Days / FTD · VIX 期限結構 · FOMC / CPI / PCE (HKT)</span>
           </div>
           <div class="zone-actions">
             <button class="btn btn-sm btn-outline-light" data-i18n="btnCopyBrief" onclick="copyMorningDeskNote()">複製晨會簡報</button>
+          </div>
+        </div>
+
+        <!-- MOVED FROM OVERVIEW: DEDICATED MARKET REGIME & 9-SIGNAL BREADTH CARD -->
+        <div class="sheet sheet-paper" style="margin-bottom:16px">
+          <div class="macro-regime-split">
+            <div class="macro-regime-left">
+              <div class="sheet-badge-row" style="margin-bottom:8px">
+                <span class="tag tag-mint" id="ov-regime-badge">MACRO</span>
+                <span class="micro-label" data-i18n="regimeTrendLbl">REGIME TRAJECTORY</span>
+                <span class="micro-label" id="ov-regime-trend-delta">--</span>
+              </div>
+              <div class="regime-hero-row">
+                <div>
+                  <h3 class="serif-card-title" style="margin-bottom:4px" data-i18n="cardRegime">宏觀市場燈號與 9 項廣度</h3>
+                  <div class="serif-big-metric" id="ov-regime-score">-- / 100</div>
+                </div>
+                <svg id="ov-regime-gauge-svg" class="regime-gauge-svg" viewBox="0 0 72 72" aria-label="大盤燈號儀表"></svg>
+              </div>
+              <p class="body-muted compact-guidance" id="ov-regime-guidance">尚未取得大盤燈號。</p>
+              <div id="ov-macro-mini-kpis" class="mini-kpi-3"></div>
+            </div>
+            <div class="macro-regime-right">
+              <div class="regime-spark-wrap" style="margin-top:0">
+                <div class="regime-spark-head">
+                  <span data-i18n="regimeTrendLbl">REGIME TRAJECTORY · 燈號走勢</span>
+                </div>
+                <svg id="ov-regime-trend-svg" viewBox="0 0 320 54" preserveAspectRatio="none"></svg>
+              </div>
+              <div id="ov-regime-signals" class="signal-grid" style="margin-top:10px"></div>
+            </div>
           </div>
         </div>
 
@@ -1085,7 +1109,7 @@ DISCORD_WEBHOOK_URL (Channel Integrations -> Webhook URL)</pre>
     </div>
   </div>
 
-  <script src="./i18n.js?v=21"></script>
-  <script src="./app.js?v=21"></script>
+  <script src="./i18n.js?v=22"></script>
+  <script src="./app.js?v=22"></script>
 </body>
 </html>
