@@ -175,7 +175,9 @@ class LiveQuoteTests(unittest.TestCase):
         frontend = (REPO_ROOT / "web" / "app.js").read_text(encoding="utf-8")
         self.assertIn("live-quotes", frontend)
         self.assertIn("PUBLIC_QUOTE_INTERVAL_MS = 20000", frontend)
+        self.assertIn("slots/${slot}.json", frontend)
         self.assertNotIn("webapi.futunn.com", frontend)
+        self.assertIn("slots/${SLOT}.json", wf)
 
     def test_publisher_cli_writes_sanitized_json_and_keeps_previous_on_failure(self):
         with tempfile.TemporaryDirectory() as tmp:

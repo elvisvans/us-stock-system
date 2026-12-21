@@ -48,7 +48,8 @@ let LAST_LIVE_QUOTES_SHA = null;
 let LAST_LIVE_QUOTES_SHA_AT = 0;
 let LAST_ACTIONS_STATUS_AT = 0;
 const PUBLIC_QUOTE_INTERVAL_MS = 20000;
-const PUBLIC_QUOTE_SHA_MIN_INTERVAL_MS = 5 * 60 * 1000;
+const PUBLIC_QUOTE_SHA_MIN_INTERVAL_MS = 20000;
+const PUBLIC_QUOTE_SLOT_SEC = 20;
 
 const DEFAULT_CLOUD_REFRESH_MIN = '2';
 const DEFAULT_LOCAL_REFRESH_MIN = '5';
@@ -1336,21 +1337,39 @@ async function resolveLiveQuotesRef(repo) {
   return LAST_LIVE_QUOTES_SHA;
 }
 
+function newestQuotePayload(payloads) {
+  let best = null;
+  (payloads || []).forEach(payload => {
+    if (!payload || !payload.quotes || typeof payload.quotes !== 'object') return;
+    if (!best) { best = payload; return; }
+    const nextMs = payload.quoted_at ? new Date(payload.quoted_at).getTime() : 0;
+    const bestMs = best.quoted_at ? new Date(best.quoted_at).getTime() : 0;
+    if (nextMs >= bestMs) best = payload;
+  });
+  return best;
+}
+
 async function fetchPublishedPublicQuotes() {
   const repo = STATE.cloudRepo || detectCloudRepoFromLocation();
-  const bust = `?t=${Date.now()}`;
-  const cdn = await fetchJsonOpt(`https://cdn.jsdelivr.net/gh/${repo}@live-quotes/quotes.json${bust}`);
-  if (cdn && cdn.quotes && typeof cdn.quotes === 'object') {
-    const quotedMs = cdn.quoted_at ? new Date(cdn.quoted_at).getTime() : 0;
-    if (!quotedMs || (Date.now() - quotedMs) < 90000) return cdn;
+  const slotNow = Math.floor(Date.now() / 1000 / PUBLIC_QUOTE_SLOT_SEC) * PUBLIC_QUOTE_SLOT_SEC;
+  const slotIds = Array.from({ length: 9 }, (_, idx) => slotNow - idx * PUBLIC_QUOTE_SLOT_SEC);
+  const slotPayloads = await Promise.all(slotIds.map(slot =>
+    fetchJsonOpt(`https://cdn.jsdelivr.net/gh/${repo}@live-quotes/slots/${slot}.json`)
+  ));
+  const slotBest = newestQuotePayload(slotPayloads);
+  if (slotBest) {
+    const quotedMs = slotBest.quoted_at ? new Date(slotBest.quoted_at).getTime() : 0;
+    if (!quotedMs || (Date.now() - quotedMs) < 90000) return slotBest;
   }
+
   const sha = await resolveLiveQuotesRef(repo);
   if (sha) {
+    const bySha = await fetchJsonOpt(`https://cdn.jsdelivr.net/gh/${repo}@${sha}/quotes.json`);
+    if (bySha && bySha.quotes && typeof bySha.quotes === 'object') return bySha;
     const raw = await fetchJsonOpt(`https://raw.githubusercontent.com/${repo}/${sha}/quotes.json`);
     if (raw && raw.quotes && typeof raw.quotes === 'object') return raw;
   }
-  if (cdn && cdn.quotes && typeof cdn.quotes === 'object') return cdn;
-  return null;
+  return slotBest;
 }
 
 async function refreshLiveQuotes(manual = false) {
