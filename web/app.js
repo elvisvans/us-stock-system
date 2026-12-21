@@ -19,7 +19,8 @@ let STATE = {
   portfolio_technicals: null,
   scan_history: [],
   trades: [],
-  liveQuotes: {}, // { SYM: { price, change_pct, ts } }
+  liveQuotes: {}, // { SYM: { price, change_pct, ts, overnight_price, pre_price, after_price } }
+  liveQuoteMeta: null,
   cryptoPrices: [], // [{ symbol, name, tv_symbol, price, change_24h }]
   lang: 'zh',
   opFilter: 'TOP',
@@ -43,7 +44,11 @@ let REFRESH_REMAINING_SEC = 0;
 let CLOUD_POLL_TIMER = null;
 let LIVE_QUOTE_TIMER = null;
 let LAST_LIVE_DATA_SHA = null;
+let LAST_LIVE_QUOTES_SHA = null;
+let LAST_LIVE_QUOTES_SHA_AT = 0;
 let LAST_ACTIONS_STATUS_AT = 0;
+const PUBLIC_QUOTE_INTERVAL_MS = 20000;
+const PUBLIC_QUOTE_SHA_MIN_INTERVAL_MS = 5 * 60 * 1000;
 
 const DEFAULT_CLOUD_REFRESH_MIN = '2';
 const DEFAULT_LOCAL_REFRESH_MIN = '5';
@@ -375,7 +380,48 @@ async function detectMode() {
 
 function hasLiveQuoteProvider() {
   if (STATE.mode === 'local') return true;
+  // Public GitHub Pages visitors get published Futu quotes with no browser key.
+  if (STATE.mode === 'cloud') return true;
   return !!(localStorage.getItem(LS_KEYS.finnhubKey) || localStorage.getItem(LS_KEYS.workerUrl));
+}
+
+function quotedPrice(symbol, fallback) {
+  const lq = STATE.liveQuotes[String(symbol || '').toUpperCase()];
+  if (lq && Number(lq.price) > 0) return Number(lq.price);
+  const n = Number(fallback);
+  return isFinite(n) ? n : fallback;
+}
+
+function quotedChange(symbol, fallback) {
+  const lq = STATE.liveQuotes[String(symbol || '').toUpperCase()];
+  if (lq && lq.change_pct != null && isFinite(Number(lq.change_pct))) return Number(lq.change_pct);
+  return fallback;
+}
+
+function quotedSessionPrice(symbol, kind, fallbackPrice, fallbackChange) {
+  const lq = STATE.liveQuotes[String(symbol || '').toUpperCase()];
+  if (!lq) return { price: fallbackPrice, change_pct: fallbackChange, live: false };
+  let price = null;
+  let change = null;
+  if (kind === 'overnight' && Number(lq.overnight_price) > 0) {
+    price = Number(lq.overnight_price);
+    change = lq.overnight_change_pct != null ? Number(lq.overnight_change_pct) : lq.change_pct;
+  } else if (kind === 'premarket' && Number(lq.pre_price) > 0) {
+    price = Number(lq.pre_price);
+    change = lq.pre_change_pct != null ? Number(lq.pre_change_pct) : lq.change_pct;
+  } else if (kind === 'afterhours' && Number(lq.after_price) > 0) {
+    price = Number(lq.after_price);
+    change = lq.after_change_pct != null ? Number(lq.after_change_pct) : lq.change_pct;
+  } else if (Number(lq.price) > 0) {
+    price = Number(lq.price);
+    change = lq.change_pct;
+  }
+  if (!(price > 0)) return { price: fallbackPrice, change_pct: fallbackChange, live: false };
+  return {
+    price,
+    change_pct: change != null && isFinite(Number(change)) ? Number(change) : fallbackChange,
+    live: true,
+  };
 }
 
 function fmtCompactUsd(v) {
@@ -445,7 +491,7 @@ function applyModeUi() {
   if (STATE.mode === 'cloud') {
     const hasPat = !!localStorage.getItem(LS_KEYS.ghPat);
     const hasLq = hasLiveQuoteProvider();
-    badge.textContent = hasLq ? 'CLOUD · STREAMING' : 'CLOUD · AUTO';
+    badge.textContent = hasLq ? 'CLOUD · QUOTES' : 'CLOUD · AUTO';
     badge.className = 'tag tag-mint mode-tag cloud';
     liveBtn.textContent = hasPat ? tr('雲端掃描', 'Cloud Scan') : tr('立即掃描', 'Scan Now');
     if (demoBtn) demoBtn.classList.add('hidden');
@@ -1228,73 +1274,143 @@ function collectPrioritySymbols() {
   return Array.from(syms).slice(0, 26);
 }
 
+function applyIncomingQuotes(incoming) {
+  const nowMs = Date.now();
+  let updatedCount = 0;
+  Object.entries(incoming || {}).forEach(([sym, q]) => {
+    const key = String(sym || '').toUpperCase();
+    const px = q && q.price != null ? Number(q.price) : NaN;
+    if (!key || !(px > 0)) return;
+    const prev = STATE.liveQuotes[key] ? STATE.liveQuotes[key].price : null;
+    STATE.liveQuotes[key] = {
+      price: px,
+      change_pct: q.change_pct != null && isFinite(Number(q.change_pct)) ? Number(q.change_pct) : null,
+      pre_price: q.pre_price != null && Number(q.pre_price) > 0 ? Number(q.pre_price) : (STATE.liveQuotes[key] && STATE.liveQuotes[key].pre_price) || null,
+      pre_change_pct: q.pre_change_pct != null ? Number(q.pre_change_pct) : (STATE.liveQuotes[key] && STATE.liveQuotes[key].pre_change_pct),
+      after_price: q.after_price != null && Number(q.after_price) > 0 ? Number(q.after_price) : (STATE.liveQuotes[key] && STATE.liveQuotes[key].after_price) || null,
+      after_change_pct: q.after_change_pct != null ? Number(q.after_change_pct) : (STATE.liveQuotes[key] && STATE.liveQuotes[key].after_change_pct),
+      overnight_price: q.overnight_price != null && Number(q.overnight_price) > 0 ? Number(q.overnight_price) : (STATE.liveQuotes[key] && STATE.liveQuotes[key].overnight_price) || null,
+      overnight_change_pct: q.overnight_change_pct != null ? Number(q.overnight_change_pct) : (STATE.liveQuotes[key] && STATE.liveQuotes[key].overnight_change_pct),
+      dir: prev == null ? '' : (px > prev ? 'up' : (px < prev ? 'dn' : '')),
+      ts: nowMs,
+    };
+    updatedCount += 1;
+  });
+  return updatedCount;
+}
+
+function renderLiveQuoteSurfaces() {
+  renderUsCoreStrip();
+  renderTop5Briefing();
+  renderFreshScans();
+  renderOpportunitiesBoard();
+  renderEtfTable();
+  renderVcpTable();
+  renderSmallCapCards();
+  if (typeof checkPriceAlerts === 'function') checkPriceAlerts();
+  const wlMod = document.getElementById('modal-watchlist');
+  if (wlMod && !wlMod.classList.contains('hidden')) renderWatchlistModal();
+  const xrMod = document.getElementById('modal-xray');
+  if (xrMod && !xrMod.classList.contains('hidden') && STATE.xraySym) inspectXrayTicker(STATE.xraySym);
+}
+
+async function resolveLiveQuotesRef(repo) {
+  const now = Date.now();
+  if (LAST_LIVE_QUOTES_SHA && (now - LAST_LIVE_QUOTES_SHA_AT) < PUBLIC_QUOTE_SHA_MIN_INTERVAL_MS) {
+    return LAST_LIVE_QUOTES_SHA;
+  }
+  try {
+    const url = `https://api.github.com/repos/${repo}/git/ref/heads/live-quotes?_=${now}`;
+    let r = await fetch(url, { headers: getGhHeaders(true), cache: 'no-store' });
+    if (r.status === 401) r = await fetch(url, { headers: getGhHeaders(false), cache: 'no-store' });
+    if (r.ok) {
+      const j = await r.json();
+      const sha = j && j.object && j.object.sha;
+      if (sha && /^[0-9a-f]{40}$/i.test(sha)) {
+        LAST_LIVE_QUOTES_SHA = sha;
+        LAST_LIVE_QUOTES_SHA_AT = now;
+        return sha;
+      }
+    }
+  } catch {}
+  return LAST_LIVE_QUOTES_SHA;
+}
+
+async function fetchPublishedPublicQuotes() {
+  const repo = STATE.cloudRepo || detectCloudRepoFromLocation();
+  const bust = `?t=${Date.now()}`;
+  const cdn = await fetchJsonOpt(`https://cdn.jsdelivr.net/gh/${repo}@live-quotes/quotes.json${bust}`);
+  if (cdn && cdn.quotes && typeof cdn.quotes === 'object') {
+    const quotedMs = cdn.quoted_at ? new Date(cdn.quoted_at).getTime() : 0;
+    if (!quotedMs || (Date.now() - quotedMs) < 90000) return cdn;
+  }
+  const sha = await resolveLiveQuotesRef(repo);
+  if (sha) {
+    const raw = await fetchJsonOpt(`https://raw.githubusercontent.com/${repo}/${sha}/quotes.json`);
+    if (raw && raw.quotes && typeof raw.quotes === 'object') return raw;
+  }
+  if (cdn && cdn.quotes && typeof cdn.quotes === 'object') return cdn;
+  return null;
+}
+
 async function refreshLiveQuotes(manual = false) {
-  const syms = collectPrioritySymbols();
-  if (!syms.length) return;
   const txtEl = document.getElementById('live-quote-text');
 
   try {
     let incoming = {};
+    let meta = null;
     if (STATE.mode === 'local') {
+      const syms = collectPrioritySymbols();
+      if (!syms.length) return;
       const r = await fetchJsonOpt(`./api/quotes?symbols=${encodeURIComponent(syms.join(','))}`);
       if (r && r.quotes) incoming = r.quotes;
     } else {
+      const published = await fetchPublishedPublicQuotes();
+      if (published && published.quotes) {
+        incoming = published.quotes;
+        meta = published;
+      }
       const worker = (localStorage.getItem(LS_KEYS.workerUrl) || '').trim().replace(/\/+$/, '');
       const fkey = (localStorage.getItem(LS_KEYS.finnhubKey) || '').trim();
-      if (worker) {
+      if ((!incoming || !Object.keys(incoming).length) && worker) {
+        const syms = collectPrioritySymbols();
         const r = await fetchJsonOpt(`${worker}/quotes?symbols=${encodeURIComponent(syms.join(','))}`);
         if (r && r.quotes) incoming = r.quotes;
-      } else if (fkey) {
-        // Respect Finnhub 60/min free tier: query top 15 symbols in parallel
-        const batch = syms.slice(0, 15);
+      } else if ((!incoming || !Object.keys(incoming).length) && fkey) {
+        const batch = collectPrioritySymbols().slice(0, 15);
         await Promise.all(batch.map(async s => {
           const q = await fetchJsonOpt(`https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(s)}&token=${encodeURIComponent(fkey)}`);
           if (q && q.c && q.c > 0) {
             incoming[s] = { price: Number(q.c), change_pct: Number(q.dp || 0) };
           }
         }));
-      } else {
-        return;
       }
     }
 
-    const updatedCount = Object.keys(incoming).length;
+    const updatedCount = applyIncomingQuotes(incoming);
     if (updatedCount > 0) {
-      const nowMs = Date.now();
-      Object.entries(incoming).forEach(([sym, q]) => {
-        if (q && q.price) {
-          const prev = STATE.liveQuotes[sym] ? STATE.liveQuotes[sym].price : null;
-          STATE.liveQuotes[sym] = {
-            price: Number(q.price),
-            change_pct: q.change_pct != null ? Number(q.change_pct) : null,
-            dir: prev == null ? '' : (q.price > prev ? 'up' : (q.price < prev ? 'dn' : '')),
-            ts: nowMs,
-          };
-        }
-      });
-      if (txtEl) txtEl.textContent = tr(`即時跳價 ${updatedCount} 檔 (${fmtHktClock(new Date())})`, `Live quotes ${updatedCount} (${fmtHktClock(new Date())})`);
-      renderUsCoreStrip();
-      renderOpportunitiesBoard();
-      renderVcpTable();
-      if (typeof checkPriceAlerts === 'function') checkPriceAlerts();
-      if (manual) showToast(tr(`⚡ 已更新 ${updatedCount} 檔即時報價！`, `⚡ Updated ${updatedCount} live quotes!`));
+      STATE.liveQuoteMeta = meta;
+      const stamp = meta && meta.quoted_at ? fmtHktClock(new Date(meta.quoted_at)) : fmtHktClock(new Date());
+      if (txtEl) txtEl.textContent = tr(`報價更新 ${updatedCount} 檔 · 約20秒 (${stamp})`, `Quotes ${updatedCount} · ~20s (${stamp})`);
+      renderLiveQuoteSurfaces();
+      if (manual) showToast(tr(`⚡ 已更新 ${updatedCount} 檔報價！`, `⚡ Updated ${updatedCount} quotes!`));
     } else if (manual) {
-      showToast('暫未取得即時報價，請確認 API Key 或 Worker 網址是否正確。');
+      showToast(tr('暫未取得新報價，畫面維持上次價格。', 'No new quotes; keeping the last known prices.'));
+    } else if (txtEl && Object.keys(STATE.liveQuotes).length) {
+      txtEl.textContent = tr('報價暫未更新，維持上次價格', 'Quote refresh missed; last prices kept');
     }
   } catch (e) {
-    if (manual) showToast('即時報價連線失敗：' + e.message);
+    if (manual) showToast(tr('報價連線失敗，維持上次價格。', 'Quote request failed; last prices kept.'));
   }
 }
 
 function startLiveQuoteLoop() {
   clearInterval(LIVE_QUOTE_TIMER);
   if (!hasLiveQuoteProvider()) return;
-  const intervalMs = STATE.mode === 'local' ? 30000 : 25000;
+  const intervalMs = STATE.mode === 'local' ? 30000 : PUBLIC_QUOTE_INTERVAL_MS;
   refreshLiveQuotes(false);
   LIVE_QUOTE_TIMER = setInterval(() => {
     if (document.hidden) return;
-    const sess = computeUsMarketSession().code;
-    if (sess === 'CLOSED') return; // Save API quota on weekends/night
     refreshLiveQuotes(false);
   }, intervalMs);
 }
@@ -1441,9 +1557,8 @@ function clearCloudSettings() {
   localStorage.removeItem(LS_KEYS.ghPat);
   localStorage.removeItem(LS_KEYS.finnhubKey);
   localStorage.removeItem(LS_KEYS.workerUrl);
-  STATE.liveQuotes = {};
-  clearInterval(LIVE_QUOTE_TIMER);
   applyModeUi();
+  startLiveQuoteLoop();
   closeModal('modal-cloud-sync');
   showToast('已清除本機瀏覽器內儲存的金鑰與設定。');
 }
@@ -1823,7 +1938,7 @@ function renderTop5Briefing() {
       tag: `${label} · ${item.broker || 'IBKR'}`,
       tagCls: item.engine_type === 'ETF_DEEMER' ? 'badge-blue' : (item.engine_type === 'VCP_SWING' ? 'badge-green' : 'badge-amber'),
       tone: '',
-      headline: `${item.symbol} · $${Number(item.price || item.entry_price).toFixed(2)}`,
+      headline: `${item.symbol} · $${Number(quotedPrice(item.symbol, item.price || item.entry_price)).toFixed(2)}`,
       metric: `${tr('進', 'In')} $${Number(item.entry_price).toFixed(2)} · ${tr('損', 'Stop')} -${Number(item.stop_dist_pct).toFixed(1)}% · ${tpLbl} $${tpVal.toFixed(2)}`,
       cta: tr('開啟 K 線圖 →', 'Open Live Chart →'),
       action: `openLiveChart('${item.symbol}')`,
@@ -1934,7 +2049,7 @@ function renderOpportunitiesBoard() {
         </div>
         <div class="small-note" style="color:#fca5a5">${loc(t.reason)}</div>
         <div class="op-footer">
-          <span class="muted">${tr('參考價', 'Ref Price')} $${Number(t.price || 0).toFixed(2)}</span>
+          <span class="muted">${tr('參考價', 'Ref Price')} $${Number(quotedPrice(t.symbol, t.price || 0)).toFixed(2)}</span>
           <button class="btn btn-sm btn-outline" onclick="openLiveChart('${t.symbol}')">CHART</button>
         </div>
       </div>
@@ -1970,8 +2085,8 @@ function renderOpportunitiesBoard() {
 
   grid.innerHTML = shown.map((p, idx) => {
     const lq = STATE.liveQuotes[p.symbol];
-    const dispPx = lq ? lq.price : Number(p.price);
-    const dispChg = (lq && lq.change_pct != null) ? lq.change_pct : Number(p.ret_1d || 0);
+    const dispPx = quotedPrice(p.symbol, p.price);
+    const dispChg = quotedChange(p.symbol, Number(p.ret_1d || 0));
     const flashCls = lq ? (lq.dir === 'up' ? 'flash-up' : (lq.dir === 'dn' ? 'flash-dn' : '')) : '';
     const liveCrossPivot = (p.engine_type === 'VCP_SWING' && lq && lq.price >= p.entry_price && p.action_code === 'BUY_STOP_ORDER');
 
@@ -2270,10 +2385,10 @@ function renderEtfTable() {
       <td><span class="ticker-inline"><strong>${r.symbol}</strong>${chartIconBtn(r.symbol)}${starIconBtn(r.symbol)}</span></td>
       <td>${loc(r.name)}</td>
       <td><span class="muted">${r.category}</span></td>
-      <td>$${r.price.toFixed(2)}</td>
+      <td>$${Number(quotedPrice(r.symbol, r.price)).toFixed(2)}${STATE.liveQuotes[r.symbol] ? ' <span class="live-pill">LIVE</span>' : ''}</td>
       <td><strong>${r.deemer_score}</strong></td>
       <td>${r.sctr_score}</td>
-      <td class="${r.ret_1d >= 0 ? 'pos' : 'neg'}">${fmtPct(r.ret_1d)}</td>
+      <td class="${quotedChange(r.symbol, r.ret_1d) >= 0 ? 'pos' : 'neg'}">${fmtPct(quotedChange(r.symbol, r.ret_1d))}</td>
       <td class="${r.ret_20d >= 0 ? 'pos' : 'neg'}">${fmtPct(r.ret_20d)}</td>
       <td class="${r.ret_40d >= 0 ? 'pos' : 'neg'}">${fmtPct(r.ret_40d)}</td>
       <td class="${r.ret_80d >= 0 ? 'pos' : 'neg'}">${fmtPct(r.ret_80d)}</td>
@@ -2317,8 +2432,8 @@ function renderVcpTable() {
 
   tbody.innerHTML = list.map(c => {
     const lq = STATE.liveQuotes[c.symbol];
-    const px = lq ? lq.price : Number(c.price);
-    const chg = (lq && lq.change_pct != null) ? lq.change_pct : Number(c.ret_1d || 0);
+    const px = quotedPrice(c.symbol, c.price);
+    const chg = quotedChange(c.symbol, Number(c.ret_1d || 0));
     const distPiv = c.pivot_buy > 0 ? ((px / c.pivot_buy) - 1) * 100 : c.dist_to_pivot_pct;
     const gCls = c.grade.startsWith('A+') ? 'badge-green' : c.grade.startsWith('A') ? 'badge-blue' : c.grade.startsWith('B') ? 'badge-amber' : 'badge-neutral';
     const stopCls = c.stop_dist_pct <= 5 ? 'pos' : c.stop_dist_pct <= 8 ? '' : 'neg';
@@ -2433,9 +2548,12 @@ function renderFreshScanBlock(block, emptyText, maxRows = 6, applyMin2 = false) 
     const itemKind = item.kind || block.kind;
     const rawPx = itemKind === 'overnight' && item.overnight_price != null ? item.overnight_price : item.price;
     const rawChg = itemKind === 'overnight' && item.overnight_change_ratio != null ? item.overnight_change_ratio : item.change_pct;
-    const chgCls = rawChg != null ? (Number(rawChg) >= 0 ? 'pos' : 'neg') : '';
-    const move = (rawChg != null)
-      ? `<strong>$${Number(rawPx || 0).toFixed(2)}</strong> <span class="${chgCls}">(${fmtPct(rawChg)})</span>`
+    const liveMove = primarySym ? quotedSessionPrice(primarySym, itemKind, rawPx, rawChg) : { price: rawPx, change_pct: rawChg, live: false };
+    const showPx = liveMove.price != null ? liveMove.price : rawPx;
+    const showChg = liveMove.change_pct != null ? liveMove.change_pct : rawChg;
+    const chgCls = showChg != null ? (Number(showChg) >= 0 ? 'pos' : 'neg') : '';
+    const move = (showChg != null && showPx != null)
+      ? `<strong>$${Number(showPx || 0).toFixed(2)}</strong> <span class="${chgCls}">(${fmtPct(showChg)})</span>${liveMove.live ? ' <span class="live-pill">LIVE</span>' : ''}`
       : '';
     const rawVol = itemKind === 'overnight' ? (item.overnight_volume != null ? item.overnight_volume : item.volume) : item.volume;
     const rawTurn = itemKind === 'overnight' ? (item.overnight_turnover != null ? item.overnight_turnover : item.turnover) : item.turnover;
@@ -2584,7 +2702,7 @@ function renderSmallCapCards() {
           <span class="badge ${m.readiness_score >= 70 ? 'badge-green' : m.readiness_score >= 50 ? 'badge-amber' : 'badge-red'}">${tr('備戰分', 'Score')} ${m.readiness_score}</span>
         </div>
         <div class="sc-card-meta">
-          <div class="sc-price">$${Number(m.price).toFixed(2)} <span class="${m.change_pct >= 0 ? 'pos' : 'neg'}">${fmtPct(m.change_pct)}</span>${extHtml}</div>
+          <div class="sc-price">$${Number(quotedPrice(m.symbol, m.price)).toFixed(2)} <span class="${quotedChange(m.symbol, m.change_pct) >= 0 ? 'pos' : 'neg'}">${fmtPct(quotedChange(m.symbol, m.change_pct))}</span>${STATE.liveQuotes[m.symbol] ? ' <span class="live-pill">LIVE</span>' : ''}${extHtml}</div>
           <div class="muted">RVOL: <strong>${pRvol}x</strong> | ${tr('市值', 'Mkt Cap')}: ${m.market_cap_m ? `$${m.market_cap_m}M` : 'N/A'}</div>
         </div>
         <div style="margin-bottom:8px">
