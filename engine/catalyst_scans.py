@@ -17,6 +17,7 @@ from zoneinfo import ZoneInfo
 
 import requests
 
+from .futu_overnight import fetch_futu_us_overnight_rank
 from .market_data import DEFAULT_HEADERS, _load_sec_ticker_map, get_us_market_session
 
 HKT_TZ = ZoneInfo("Asia/Hong_Kong")
@@ -652,103 +653,114 @@ def _yahoo_chart_has_overnight_bars(symbol: str = "SPY") -> Tuple[bool, str]:
 
 
 def scan_overnight_session(
+    existing_symbols: Optional[Iterable[str]] = None,
     injected_rows: Optional[Sequence[Dict[str, Any]]] = None,
     now: Optional[datetime] = None,
     probe_live: bool = True,
+    futu_fetcher: Optional[Callable[[], Tuple[List[Dict[str, Any]], str]]] = None,
 ) -> Dict[str, Any]:
+    existing = {str(s).upper() for s in (existing_symbols or [])}
     session = get_us_market_session(now)
     scanned_at = _now_utc(now)
+
+    def _normalize_row(row: Dict[str, Any], default_source: str) -> Dict[str, Any]:
+        sym = str(row.get("symbol") or "").strip().upper()
+        if not sym and row.get("code"):
+            raw_code = str(row.get("code")).strip().upper()
+            sym = raw_code[3:] if raw_code.startswith("US.") else raw_code
+        name = str(row.get("name") or row.get("company") or sym).strip() or sym
+        price = row.get("overnight_price") if row.get("overnight_price") is not None else row.get("price")
+        chg = row.get("overnight_change_ratio") if row.get("overnight_change_ratio") is not None else row.get("change_pct")
+        vol = row.get("overnight_volume") if row.get("overnight_volume") is not None else row.get("volume")
+        item = dict(row)
+        item["symbol"] = sym
+        item["code"] = str(row.get("code") or (f"US.{sym}" if sym else ""))
+        item["name"] = name
+        item["company"] = name
+        item["price"] = price
+        item["overnight_price"] = price
+        item["change_pct"] = chg
+        item["overnight_change_ratio"] = chg
+        item["volume"] = vol
+        item["overnight_volume"] = vol
+        item["kind"] = "overnight"
+        item["kind_zh"] = "隔夜"
+        item["source"] = row.get("source") or default_source
+        item["outside_yahoo_five"] = sym not in existing
+        item["scanned_at"] = scanned_at.isoformat()
+        item["time_label"] = format_hkt(scanned_at)
+        return item
+
     if injected_rows is not None:
-        items = []
-        for row in injected_rows:
-            item = dict(row)
-            item["kind"] = "overnight"
-            item["kind_zh"] = "隔夜"
-            item["time_label"] = format_hkt(scanned_at)
-            items.append(item)
+        items = [_normalize_row(r, "injected") for r in injected_rows if r]
         return {
             "status": "ok" if items else "unavailable",
             "kind": "overnight",
             "kind_zh": "隔夜",
-            "source": "injected",
+            "source": items[0]["source"] if items else "injected",
             "session": session.get("session"),
             "scanned_at": scanned_at.isoformat(),
             "items": items,
-            "tickers": [x.get("symbol") for x in items],
+            "tickers": [x["symbol"] for x in items if x.get("symbol")],
+            "outside_yahoo_five": [x["symbol"] for x in items if x.get("outside_yahoo_five") and x.get("symbol")],
             "reason_zh": "" if items else "注入的隔夜資料是空的。",
-            "note_zh": "隔夜盤漲跌。",
+            "reason_en": "" if items else "Injected overnight data is empty.",
+            "note_zh": "隔夜盤漲跌。" if items else "這次沒有取得隔夜盤資料。",
         }
 
-    probes: List[str] = []
     items: List[Dict[str, Any]] = []
+    fetch_status = "skipped"
     if probe_live:
-        has_bars, detail = _yahoo_chart_has_overnight_bars("SPY")
-        probes.append(detail)
-        if has_bars:
-            quote = fetch_yahoo_session_quote("SPY")
-            if quote and quote.get("has_overnight_bar"):
-                items.append(
-                    {
-                        "symbol": "SPY",
-                        "company": quote.get("company") or "SPY",
-                        "price": quote.get("fulldayPrice"),
-                        "change_pct": quote.get("session_change_pct"),
-                        "kind": "overnight",
-                        "kind_zh": "隔夜",
-                        "source": "Yahoo Finance Chart",
-                        "time_label": format_hkt(scanned_at),
-                    }
-                )
-        for path in ("/markets/overnight/", "/markets/overnight/gainers/"):
-            rows, err = fetch_stockanalysis_movers(path, "overnight")
-            if rows:
-                for row in rows[:15]:
-                    item = dict(row)
-                    item["time_label"] = format_hkt(scanned_at)
-                    items.append(item)
-                probes.append(f"StockAnalysis {path} 取得 {len(rows)} 檔")
-                break
-            probes.append(err or f"StockAnalysis {path} 無資料")
-    else:
-        probes.append("測試模式未連線外部隔夜來源")
+        fetcher = futu_fetcher or fetch_futu_us_overnight_rank
+        try:
+            raw_rows, fetch_status = fetcher()
+        except Exception:
+            raw_rows, fetch_status = [], "request_error"
+        items = [_normalize_row(r, "Futu OpenAPI") for r in (raw_rows or [])[:20] if r]
 
     if items:
         return {
             "status": "ok",
             "kind": "overnight",
             "kind_zh": "隔夜",
-            "source": items[0].get("source") or "overnight",
+            "source": "Futu OpenAPI",
             "session": session.get("session"),
             "scanned_at": scanned_at.isoformat(),
             "items": items,
-            "tickers": [x.get("symbol") for x in items],
-            "probes": probes,
+            "tickers": [x["symbol"] for x in items if x.get("symbol")],
+            "outside_yahoo_five": [x["symbol"] for x in items if x.get("outside_yahoo_five") and x.get("symbol")],
             "reason_zh": "",
-            "note_zh": "已取得隔夜盤報價。",
+            "reason_en": "",
+            "note_zh": "隔夜盤漲跌榜來自富途美股夜盤排行。",
+            "note_en": "Overnight movers from Futu US overnight ranking.",
         }
 
-    reason = (
-        "公開來源目前沒有隔夜盤報價，所以沒有假裝已掃描 20:00–04:00 ET。"
-        " Yahoo 圖表只提供約 04:00–20:00 ET 的盤前、盤中、盤後K線；"
-        " Yahoo 報價也沒有 overnightMarketPrice；"
-        " StockAnalysis 沒有隔夜漲跌榜。"
-    )
+    # Never expose credentials, headers, or visitor-facing errors; section remains hidden when items is empty.
+    reason_map_zh = {
+        "no_credentials": "未設定隔夜盤行情金鑰，隔夜盤區塊保持隱藏。",
+        "empty": "富途隔夜盤目前沒有回傳排行資料，隔夜盤區塊保持隱藏。",
+        "skipped": "未啟用隔夜盤外部查詢，隔夜盤區塊保持隱藏。",
+    }
+    reason_map_en = {
+        "no_credentials": "Overnight quote credentials are not configured; section stays hidden.",
+        "empty": "Futu overnight ranking returned no rows; section stays hidden.",
+        "skipped": "External overnight probe skipped; section stays hidden.",
+    }
+    reason_zh = reason_map_zh.get(fetch_status, "這次未能取得富途隔夜盤行情，隔夜盤區塊保持隱藏。")
+    reason_en = reason_map_en.get(fetch_status, "Futu overnight quotes unavailable for this run; section stays hidden.")
     return {
         "status": "unavailable",
         "kind": "overnight",
         "kind_zh": "隔夜",
-        "source": "Yahoo Finance / StockAnalysis",
+        "source": "Futu OpenAPI",
         "session": session.get("session"),
         "scanned_at": scanned_at.isoformat(),
         "items": [],
         "tickers": [],
-        "probes": probes,
-        "reason_zh": reason,
-        "reason_en": (
-            "Public sources currently have no overnight quotes, so the 20:00-04:00 ET session was not pretended to be scanned. "
-            "Yahoo charts only cover about 04:00-20:00 ET; Yahoo quotes have no overnightMarketPrice; StockAnalysis has no overnight movers list."
-        ),
-        "note_zh": reason,
+        "outside_yahoo_five": [],
+        "reason_zh": reason_zh,
+        "reason_en": reason_en,
+        "note_zh": reason_zh,
     }
 
 
@@ -935,6 +947,11 @@ def merge_fresh_scan_quotes(
                         merged[sym]["postMarketPrice"] = float(item["price"])
                     if item.get("change_pct") is not None:
                         merged[sym]["postMarketChangePercent"] = float(item["change_pct"])
+                elif source == "overnight_scan":
+                    if item.get("price") is not None:
+                        merged[sym]["overnightPrice"] = float(item["price"])
+                    if item.get("change_pct") is not None:
+                        merged[sym]["overnightChangePercent"] = float(item["change_pct"])
             continue
         if added >= max_extra_quotes or sym in seen_extra:
             continue
@@ -975,6 +992,13 @@ def merge_fresh_scan_quotes(
                 row["preMarketPrice"] = float(item["price"])
             if item.get("change_pct") is not None:
                 row["preMarketChangePercent"] = float(item["change_pct"])
+            if (item.get("volume") or 0) > (row.get("regularMarketVolume") or 0):
+                row["regularMarketVolume"] = int(item["volume"])
+        elif item and source == "overnight_scan":
+            if item.get("price") is not None:
+                row["overnightPrice"] = float(item["price"])
+            if item.get("change_pct") is not None:
+                row["overnightChangePercent"] = float(item["change_pct"])
             if (item.get("volume") or 0) > (row.get("regularMarketVolume") or 0):
                 row["regularMarketVolume"] = int(item["volume"])
         merged[sym] = row
@@ -1059,9 +1083,14 @@ def run_fresh_catalyst_scans(
         now=now,
     )
     overnight = scan_overnight_session(
+        existing_symbols=existing,
         injected_rows=injected.get("overnight_rows"),
         now=now,
-        probe_live=injected.get("overnight_rows") is None and not injected.get("skip_live_probes"),
+        probe_live=(
+            injected.get("overnight_rows") is None
+            and (injected.get("futu_fetcher") is not None or not injected.get("skip_live_probes"))
+        ),
+        futu_fetcher=injected.get("futu_fetcher"),
     )
     social = scan_x_discussion(
         injected_posts=injected.get("x_posts"),

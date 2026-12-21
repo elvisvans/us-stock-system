@@ -1,0 +1,325 @@
+import base64
+import io
+import json
+import os
+import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from unittest.mock import patch
+
+import requests
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ed25519, padding, rsa
+
+from engine.catalyst_scans import (
+    merge_fresh_scan_quotes,
+    run_fresh_catalyst_scans,
+    scan_overnight_session,
+    visible_fresh_scan_sections,
+)
+from engine.futu_overnight import (
+    FUTU_US_OVERNIGHT_PATH,
+    FUTU_WEBAPI_BASE,
+    build_futu_auth_headers,
+    build_signature_payload,
+    fetch_futu_us_overnight_rank,
+)
+
+NOW = datetime(2026, 12, 21, 12, 0, tzinfo=timezone.utc)
+REPO_ROOT = Path(__file__).resolve().parent.parent
+
+
+def _generate_ephemeral_rsa_pem():
+    priv = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    pem = priv.private_bytes(
+        encoding=serialization.Encoding.PEM,
+        format=serialization.PrivateFormat.PKCS8,
+        encryption_algorithm=serialization.NoEncryption(),
+    ).decode("ascii")
+    return priv.public_key(), pem
+
+
+def _generate_ephemeral_ed25519_pem():
+    priv = ed25519.Ed25519PrivateKey.generate()
+    pem = priv.private_bytes(
+        encoding=serialization.Encoding.PEM,
+        format=serialization.PrivateFormat.PKCS8,
+        encryption_algorithm=serialization.NoEncryption(),
+    ).decode("ascii")
+    return priv.public_key(), pem
+
+
+class _FakeResp:
+    def __init__(self, status_code=200, payload=None):
+        self.status_code = status_code
+        self._payload = payload
+
+    def json(self):
+        if isinstance(self._payload, Exception):
+            raise self._payload
+        return self._payload
+
+
+def _base_injected():
+    return {
+        "known_tickers": {"NEWZ", "CSBR", "TROO", "WETO"},
+        "news_items": [
+            {
+                "title": "NEWZ announces fresh catalyst",
+                "published_ts": (NOW - timedelta(hours=2)).timestamp(),
+                "tickers": ["NEWZ"],
+                "source": "Test Wire",
+            }
+        ],
+        "premarket_rows": [
+            {
+                "symbol": "CSBR",
+                "company": "Champions Oncology",
+                "price": 11.3,
+                "change_pct": 67.4,
+                "volume": 3_284_749,
+                "source": "StockAnalysis",
+            }
+        ],
+        "afterhours_rows": [
+            {
+                "symbol": "TROO",
+                "company": "TROOPS, Inc.",
+                "price": 0.9,
+                "change_pct": 55.16,
+                "volume": 1_200_000,
+                "source": "StockAnalysis",
+            }
+        ],
+        "x_posts": [],
+        "skip_live_probes": False,
+    }
+
+
+class FutuOvernightTests(unittest.TestCase):
+    def test_official_rsa_and_ed25519_signing_format(self):
+        pub_rsa, pem_rsa = _generate_ephemeral_rsa_pem()
+        # Simulate escaped \n as commonly pasted into GitHub Secrets
+        pem_escaped = pem_rsa.replace("\n", "\\n")
+        ts = "1782357937000"
+        nonce = "test_nonce_123456"
+        qs = "page_size=20&sort_dir=DESCENDING"
+        headers = build_futu_auth_headers(
+            app_key="DUMMY_TEST_APP_KEY",
+            private_key_pem=pem_escaped,
+            http_method="GET",
+            request_path=FUTU_US_OVERNIGHT_PATH,
+            query_string=qs,
+            body_bytes=b"",
+            timestamp_ms=ts,
+            nonce=nonce,
+        )
+        self.assertEqual(headers["X-Api-Key"], "DUMMY_TEST_APP_KEY")
+        self.assertEqual(headers["X-Timestamp"], ts)
+        self.assertEqual(headers["X-Nonce"], nonce)
+        self.assertFalse(headers["Authorization"].startswith("Bearer "))
+
+        expected_payload = build_signature_payload(ts, "GET", FUTU_US_OVERNIGHT_PATH, qs, b"")
+        self.assertEqual(expected_payload, f"{ts}\nGET\n{FUTU_US_OVERNIGHT_PATH}\n{qs}\n")
+        sig_bytes = base64.b64decode(headers["Authorization"])
+        # Raises InvalidSignature if anything in canonical payload or padding is wrong
+        pub_rsa.verify(sig_bytes, expected_payload.encode("utf-8"), padding.PKCS1v15(), hashes.SHA256())
+
+        # Also verify Ed25519 private keys
+        pub_ed, pem_ed = _generate_ephemeral_ed25519_pem()
+        ed_headers = build_futu_auth_headers(
+            app_key="DUMMY_ED_KEY",
+            private_key_pem=pem_ed,
+            http_method="GET",
+            request_path=FUTU_US_OVERNIGHT_PATH,
+            query_string=qs,
+            body_bytes=b"",
+            timestamp_ms=ts,
+            nonce=nonce,
+        )
+        pub_ed.verify(base64.b64decode(ed_headers["Authorization"]), expected_payload.encode("utf-8"))
+
+    def test_case1_with_keys_and_data_overnight_visible_and_complete(self):
+        _, pem_rsa = _generate_ephemeral_rsa_pem()
+        captured = {}
+
+        def fake_get(url, headers=None, timeout=None):
+            captured["url"] = url
+            captured["headers"] = dict(headers or {})
+            captured["timeout"] = timeout
+            return _FakeResp(
+                200,
+                {
+                    "code": 0,
+                    "msg": "success",
+                    "data": {
+                        "items": [
+                            {
+                                "code": "US.WETO",
+                                "name": "Webus International",
+                                "overnight_price": "12.55",
+                                "overnight_change_ratio": "425",
+                                "overnight_change_amount": "10.16",
+                                "overnight_turnover": "1250400.00",
+                                "overnight_volume": "99632",
+                            },
+                            {
+                                "code": "US.NVDA",
+                                "name": "NVIDIA Corp",
+                                "overnight_price": "142.30",
+                                "overnight_change_ratio": "4.25",
+                                "overnight_volume": "1520400",
+                            },
+                        ]
+                    },
+                },
+            )
+
+        injected = _base_injected()
+        injected["futu_fetcher"] = lambda: fetch_futu_us_overnight_rank(
+            app_key="DUMMY_APP_KEY_SENTINEL_111",
+            private_key_pem=pem_rsa,
+            http_get=fake_get,
+        )
+        buf_out, buf_err = io.StringIO(), io.StringIO()
+        with redirect_stdout(buf_out), redirect_stderr(buf_err):
+            fresh = run_fresh_catalyst_scans(existing_symbols=["NVDA"], now=NOW, injected=injected)
+
+        self.assertTrue(captured["url"].startswith(f"{FUTU_WEBAPI_BASE}{FUTU_US_OVERNIGHT_PATH}?"))
+        self.assertIn("X-Api-Key", captured["headers"])
+        self.assertIn("X-Timestamp", captured["headers"])
+        self.assertIn("X-Nonce", captured["headers"])
+        self.assertIn("Authorization", captured["headers"])
+
+        ov = fresh["overnight"]
+        self.assertEqual(ov["status"], "ok")
+        self.assertEqual(ov["kind"], "overnight")
+        self.assertEqual(ov["kind_zh"], "隔夜")
+        self.assertEqual(ov["source"], "Futu OpenAPI")
+        self.assertIn("overnight", visible_fresh_scan_sections(fresh))
+        self.assertIn("overnight", fresh["display_sections"])
+        self.assertEqual(ov["tickers"], ["WETO", "NVDA"])
+
+        first = ov["items"][0]
+        self.assertEqual(first["symbol"], "WETO")
+        self.assertEqual(first["code"], "US.WETO")
+        self.assertEqual(first["name"], "Webus International")
+        self.assertEqual(first["company"], "Webus International")
+        self.assertEqual(first["overnight_price"], 12.55)
+        self.assertEqual(first["price"], 12.55)
+        self.assertEqual(first["overnight_change_ratio"], 425.0)
+        self.assertEqual(first["change_pct"], 425.0)
+        self.assertEqual(first["overnight_volume"], 99632)
+        self.assertEqual(first["volume"], 99632)
+        self.assertTrue(first["outside_yahoo_five"])
+        self.assertFalse(ov["items"][1]["outside_yahoo_five"])
+
+        # News, premarket, afterhours unaffected
+        self.assertEqual(fresh["news"]["status"], "ok")
+        self.assertEqual(fresh["premarket"]["status"], "ok")
+        self.assertEqual(fresh["afterhours"]["status"], "ok")
+
+        # Secret hygiene check across JSON + stdout + stderr
+        dumped = json.dumps(fresh, ensure_ascii=False) + buf_out.getvalue() + buf_err.getvalue()
+        for forbidden in (
+            "DUMMY_APP_KEY_SENTINEL_111",
+            "BEGIN PRIVATE KEY",
+            captured["headers"]["Authorization"],
+            captured["headers"]["X-Nonce"],
+            pem_rsa.splitlines()[1],
+        ):
+            self.assertNotIn(forbidden, dumped)
+
+        # Merge into quotes preserves overnight prices
+        merged = merge_fresh_scan_quotes({}, fresh, quote_fetcher=lambda _s: None)
+        self.assertIn("WETO", merged)
+        self.assertEqual(merged["WETO"]["overnightPrice"], 12.55)
+        self.assertEqual(merged["WETO"]["overnightChangePercent"], 425.0)
+
+    def test_case2_no_keys_hides_overnight_without_error(self):
+        called = {"count": 0}
+
+        def should_not_call(*args, **kwargs):
+            called["count"] += 1
+            raise AssertionError("HTTP should not be called without credentials")
+
+        env_clean = {k: v for k, v in os.environ.items() if k not in {"FUTU_APP_KEY", "FUTU_PRIVATE_KEY"}}
+        with patch.dict(os.environ, env_clean, clear=True):
+            injected = _base_injected()
+            injected["futu_fetcher"] = lambda: fetch_futu_us_overnight_rank(http_get=should_not_call)
+            fresh = run_fresh_catalyst_scans(existing_symbols=["AAA"], now=NOW, injected=injected)
+
+        self.assertEqual(called["count"], 0)
+        self.assertEqual(fresh["overnight"]["status"], "unavailable")
+        self.assertEqual(fresh["overnight"]["items"], [])
+        self.assertEqual(fresh["overnight"]["tickers"], [])
+        self.assertEqual(visible_fresh_scan_sections(fresh), ["news", "premarket", "afterhours"])
+        self.assertNotIn("overnight", fresh["display_sections"])
+        self.assertTrue(fresh["news"]["items"])
+        self.assertTrue(fresh["premarket"]["items"])
+        self.assertTrue(fresh["afterhours"]["items"])
+
+    def test_case3_futu_timeout_http_error_api_error_and_bad_key_hide_overnight(self):
+        _, pem_rsa = _generate_ephemeral_rsa_pem()
+        secret_key = "DUMMY_SECRET_KEY_FAIL_TEST_777"
+
+        def raise_timeout(*args, **kwargs):
+            raise requests.Timeout("connect timed out")
+
+        scenarios = [
+            ("timeout", lambda: fetch_futu_us_overnight_rank(app_key=secret_key, private_key_pem=pem_rsa, http_get=raise_timeout)),
+            ("http_500", lambda: fetch_futu_us_overnight_rank(app_key=secret_key, private_key_pem=pem_rsa, http_get=lambda *a, **k: _FakeResp(500, {"error": "server"}))),
+            ("api_error", lambda: fetch_futu_us_overnight_rank(app_key=secret_key, private_key_pem=pem_rsa, http_get=lambda *a, **k: _FakeResp(200, {"code": -12006, "msg": "timestamp expired"}))),
+            ("bad_pem", lambda: fetch_futu_us_overnight_rank(app_key=secret_key, private_key_pem="NOT_A_VALID_PRIVATE_KEY_999")),
+        ]
+
+        for label, fetcher in scenarios:
+            with self.subTest(scenario=label):
+                injected = _base_injected()
+                injected["futu_fetcher"] = fetcher
+                buf_out, buf_err = io.StringIO(), io.StringIO()
+                with redirect_stdout(buf_out), redirect_stderr(buf_err):
+                    fresh = run_fresh_catalyst_scans(existing_symbols=["AAA"], now=NOW, injected=injected)
+                self.assertEqual(fresh["overnight"]["status"], "unavailable")
+                self.assertEqual(fresh["overnight"]["items"], [])
+                self.assertEqual(visible_fresh_scan_sections(fresh), ["news", "premarket", "afterhours"])
+                self.assertTrue(fresh["news"]["items"])
+                self.assertTrue(fresh["premarket"]["items"])
+                self.assertTrue(fresh["afterhours"]["items"])
+                dumped = json.dumps(fresh, ensure_ascii=False) + buf_out.getvalue() + buf_err.getvalue()
+                self.assertNotIn(secret_key, dumped)
+                self.assertNotIn("NOT_A_VALID_PRIVATE_KEY_999", dumped)
+                self.assertNotIn("BEGIN PRIVATE KEY", dumped)
+
+    def test_case4_futu_success_but_empty_items_hides_overnight(self):
+        _, pem_rsa = _generate_ephemeral_rsa_pem()
+        injected = _base_injected()
+        injected["futu_fetcher"] = lambda: fetch_futu_us_overnight_rank(
+            app_key="DUMMY_EMPTY_KEY",
+            private_key_pem=pem_rsa,
+            http_get=lambda *a, **k: _FakeResp(200, {"code": 0, "msg": "success", "data": {"items": []}}),
+        )
+        fresh = run_fresh_catalyst_scans(existing_symbols=["AAA"], now=NOW, injected=injected)
+        self.assertEqual(fresh["overnight"]["status"], "unavailable")
+        self.assertEqual(fresh["overnight"]["items"], [])
+        self.assertEqual(visible_fresh_scan_sections(fresh), ["news", "premarket", "afterhours"])
+        self.assertTrue(fresh["news"]["items"])
+        self.assertTrue(fresh["premarket"]["items"])
+        self.assertTrue(fresh["afterhours"]["items"])
+
+    def test_case5_workflow_and_code_scope_and_secret_hygiene(self):
+        wf = (REPO_ROOT / ".github" / "workflows" / "hourly_scan.yml").read_text(encoding="utf-8")
+        self.assertIn("FUTU_APP_KEY: ${{ secrets.FUTU_APP_KEY }}", wf)
+        self.assertIn("FUTU_PRIVATE_KEY: ${{ secrets.FUTU_PRIVATE_KEY }}", wf)
+        self.assertNotIn("BEGIN PRIVATE KEY", wf)
+
+        futu_src = (REPO_ROOT / "engine" / "futu_overnight.py").read_text(encoding="utf-8")
+        self.assertIn("/api/v1.0/quote/rank/us-overnight", futu_src)
+        # Ensure strictly read-only quote scope: no trading/account endpoints
+        for forbidden_ep in ("/trade/", "/order", "/position", "/account", "/funds"):
+            self.assertNotIn(forbidden_ep, futu_src.lower())
+
+
+if __name__ == "__main__":
+    unittest.main()

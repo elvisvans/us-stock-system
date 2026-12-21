@@ -62,6 +62,9 @@ jobs:
 
       - name: Run Full 3-Engine Market Scan + Macro Desk + Buy Signals
         if: steps.gate.outputs.should_scan == 'true'
+        env:
+          FUTU_APP_KEY: ${{ secrets.FUTU_APP_KEY }}
+          FUTU_PRIVATE_KEY: ${{ secrets.FUTU_PRIVATE_KEY }}
         run: |
           python cli.py scan-all --expand-finviz --force
 

@@ -2291,11 +2291,18 @@ function renderFreshScanBlock(block, emptyText) {
     const ticker = tickers.length ? tickers.slice(0, 3).join(', ') + (tickers.length > 3 ? tr(' 等', ' +') : '') : '--';
     const time = item.time_label || item.published || item.scanned_at || '--';
     const source = item.publisher || item.source || block.source || '--';
-    const headline = item.title || item.company || item.text || item.snippet || '';
-    const move = (item.change_pct != null)
-      ? `$${Number(item.price || 0).toFixed(2)} (${fmtPct(item.change_pct)})`
+    const headline = item.title || item.name || item.company || item.text || item.snippet || '';
+    const itemKind = item.kind || block.kind;
+    const rawPx = itemKind === 'overnight' && item.overnight_price != null ? item.overnight_price : item.price;
+    const rawChg = itemKind === 'overnight' && item.overnight_change_ratio != null ? item.overnight_change_ratio : item.change_pct;
+    const move = (rawChg != null)
+      ? `$${Number(rawPx || 0).toFixed(2)} (${fmtPct(rawChg)})`
       : '';
-    const detail = [move, headline].filter(Boolean).join(' · ');
+    const rawVol = itemKind === 'overnight' ? (item.overnight_volume != null ? item.overnight_volume : item.volume) : null;
+    const volTxt = (itemKind === 'overnight' && rawVol != null && !isNaN(Number(rawVol)))
+      ? `${tr('量', 'Vol')} ${Number(rawVol).toLocaleString('en-US')}`
+      : '';
+    const detail = [move, volTxt, headline].filter(Boolean).join(' · ');
     const link = item.link ? ` <a href="${item.link}" target="_blank" rel="noopener">${tr('原文連結', 'Open link')}</a>` : '';
     return `<tr>
       <td data-label="${tr('類型', 'Type')}">${freshKindLabel(item.kind || block.kind)}</td>
