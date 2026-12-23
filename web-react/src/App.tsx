@@ -15,6 +15,11 @@ import { OverviewTab } from './components/OverviewTab';
 import { LivePulseTab, ScreenerTab, TrackRecordToolsTab } from './components/SecondaryTabs';
 import { ChartModal, SettingsModal, XrayModal } from './components/Modals';
 import { tr } from './lib/i18n';
+import {
+  applyLiveQuotesToData,
+  fetchPublishedLiveQuotes,
+  type LiveQuoteEntry,
+} from './lib/liveQuotes';
 import { computeUsMarketSession, defaultAccountConfig, fmtHktTime } from './lib/risk';
 import type {
   AccountConfig,
@@ -100,6 +105,8 @@ export default function App() {
   });
   const [crypto, setCrypto] = useState<CryptoQuote[]>([]);
   const [cryptoMeta, setCryptoMeta] = useState('LIVE');
+  const [liveQuotes, setLiveQuotes] = useState<Record<string, LiveQuoteEntry>>({});
+  const [liveQuoteStamp, setLiveQuoteStamp] = useState<string>('');
   const [syncBanner, setSyncBanner] = useState<{
     visible: boolean;
     state: ThinkingOrbState;
@@ -204,16 +211,47 @@ export default function App() {
     } catch {}
   }, []);
 
+  const refreshLiveQuotes = useCallback(async () => {
+    const payload = await fetchPublishedLiveQuotes();
+    if (!payload?.quotes) return;
+    const valid: Record<string, LiveQuoteEntry> = {};
+    for (const [sym, q] of Object.entries(payload.quotes)) {
+      if (q && Number(q.price) > 0) {
+        valid[sym.toUpperCase()] = q;
+      }
+    }
+    if (Object.keys(valid).length > 0) {
+      setLiveQuotes((prev) => ({ ...prev, ...valid }));
+      const dt = payload.quoted_at ? new Date(payload.quoted_at) : new Date();
+      setLiveQuoteStamp(
+        dt.toLocaleTimeString('en-GB', {
+          timeZone: 'Asia/Hong_Kong',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: false,
+        })
+      );
+    }
+  }, []);
+
   useEffect(() => {
     loadSnapshot(false);
     fetchLiveCrypto();
+    refreshLiveQuotes();
     const cryptoTimer = window.setInterval(fetchLiveCrypto, 10000);
-    const snapTimer = window.setInterval(() => loadSnapshot(false), 120000);
+    const quoteTimer = window.setInterval(() => {
+      if (!document.hidden) refreshLiveQuotes();
+    }, 20000);
+    const snapTimer = window.setInterval(() => {
+      if (!document.hidden) loadSnapshot(false);
+    }, 120000);
     return () => {
       window.clearInterval(cryptoTimer);
+      window.clearInterval(quoteTimer);
       window.clearInterval(snapTimer);
     };
-  }, [loadSnapshot, fetchLiveCrypto]);
+  }, [loadSnapshot, fetchLiveCrypto, refreshLiveQuotes]);
 
   useEffect(() => {
     document.documentElement.lang = lang === 'en' ? 'en' : 'zh-Hant';
@@ -254,13 +292,17 @@ export default function App() {
     };
   }, []);
 
+  const effectiveData = useMemo(
+    () => applyLiveQuotesToData(data, liveQuotes),
+    [data, liveQuotes]
+  );
   const session = useMemo(() => computeUsMarketSession(), []);
-  const reg = data.etf_scan?.regime;
+  const reg = effectiveData.etf_scan?.regime;
 
   const usCoreItems = useMemo(() => {
-    const ranks: any[] = data.etf_scan?.rankings || [];
+    const ranks: any[] = effectiveData.etf_scan?.rankings || [];
     const bySym = Object.fromEntries(ranks.map((r) => [r.symbol, r]));
-    const raw = data.macro_desk?.raw || {};
+    const raw = effectiveData.macro_desk?.raw || {};
     const out: Array<{ sym: string; tvSym: string; px: number; chg: number | null; isVix?: boolean }> = [];
     for (const sym of ['SPY', 'QQQ', 'IWM']) {
       if (bySym[sym]?.price != null) {
@@ -271,7 +313,7 @@ export default function App() {
       out.push({ sym: 'VIX', tvSym: 'TVC:VIX', px: Number(raw.vix), chg: null, isVix: true });
     }
     return out;
-  }, [data.etf_scan, data.macro_desk]);
+  }, [effectiveData.etf_scan, effectiveData.macro_desk]);
 
   const toggleWatchlist = (sym: string) => {
     setWatchlist((prev) => {
@@ -555,7 +597,10 @@ export default function App() {
             {/* Refresh Primary CTA */}
             <button
               type="button"
-              onClick={() => loadSnapshot(true)}
+              onClick={() => {
+                loadSnapshot(true);
+                refreshLiveQuotes();
+              }}
               className="btn-apple-primary inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold"
             >
               <RefreshCw className="h-3.5 w-3.5" />
@@ -573,7 +618,7 @@ export default function App() {
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="mr-1 inline-flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-wider text-[#64d2ff]">
             <span className="h-1.5 w-1.5 rounded-full bg-[#30d158] shadow-[0_0_8px_#30d158]" />
-            US CORE
+            {liveQuoteStamp ? `US LIVE · ${liveQuoteStamp}` : 'US CORE'}
           </span>
           {usCoreItems.map((it) => (
             <button
@@ -675,7 +720,7 @@ export default function App() {
             lang={lang}
             riskBudgetUsd={riskBudgetUsd}
             onChangeRiskBudget={setRiskBudgetUsd}
-            data={data}
+            data={effectiveData}
             watchlist={watchlist}
             onToggleWatchlist={toggleWatchlist}
             onOpenChart={setChartSym}
@@ -687,7 +732,7 @@ export default function App() {
         {activeTab === 'pulse' && (
           <LivePulseTab
             lang={lang}
-            data={data}
+            data={effectiveData}
             watchlist={watchlist}
             onToggleWatchlist={toggleWatchlist}
             onOpenChart={setChartSym}
@@ -696,7 +741,7 @@ export default function App() {
         {activeTab === 'screener' && (
           <ScreenerTab
             lang={lang}
-            data={data}
+            data={effectiveData}
             onOpenChart={setChartSym}
             onSendToCalc={handleSendToCalc}
           />
@@ -704,7 +749,7 @@ export default function App() {
         {activeTab === 'track' && (
           <TrackRecordToolsTab
             lang={lang}
-            data={data}
+            data={effectiveData}
             riskBudgetUsd={riskBudgetUsd}
             onChangeRiskBudget={setRiskBudgetUsd}
             trades={trades}
@@ -735,7 +780,7 @@ export default function App() {
       <XrayModal
         open={xrayOpen}
         lang={lang}
-        data={data}
+        data={effectiveData}
         watchlist={watchlist}
         onToggleWatchlist={toggleWatchlist}
         onOpenChart={setChartSym}
