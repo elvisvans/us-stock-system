@@ -1,8 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
-  Crown,
-  Lock,
   RefreshCw,
   Search,
   Settings,
@@ -21,11 +19,9 @@ import { computeUsMarketSession, defaultAccountConfig, fmtHktTime } from './lib/
 import type {
   AccountConfig,
   CryptoQuote,
-  DisplayMode,
   Lang,
   MainTabId,
   TerminalData,
-  TierView,
   TradeRecord,
 } from './types/trading';
 
@@ -58,20 +54,6 @@ export default function App() {
       return localStorage.getItem('ev_react_lang') === 'en' ? 'en' : 'zh';
     } catch {
       return 'zh';
-    }
-  });
-  const [tier, setTier] = useState<TierView>(() => {
-    try {
-      return localStorage.getItem('ev_react_tier') === 'free' ? 'free' : 'pro';
-    } catch {
-      return 'pro';
-    }
-  });
-  const [displayMode, setDisplayMode] = useState<DisplayMode>(() => {
-    try {
-      return localStorage.getItem('ev_react_mode') === 'r' ? 'r' : 'plain';
-    } catch {
-      return 'plain';
     }
   });
   const [riskBudgetUsd, setRiskBudgetUsd] = useState<number>(() => {
@@ -148,8 +130,8 @@ export default function App() {
       setSyncBanner({
         visible: true,
         state: 'scanning',
-        textZh: '正在同步今日市場溫度、精選交易計畫與即時盤口...',
-        textEn: 'Syncing market weather, curated trade plans & live quotes...',
+        textZh: '正在同步今日市場溫度、寬度廣度與即時盤口...',
+        textEn: 'Syncing market weather, width breadth & live quotes...',
       });
     }
     const bust = `?t=${Date.now()}`;
@@ -181,8 +163,8 @@ export default function App() {
       setSyncBanner({
         visible: true,
         state: 'done',
-        textZh: '快照已同步完成 — 今日簡報、盤中雷達與選股池已更新',
-        textEn: 'Snapshot synced — Daily Brief, Live Pulse & Screener updated',
+        textZh: '快照已同步完成 — 今日簡報、市場寬度與盤中雷達已更新',
+        textEn: 'Snapshot synced — Daily Brief, Market Width & Live Pulse updated',
       });
       window.setTimeout(() => setSyncBanner((s) => ({ ...s, visible: false })), 3800);
     }
@@ -238,18 +220,6 @@ export default function App() {
 
   useEffect(() => {
     try {
-      localStorage.setItem('ev_react_tier', tier);
-    } catch {}
-  }, [tier]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('ev_react_mode', displayMode);
-    } catch {}
-  }, [displayMode]);
-
-  useEffect(() => {
-    try {
       localStorage.setItem('ev_react_risk_usd', String(riskBudgetUsd));
     } catch {}
   }, [riskBudgetUsd]);
@@ -283,7 +253,6 @@ export default function App() {
   const session = useMemo(() => computeUsMarketSession(), []);
   const reg = data.etf_scan?.regime;
 
-  // US Core live strip values (all animated via SlidingNumber)
   const usCoreItems = useMemo(() => {
     const ranks: any[] = data.etf_scan?.rankings || [];
     const bySym = Object.fromEntries(ranks.map((r) => [r.symbol, r]));
@@ -436,7 +405,7 @@ export default function App() {
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.06] px-2.5 py-0.5 font-mono font-semibold text-[#f5f5f7]">
               <ThinkingOrb state="live" size={11} />
-              EV CAPITAL PRO
+              EV CAPITAL
             </span>
             <span className="rounded-full border border-white/10 bg-black/35 px-2.5 py-0.5 font-mono text-[10px] font-medium text-[#d1d1d6]">
               {session.label}
@@ -456,7 +425,7 @@ export default function App() {
           </div>
         </div>
 
-        {/* Main title + clean subscriber controls */}
+        {/* Main title + clean minimal controls */}
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-3">
           <div className="min-w-0">
             <div className="flex flex-wrap items-baseline gap-2.5">
@@ -473,70 +442,6 @@ export default function App() {
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-            {/* Pro / Free Tier Preview Segmented Switch */}
-            <div
-              className="inline-flex items-center rounded-full border border-white/12 bg-black/40 p-0.5"
-              title={tr(lang, '即時切換 Pro 訂戶視角 vs 免費訪客視角', 'Preview Pro Subscriber vs Free Visitor tier')}
-            >
-              <button
-                type="button"
-                id="tier-btn-pro"
-                onClick={() => setTier('pro')}
-                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
-                  tier === 'pro'
-                    ? 'bg-white/16 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]'
-                    : 'text-[#8e8e93] hover:text-white'
-                }`}
-              >
-                <Crown className="h-3 w-3 text-[#ffd60a]" />
-                <span>{tr(lang, 'Pro 訂戶', 'Pro')}</span>
-              </button>
-              <button
-                type="button"
-                id="tier-btn-free"
-                onClick={() => setTier('free')}
-                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
-                  tier === 'free'
-                    ? 'bg-white/16 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]'
-                    : 'text-[#8e8e93] hover:text-white'
-                }`}
-              >
-                <Lock className="h-3 w-3 text-[#64d2ff]" />
-                <span>{tr(lang, 'Free 預覽', 'Free')}</span>
-              </button>
-            </div>
-
-            {/* Plain-Language vs Pro R-Multiple Display Switch */}
-            <div
-              className="inline-flex items-center rounded-full border border-white/12 bg-black/40 p-0.5"
-              title={tr(lang, '切換白話漲幅與專業 R 倍數標示', 'Toggle Plain % vs Pro R-multiple labels')}
-            >
-              <button
-                type="button"
-                id="mode-btn-plain"
-                onClick={() => setDisplayMode('plain')}
-                className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
-                  displayMode === 'plain'
-                    ? 'bg-white/16 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]'
-                    : 'text-[#8e8e93] hover:text-white'
-                }`}
-              >
-                {tr(lang, '白話', 'Plain')}
-              </button>
-              <button
-                type="button"
-                id="mode-btn-r"
-                onClick={() => setDisplayMode('r')}
-                className={`rounded-full px-2.5 py-1 font-mono text-[11px] font-semibold transition ${
-                  displayMode === 'r'
-                    ? 'bg-white/16 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]'
-                    : 'text-[#8e8e93] hover:text-white'
-                }`}
-              >
-                {tr(lang, '專業 R', 'Pro R')}
-              </button>
-            </div>
-
             {/* ZH / EN Bilingual Switch */}
             <div className="inline-flex items-center rounded-full border border-white/12 bg-black/40 p-0.5">
               <button
@@ -759,19 +664,13 @@ export default function App() {
         </div>
       </nav>
 
-      {/* ACTIVE SUBSCRIBER VIEW */}
+      {/* ACTIVE VIEW */}
       <main>
         {activeTab === 'brief' && (
           <OverviewTab
             lang={lang}
-            tier={tier}
-            displayMode={displayMode}
             riskBudgetUsd={riskBudgetUsd}
             onChangeRiskBudget={setRiskBudgetUsd}
-            onUnlockProPreview={() => {
-              setTier('pro');
-              showToast('已切換至 Pro 訂戶完整視角！', 'Switched to Pro Subscriber view!');
-            }}
             data={data}
             watchlist={watchlist}
             onToggleWatchlist={toggleWatchlist}

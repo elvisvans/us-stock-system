@@ -1,27 +1,23 @@
 import React, { useMemo, useState } from 'react';
 import { motion } from 'motion/react';
-import { LineChart, Lock, ShieldAlert, Sparkles, Star } from 'lucide-react';
+import { LineChart, ShieldAlert, Sparkles, Star } from 'lucide-react';
 import { BentoGrid, BentoGridItem } from './ui/BentoGrid';
+import { MarketWidthPanel } from './ui/MarketWidthPanel';
 import { SlidingNumber } from './ui/SlidingNumber';
 import { VisualTradePlanBar } from './ui/VisualTradePlanBar';
 import { loc, tr } from '../lib/i18n';
 import { fmtCompactUsd, fmtPct } from '../lib/risk';
 import type {
   BuyPick,
-  DisplayMode,
   Lang,
   MainTabId,
   TerminalData,
-  TierView,
 } from '../types/trading';
 
 export interface OverviewTabProps {
   lang: Lang;
-  tier: TierView;
-  displayMode: DisplayMode;
   riskBudgetUsd: number;
   onChangeRiskBudget: (val: number) => void;
-  onUnlockProPreview: () => void;
   data: TerminalData;
   watchlist: string[];
   onToggleWatchlist: (sym: string) => void;
@@ -102,11 +98,8 @@ function buildPlainThesis(lang: Lang, p: BuyPick): string {
 
 export function OverviewTab({
   lang,
-  tier,
-  displayMode,
   riskBudgetUsd,
   onChangeRiskBudget,
-  onUnlockProPreview,
   data,
   watchlist,
   onToggleWatchlist,
@@ -265,14 +258,14 @@ export function OverviewTab({
 
             <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3 text-xs">
               <span className="text-[#a1a1a6]">
-                {tr(lang, '想看完整 9 項大盤廣度與每日勝率驗證？', 'Want full 9-signal breadth & verified track record?')}
+                {tr(lang, '想看公開歷史勝率驗證與風險算倉工具？', 'Want verified track record & risk sizing calculator?')}
               </span>
               <button
                 type="button"
                 onClick={() => onSwitchTab('track')}
                 className="font-semibold text-[#64d2ff] transition hover:text-white"
               >
-                {tr(lang, '查看公開戰績與廣度 →', 'View Track Record →')}
+                {tr(lang, '查看公開戰績與工具 →', 'View Track Record →')}
               </button>
             </div>
           </BentoGridItem>
@@ -371,7 +364,10 @@ export function OverviewTab({
         </BentoGrid>
       </section>
 
-      {/* SECTION 2: PERSONAL RISK BUDGET SLIDER + STYLE FILTERS + VISUAL TRADE PLAN CARDS */}
+      {/* SECTION 2: MARKET WIDTH (EQUAL-WEIGHT VS CAP-WEIGHT) + 9-SIGNAL BREADTH */}
+      <MarketWidthPanel lang={lang} etfScan={data.etf_scan} onOpenChart={onOpenChart} />
+
+      {/* SECTION 3: PERSONAL RISK BUDGET SLIDER + STYLE FILTERS + VISUAL TRADE PLAN CARDS */}
       <section className="space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
@@ -508,15 +504,13 @@ export function OverviewTab({
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             {visibleIdeas.map((p: BuyPick, idx: number) => {
               const meta = mapStyleMeta(lang, p.engine_type);
-              const isFreeSample = idx === 0;
-              const isLocked = tier === 'free' && !isFreeSample;
               const starred = watchlist.includes(p.symbol);
               const target1 = p.target_1_5r != null ? p.target_1_5r : p.target_2r;
 
               return (
                 <BentoGridItem
                   key={`${p.symbol}-${idx}`}
-                  featuredBeam={idx === 0 && !isLocked}
+                  featuredBeam={idx === 0}
                   className="justify-between"
                 >
                   <div className="space-y-3.5">
@@ -544,15 +538,6 @@ export function OverviewTab({
                           <span className="rounded-full border border-white/12 bg-white/6 px-2 py-0.5 font-mono text-[11px] font-semibold text-[#d1d1d6]">
                             {p.confidence} {tr(lang, '分', 'pts')}
                           </span>
-                          {isFreeSample ? (
-                            <span className="rounded-full bg-[#30d158]/20 px-2 py-0.5 text-[10px] font-bold text-[#30d158]">
-                              {tr(lang, '免費公開', 'FREE PICK')}
-                            </span>
-                          ) : (
-                            <span className="rounded-full border border-[#ffd60a]/40 bg-[#ffd60a]/10 px-2 py-0.5 font-mono text-[10px] font-bold text-[#ffd60a]">
-                              PRO
-                            </span>
-                          )}
                         </div>
                         <p className="mt-1 text-xs text-[#8e8e93]">
                           {loc(lang, p.name)} · {meta.horizon}
@@ -619,60 +604,30 @@ export function OverviewTab({
                       </div>
                     )}
 
-                    {/* CORE VISUAL TRADE PLAN BAR (With iOS Frosted Paywall Overlay in Free Mode) */}
-                    <div className="relative">
-                      <div className={isLocked ? 'ios-paywall-blur' : ''}>
-                        <VisualTradePlanBar
-                          lang={lang}
-                          mode={displayMode}
-                          price={p.price}
-                          entry={p.entry_price}
-                          stop={p.stop_price}
-                          target1={target1}
-                          target2={p.target_3r}
-                          isSmallCapTrim={p.target_1_5r != null}
-                          riskBudgetUsd={riskBudgetUsd}
-                        />
-                      </div>
-
-                      {isLocked && (
-                        <div className="absolute inset-0 flex flex-col items-center justify-center rounded-[18px] border border-white/15 bg-[#090a0f]/60 p-4 text-center backdrop-blur-md">
-                          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#ffd60a]/45 bg-black/60 px-3 py-1 text-xs font-bold text-[#ffd60a]">
-                            <Lock className="h-3 w-3" />
-                            {tr(lang, 'PRO 訂戶解鎖完整點位', 'PRO SUBSCRIBERS ONLY')}
-                          </span>
-                          <p className="mt-2 max-w-xs text-xs text-[#e5e5ea]">
-                            {tr(
-                              lang,
-                              `升級解鎖 ${p.symbol} 建議進場價、止損線、分批目標與即時風險算股`,
-                              `Unlock ${p.symbol} entry trigger, hard stop, profit targets & instant sizing`
-                            )}
-                          </p>
-                          <button
-                            type="button"
-                            onClick={onUnlockProPreview}
-                            className="btn-apple-primary mt-3 rounded-full px-4 py-1.5 text-xs font-bold"
-                          >
-                            {tr(lang, '切換 Pro 預覽解鎖 →', 'Preview Pro Unlock →')}
-                          </button>
-                        </div>
-                      )}
-                    </div>
+                    {/* CORE VISUAL TRADE PLAN BAR */}
+                    <VisualTradePlanBar
+                      lang={lang}
+                      price={p.price}
+                      entry={p.entry_price}
+                      stop={p.stop_price}
+                      target1={target1}
+                      target2={p.target_3r}
+                      isSmallCapTrim={p.target_1_5r != null}
+                      riskBudgetUsd={riskBudgetUsd}
+                    />
 
                     {/* 1-Sentence Plain Conclusion + Collapsible Quant Drawer */}
                     <p className="text-xs leading-relaxed text-[#e5e5ea]">{buildPlainThesis(lang, p)}</p>
-                    {!isLocked && (
-                      <details className="border-t border-white/10 pt-2.5 text-xs">
-                        <summary className="cursor-pointer font-semibold text-[#a1a1a6] transition hover:text-white">
-                          {tr(lang, '查看背後量化依據與詳細掛單提示', 'Inspect quantitative rationale & order guide')}
-                        </summary>
-                        <ul className="mt-2 list-disc space-y-1 pl-4 text-[#a1a1a6]">
-                          {(p.reasons || []).map((r: string, ri: number) => (
-                            <li key={ri}>{loc(lang, r)}</li>
-                          ))}
-                        </ul>
-                      </details>
-                    )}
+                    <details className="border-t border-white/10 pt-2.5 text-xs">
+                      <summary className="cursor-pointer font-semibold text-[#a1a1a6] transition hover:text-white">
+                        {tr(lang, '查看背後量化依據與詳細掛單提示', 'Inspect quantitative rationale & order guide')}
+                      </summary>
+                      <ul className="mt-2 list-disc space-y-1 pl-4 text-[#a1a1a6]">
+                        {(p.reasons || []).map((r: string, ri: number) => (
+                          <li key={ri}>{loc(lang, r)}</li>
+                        ))}
+                      </ul>
+                    </details>
                   </div>
 
                   {/* Action Footer */}
@@ -689,15 +644,13 @@ export function OverviewTab({
                         <LineChart className="h-3.5 w-3.5 text-[#64d2ff]" />
                         {tr(lang, '看 K 線', 'Chart')}
                       </button>
-                      {!isLocked && (
-                        <button
-                          type="button"
-                          onClick={() => onSendToCalc(p.symbol, p.engine_type, p.entry_price, p.stop_price)}
-                          className="btn-apple-primary rounded-full px-3.5 py-1.5 text-xs font-bold"
-                        >
-                          {tr(lang, '細算倉位 →', 'Full Sizer →')}
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        onClick={() => onSendToCalc(p.symbol, p.engine_type, p.entry_price, p.stop_price)}
+                        className="btn-apple-primary rounded-full px-3.5 py-1.5 text-xs font-bold"
+                      >
+                        {tr(lang, '細算倉位 →', 'Full Sizer →')}
+                      </button>
                     </div>
                   </div>
                 </BentoGridItem>

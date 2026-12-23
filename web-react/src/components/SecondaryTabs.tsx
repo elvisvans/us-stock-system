@@ -793,30 +793,6 @@ export function TrackRecordToolsTab({
           )}
         </div>
       </div>
-
-      {/* 9-Signal Breadth Grid */}
-      {reg && (
-        <div className="apple-glass rounded-[24px] p-5">
-          <h3 className="text-sm font-bold text-white">
-            {tr(lang, '完整 9 項大盤廣度明細（供進階訂戶覆核）', 'Detailed 9-Signal Market Breadth')}
-          </h3>
-          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {Object.entries(reg.signals || {}).map(([k, v]) => (
-              <div
-                key={k}
-                className={`rounded-xl border px-3 py-2 text-center text-xs font-semibold ${
-                  v
-                    ? 'border-[#30d158]/30 bg-[#30d158]/10 text-[#30d158]'
-                    : 'border-[#ff453a]/25 bg-[#ff453a]/10 text-[#ff453a]'
-                }`}
-              >
-                {v ? '✓ ' : '✕ '}
-                {loc(lang, k)}
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
     </div>
   );
 }

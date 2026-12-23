@@ -1,11 +1,10 @@
 import { motion, useReducedMotion } from 'motion/react';
 import { SlidingNumber } from './SlidingNumber';
 import { tr } from '../../lib/i18n';
-import type { DisplayMode, Lang } from '../../types/trading';
+import type { Lang } from '../../types/trading';
 
 export interface VisualTradePlanBarProps {
   lang: Lang;
-  mode: DisplayMode;
   price: number;
   entry: number;
   stop: number;
@@ -17,12 +16,11 @@ export interface VisualTradePlanBarProps {
 
 /**
  * Apple Finance–style proportional Risk-to-Reward Visual Trade Plan Bar.
- * Replaces cluttered 1R/2R text grids with an instant spatial bar + spring price needle
+ * Shows clear percentage & R-multiple targets side-by-side + spring price needle
  * + live SlidingNumber share sizing.
  */
 export function VisualTradePlanBar({
   lang,
-  mode,
   price,
   entry,
   stop,
@@ -64,17 +62,11 @@ export function VisualTradePlanBar({
     zoneCls = 'border-[#64d2ff]/40 bg-[#0a84ff]/15 text-[#64d2ff]';
   }
 
-  const stopLabel = mode === 'r' ? tr(lang, '止損 (-1R)', 'Stop (-1R)') : tr(lang, `止損 (-${stopPct.toFixed(1)}%)`, `Stop (-${stopPct.toFixed(1)}%)`);
-  const t1Label =
-    mode === 'r'
-      ? isSmallCapTrim
-        ? tr(lang, '+1.5R 先出一半', '+1.5R Trim 50%')
-        : tr(lang, '+2R 目標', '+2R Target')
-      : tr(lang, `目標 1 (+${t1Pct.toFixed(1)}%)`, `Target 1 (+${t1Pct.toFixed(1)}%)`);
-  const t2Label =
-    mode === 'r'
-      ? tr(lang, '+3R 延伸', '+3R Runner')
-      : tr(lang, `目標 2 (+${t2Pct.toFixed(1)}%)`, `Target 2 (+${t2Pct.toFixed(1)}%)`);
+  const stopLabel = tr(lang, `止損 (-${stopPct.toFixed(1)}% · -1R)`, `Stop (-${stopPct.toFixed(1)}% · -1R)`);
+  const t1Label = isSmallCapTrim
+    ? tr(lang, `目標 1 (+${t1Pct.toFixed(1)}% · +1.5R)`, `Target 1 (+${t1Pct.toFixed(1)}% · +1.5R)`)
+    : tr(lang, `目標 1 (+${t1Pct.toFixed(1)}% · +2R)`, `Target 1 (+${t1Pct.toFixed(1)}% · +2R)`);
+  const t2Label = tr(lang, `目標 2 (+${t2Pct.toFixed(1)}% · +3R)`, `Target 2 (+${t2Pct.toFixed(1)}% · +3R)`);
 
   return (
     <div className="rounded-[18px] border border-white/10 bg-[#090a0f]/78 p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
@@ -96,22 +88,18 @@ export function VisualTradePlanBar({
       {/* Apple Liquid Glass Proportional Bar */}
       <div className="relative py-2">
         <div className="relative flex h-3 w-full overflow-hidden rounded-full bg-white/[0.06] ring-1 ring-white/10">
-          {/* Risk segment (Stop -> Entry) */}
           <div
             style={{ width: `${entryPos.toFixed(1)}%` }}
             className="h-full bg-gradient-to-r from-[#ff453a]/85 to-[#ff453a]/45"
           />
-          {/* Target 1 segment (Entry -> Target 1) */}
           <div
             style={{ width: `${(t1Pos - entryPos).toFixed(1)}%` }}
             className="h-full bg-gradient-to-r from-[#30d158]/55 to-[#30d158]/90"
           />
-          {/* Target 2 extended segment */}
           <div
             style={{ width: `${(100 - t1Pos).toFixed(1)}%` }}
             className="h-full bg-gradient-to-r from-[#30d158]/40 to-[#64d2ff]/45"
           />
-          {/* Glass top reflection inside bar */}
           <div className="pointer-events-none absolute inset-x-0 top-0 h-[45%] bg-gradient-to-b from-white/25 to-transparent" />
         </div>
 
@@ -139,21 +127,21 @@ export function VisualTradePlanBar({
       {/* Crisp 4-Point Price Tiles */}
       <div className="mt-2 grid grid-cols-2 gap-2 font-mono text-xs tabular-nums sm:grid-cols-4">
         <div className="rounded-xl border border-white/8 bg-white/[0.03] px-2.5 py-2">
-          <div className="font-sans text-[11px] font-medium text-[#ff453a]">{stopLabel}</div>
+          <div className="font-sans text-[10px] font-medium text-[#ff453a]">{stopLabel}</div>
           <div className="mt-0.5 font-bold text-[#f5f5f7]">${safeStop.toFixed(2)}</div>
         </div>
         <div className="rounded-xl border border-[#0a84ff]/45 bg-[#0a84ff]/10 px-2.5 py-2">
-          <div className="font-sans text-[11px] font-medium text-[#64d2ff]">
+          <div className="font-sans text-[10px] font-medium text-[#64d2ff]">
             {tr(lang, '建議進場', 'Entry')}
           </div>
           <div className="mt-0.5 font-bold text-white">${safeEntry.toFixed(2)}</div>
         </div>
         <div className="rounded-xl border border-white/8 bg-white/[0.03] px-2.5 py-2">
-          <div className="font-sans text-[11px] font-medium text-[#30d158]">{t1Label}</div>
+          <div className="font-sans text-[10px] font-medium text-[#30d158]">{t1Label}</div>
           <div className="mt-0.5 font-bold text-[#f5f5f7]">${safeT1.toFixed(2)}</div>
         </div>
         <div className="rounded-xl border border-white/8 bg-white/[0.03] px-2.5 py-2">
-          <div className="font-sans text-[11px] font-medium text-[#a1a1a6]">{t2Label}</div>
+          <div className="font-sans text-[10px] font-medium text-[#a1a1a6]">{t2Label}</div>
           <div className="mt-0.5 font-bold text-[#f5f5f7]">${safeT2.toFixed(2)}</div>
         </div>
       </div>

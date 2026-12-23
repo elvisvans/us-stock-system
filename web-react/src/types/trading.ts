@@ -1,7 +1,5 @@
 export type Lang = 'zh' | 'en';
 export type MainTabId = 'brief' | 'pulse' | 'screener' | 'track';
-export type TierView = 'pro' | 'free';
-export type DisplayMode = 'plain' | 'r';
 
 export interface AccountConfig {
   account: {
