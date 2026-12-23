@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { motion } from 'motion/react';
 import { LineChart, ShieldAlert, Sparkles, Star } from 'lucide-react';
-import { BentoGrid, BentoGridItem } from './ui/BentoGrid';
+import { BentoGridItem } from './ui/BentoGrid';
+import { MarketWeatherHero } from './ui/MarketWeatherHero';
 import { MarketWidthPanel } from './ui/MarketWidthPanel';
 import { SlidingNumber } from './ui/SlidingNumber';
 import { VisualTradePlanBar } from './ui/VisualTradePlanBar';
@@ -111,13 +112,7 @@ export function OverviewTab({
   const [styleFilter, setStyleFilter] = useState<StyleFilter>('ALL');
   const [showAll, setShowAll] = useState(false);
 
-  const reg = data.etf_scan?.regime;
-  const mac = data.macro_desk || {};
-  const dfSpy = mac.distribution_ftd?.SPY || {};
-  const cal = mac.calendar || {};
   const bo = data.buy_opportunities || {};
-
-  const topSecs: string[] = (data.etf_scan?.top_sectors || []).slice(0, 3).map((s: any) => s.symbol);
   const traps: any[] = bo.avoid_traps || [];
   const allOpportunities: BuyPick[] = useMemo(() => {
     const merged: BuyPick[] = [];
@@ -160,209 +155,17 @@ export function OverviewTab({
   const visibleIdeas = showAll ? filteredIdeas : filteredIdeas.slice(0, 4);
   const visibleTraps = showAll ? traps : traps.slice(0, 4);
 
-  const weatherTone: 'mint' | 'caution' | 'alert' =
-    reg?.light === 'GREEN' ? 'mint' : reg?.light === 'YELLOW' ? 'caution' : 'alert';
-
-  const weatherBadge = !reg
-    ? tr(lang, '載入市場天氣', 'Loading Weather')
-    : reg.light === 'GREEN'
-      ? tr(lang, '市場順風期 · 可積極佈局', 'Tailwind Market · Risk-On')
-      : reg.light === 'YELLOW'
-        ? tr(lang, '市場震盪期 · 精選半倉', 'Choppy Rotation · Selective')
-        : tr(lang, '市場防守期 · 建議現金 ≥ 85%', 'Defensive Market · Cash ≥ 85%');
-
-  const weatherHeadline = !reg
-    ? tr(lang, '正在讀取最新大盤廣度與機構資金訊號...', 'Loading market breadth and institutional signals...')
-    : reg.light === 'GREEN'
-      ? tr(lang, '多頭趨勢與資金廣度健康，優先把握領頭板塊與波段突破機會', 'Trend & breadth healthy — focus on leading sectors and tight breakouts')
-      : reg.light === 'YELLOW'
-        ? tr(lang, '大盤內部輪動分化，只挑選止損緊緻的領頭標的並分批鎖利', 'Mixed breadth — stick to tight-stop leaders and scale out at Target 1')
-        : tr(lang, '大盤短線賣壓偏重，暫緩追買個股突破，僅觀察抗跌板塊或保留現金', 'Heavy selling pressure — pause breakout chasing; favor defensive leaders or cash');
-
-  const ddCount = dfSpy.distribution_count;
-  const br50 = reg?.breadth?.etfs_above_50sma_pct;
-  const nextEv = cal.next_high_event;
-
   return (
     <div className="space-y-7">
-      {/* SECTION 1: APPLE LIQUID GLASS MARKET WEATHER BENTO */}
-      <section>
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-lg font-bold tracking-tight text-white">
-              {tr(lang, '今日市場天氣', "Today's Market Weather")}
-            </h2>
-            <p className="text-xs text-[#8e8e93]">
-              {tr(lang, '3 秒判斷今天大盤適合進攻還是保守，不用懂複雜技術指標', 'Know in 3 seconds whether to press risk or stay defensive — zero jargon')}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onCopyBrief}
-            className="btn-apple-glass rounded-full px-3.5 py-1.5 text-xs font-semibold"
-          >
-            {tr(lang, '複製每日晨報摘要', 'Copy Morning Brief')}
-          </button>
-        </div>
-
-        <BentoGrid>
-          {/* Left 7 cols: Hero Weather Verdict */}
-          <BentoGridItem tone={weatherTone} className="md:col-span-7 justify-between">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div className="space-y-2.5 max-w-xl">
-                <span
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${
-                    weatherTone === 'mint'
-                      ? 'bg-[#30d158] text-[#050507]'
-                      : weatherTone === 'caution'
-                        ? 'bg-[#ffd60a] text-[#050507]'
-                        : 'bg-[#ff453a] text-white'
-                  }`}
-                >
-                  <span className="h-1.5 w-1.5 rounded-full bg-current opacity-85" />
-                  {weatherBadge}
-                </span>
-                <h3 className="text-xl font-bold leading-snug tracking-tight text-white sm:text-2xl">
-                  {weatherHeadline}
-                </h3>
-                <p className="text-xs leading-relaxed text-[#a1a1a6]">
-                  {reg
-                    ? tr(
-                        lang,
-                        `近 25 個交易日標普 500 出現 ${ddCount ?? '--'} 次機構放量賣壓，全市場僅 ${br50 ?? '--'}% 板塊站上季線。遵循風險優先原則，在逆風時保護本金比硬做單更重要。`,
-                        `SPY logged ${ddCount ?? '--'} institutional distribution days over 25 sessions, with ${br50 ?? '--'}% of ETFs above their 50-day average. Capital preservation comes first.`
-                      )
-                    : ''}
-                </p>
-              </div>
-
-              {/* Health Score Glass Pod with SlidingNumber */}
-              <div className="shrink-0 rounded-2xl border border-white/12 bg-black/35 px-4 py-3 text-center backdrop-blur-xl">
-                <div className="text-[11px] font-medium text-[#a1a1a6]">
-                  {tr(lang, '市場健康分', 'Market Health')}
-                </div>
-                <div
-                  className={`mt-0.5 font-mono text-3xl font-bold ${
-                    weatherTone === 'mint'
-                      ? 'text-[#30d158]'
-                      : weatherTone === 'caution'
-                        ? 'text-[#ffd60a]'
-                        : 'text-[#ff453a]'
-                  }`}
-                >
-                  <SlidingNumber value={reg ? Number(reg.score) : null} decimals={1} />
-                </div>
-                <div className="font-mono text-[10px] text-[#8e8e93]">/ 100</div>
-              </div>
-            </div>
-
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3 text-xs">
-              <span className="text-[#a1a1a6]">
-                {tr(lang, '想看公開歷史勝率驗證與風險算倉工具？', 'Want verified track record & risk sizing calculator?')}
-              </span>
-              <button
-                type="button"
-                onClick={() => onSwitchTab('track')}
-                className="font-semibold text-[#64d2ff] transition hover:text-white"
-              >
-                {tr(lang, '查看公開戰績與工具 →', 'View Track Record →')}
-              </button>
-            </div>
-          </BentoGridItem>
-
-          {/* Right 5 cols: 3 Stacked Apple Glass Health Micro-Cards */}
-          <div className="flex flex-col gap-3.5 md:col-span-5">
-            <BentoGridItem interactive onClick={() => onSwitchTab('track')} className="p-4">
-              <div className="flex items-center justify-between text-xs text-[#a1a1a6]">
-                <span className="inline-flex items-center">
-                  {tr(lang, '機構出貨警訊', 'Institutional Selling')}
-                  <HelpTip
-                    text={tr(
-                      lang,
-                      '計算近 25 個交易日大盤放量下跌的次數（原稱派發日）。超過 5 次代表機構資金正在撤退，應提高戒備。',
-                      'Counts heavy-volume down sessions over the past 25 trading days (Distribution Days). Five or more warns of institutional selling.'
-                    )}
-                  />
-                </span>
-                <span className="font-mono text-[11px] text-[#8e8e93]">{tr(lang, '安全 ≤ 4 天', 'Safe ≤ 4d')}</span>
-              </div>
-              <div className="mt-1.5 flex items-baseline justify-between">
-                <strong
-                  className={`font-mono text-lg font-bold ${
-                    Number(ddCount || 0) >= 5 ? 'text-[#ff453a]' : 'text-[#30d158]'
-                  }`}
-                >
-                  {ddCount != null
-                    ? tr(lang, `${ddCount} 天（${ddCount >= 5 ? '賣壓偏高' : '健康'}）`, `${ddCount}d (${ddCount >= 5 ? 'Elevated' : 'Healthy'})`)
-                    : '--'}
-                </strong>
-                <span className="text-xs text-[#64d2ff]">
-                  {dfSpy.ftd_state === 'FTD_CONFIRMED' ? tr(lang, '已有反彈確認', 'FTD Confirmed') : tr(lang, '觀察築底', 'Monitoring')}
-                </span>
-              </div>
-            </BentoGridItem>
-
-            <BentoGridItem tone="mint" interactive onClick={() => onSwitchTab('screener')} className="p-4">
-              <div className="flex items-center justify-between text-xs text-[#a1a1a6]">
-                <span className="inline-flex items-center">
-                  {tr(lang, '資金逆勢流入板塊', 'Leading Money Flow')}
-                  <HelpTip
-                    text={tr(
-                      lang,
-                      '大盤下跌日依然抗跌甚至上漲的領頭產業，代表大資金正集中停泊在此。點擊可打開 24 大板塊熱力圖。',
-                      'Top sectors holding up or rising when the broad market falls — click to inspect the 24-tile heatmap.'
-                    )}
-                  />
-                </span>
-                <span className="text-[11px] text-[#30d158]">{tr(lang, '熱力圖 →', 'Heatmap →')}</span>
-              </div>
-              <div className="mt-1.5 flex items-baseline justify-between gap-2">
-                <strong className="font-mono text-lg font-bold text-white">
-                  {topSecs.length ? topSecs.join(' · ') : '--'}
-                </strong>
-                <span className="text-xs text-[#a1a1a6]">
-                  {tr(lang, `已過濾 ${traps.length} 檔地雷`, `${traps.length} traps filtered`)}
-                </span>
-              </div>
-            </BentoGridItem>
-
-            <BentoGridItem
-              tone={cal.risk_flag === 'IMMINENT' ? 'alert' : 'caution'}
-              interactive
-              onClick={() => onSwitchTab('pulse')}
-              className="p-4"
-            >
-              <div className="flex items-center justify-between text-xs text-[#a1a1a6]">
-                <span className="inline-flex items-center">
-                  {tr(lang, '下一個重磅宏觀事件', 'Next Major Catalyst')}
-                  <HelpTip
-                    text={tr(
-                      lang,
-                      '聯準會利率、通膨 CPI/PCE 或非農數據公布前後美股易劇烈跳空，提早預警幫你避開雙向掃損。',
-                      'High-impact US macro releases (FOMC, CPI, PCE, NFP) often cause sharp overnight gaps.'
-                    )}
-                  />
-                </span>
-                <span className="font-mono text-[11px] text-[#ffd60a]">
-                  {nextEv ? nextEv.datetime_hkt : tr(lang, '近 72h 安全', 'Clear 72h')}
-                </span>
-              </div>
-              <div className="mt-1.5 flex items-baseline justify-between gap-2">
-                <strong className="text-base font-bold text-white">
-                  {nextEv ? `${nextEv.code} · ${loc(lang, nextEv.title)}` : tr(lang, '近期無重大事件', 'No Imminent Events')}
-                </strong>
-                {nextEv && (
-                  <span className="shrink-0 font-mono text-xs font-bold text-[#ffd60a]">
-                    {nextEv.hours_away < 48
-                      ? tr(lang, `${Math.round(nextEv.hours_away)}h 後`, `in ${Math.round(nextEv.hours_away)}h`)
-                      : tr(lang, `${Number(nextEv.days_away).toFixed(1)}d 後`, `in ${Number(nextEv.days_away).toFixed(1)}d`)}
-                  </span>
-                )}
-              </div>
-            </BentoGridItem>
-          </div>
-        </BentoGrid>
-      </section>
+      {/* SECTION 1: APPLE LIQUID GLASS MARKET WEATHER INSTRUMENT CLUSTER */}
+      <MarketWeatherHero
+        lang={lang}
+        data={data}
+        trapsCount={traps.length}
+        onOpenChart={onOpenChart}
+        onSwitchTab={onSwitchTab}
+        onCopyBrief={onCopyBrief}
+      />
 
       {/* SECTION 2: MARKET WIDTH (EQUAL-WEIGHT VS CAP-WEIGHT) + 9-SIGNAL BREADTH */}
       <MarketWidthPanel lang={lang} etfScan={data.etf_scan} onOpenChart={onOpenChart} />
