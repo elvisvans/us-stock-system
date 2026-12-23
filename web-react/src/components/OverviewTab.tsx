@@ -192,11 +192,10 @@ export function OverviewTab({
         onCopyBrief={onCopyBrief}
       />
 
-      {/* SECTION 2: MARKET WIDTH + LEADERS HEALTH + 9-SIGNAL BREADTH */}
+      {/* SECTION 2: MARKET WIDTH + 9-SIGNAL BREADTH */}
       <MarketWidthPanel
         lang={lang}
         etfScan={data.etf_scan}
-        vcpScan={data.vcp_scan}
         onOpenChart={onOpenChart}
       />
 

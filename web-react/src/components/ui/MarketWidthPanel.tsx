@@ -1,10 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { Activity, LineChart } from 'lucide-react';
+import { LineChart } from 'lucide-react';
 import { BentoGridItem } from './BentoGrid';
 import { SlidingNumber } from './SlidingNumber';
 import { loc, tr } from '../../lib/i18n';
-import { resolveLeadersHealth } from '../../lib/martinLuk';
 import type { Lang } from '../../types/trading';
 
 type WidthTf = 'ret_1d' | 'ret_5d' | 'ret_20d' | 'ret_40d';
@@ -91,12 +90,10 @@ const WIDTH_PAIRS: PairDef[] = [
 export function MarketWidthPanel({
   lang,
   etfScan,
-  vcpScan,
   onOpenChart,
 }: {
   lang: Lang;
   etfScan: Record<string, any> | null;
-  vcpScan?: Record<string, any> | null;
   onOpenChart: (sym: string) => void;
 }) {
   const reduced = useReducedMotion();
@@ -105,7 +102,6 @@ export function MarketWidthPanel({
   const reg = etfScan?.regime;
   const rankings: any[] = etfScan?.rankings || [];
   const bySym = useMemo(() => Object.fromEntries(rankings.map((r) => [r.symbol, r])), [rankings]);
-  const leadersHealth = useMemo(() => resolveLeadersHealth(vcpScan ?? null), [vcpScan]);
 
   const tfOptions: Array<{ id: WidthTf; label: string }> = [
     { id: 'ret_1d', label: tr(lang, '當日 1D', '1D') },
@@ -333,107 +329,6 @@ export function MarketWidthPanel({
           );
         })}
       </div>
-
-      {/* Martin Luk Early-Warning Leaders Health Meter (RS >= 80 Leaders MA Integrity) */}
-      {leadersHealth && (
-        <div id="leaders-health-panel" className="apple-glass rounded-[24px] p-5 space-y-3.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <Activity
-                className={`h-4 w-4 ${
-                  leadersHealth.status === 'HEALTHY'
-                    ? 'text-[#30d158]'
-                    : leadersHealth.status === 'WARNING'
-                      ? 'text-[#ffd60a]'
-                      : 'text-[#ff453a]'
-                }`}
-              />
-              <h3 className="text-sm font-bold text-white">
-                {tr(lang, '領頭羊健康度體檢（RS ≥ 80 強勢股均線站上率）', 'Leading Stocks Health (RS ≥ 80 MA Integrity)')}
-              </h3>
-              <span
-                className={`rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-bold ${
-                  leadersHealth.status === 'HEALTHY'
-                    ? 'border-[#30d158]/40 bg-[#30d158]/15 text-[#30d158]'
-                    : leadersHealth.status === 'WARNING'
-                      ? 'border-[#ffd60a]/45 bg-[#ffd60a]/15 text-[#ffd60a]'
-                      : 'border-[#ff453a]/45 bg-[#ff453a]/15 text-[#ff453a]'
-                }`}
-              >
-                {leadersHealth.status === 'HEALTHY'
-                  ? tr(lang, '領頭股結構健康', 'Leaders Healthy')
-                  : leadersHealth.status === 'WARNING'
-                    ? tr(lang, '領頭股轉弱警戒', 'Leaders Cracking')
-                    : tr(lang, '領頭股破線警報', 'Leaders Breakdown')}
-              </span>
-            </div>
-            <span className="font-mono text-[11px] text-[#8e8e93]">
-              {tr(
-                lang,
-                `追蹤 ${leadersHealth.leaders_count} 檔領頭股 · 跌破 21EMA：${leadersHealth.broken_21ema_count} 檔`,
-                `Tracking ${leadersHealth.leaders_count} leaders · Below 21EMA: ${leadersHealth.broken_21ema_count}`
-              )}
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            {(
-              [
-                { label: tr(lang, '站上 10 EMA（短線動能）', 'Above 10 EMA (Short-Term)'), pct: leadersHealth.above_10ema_pct },
-                { label: tr(lang, '站上 21 EMA（波段防線）', 'Above 21 EMA (Swing Line)'), pct: leadersHealth.above_21ema_pct },
-                { label: tr(lang, '站上 50 SMA（機構生命線）', 'Above 50 SMA (Institutional)'), pct: leadersHealth.above_50sma_pct },
-              ] as const
-            ).map((m) => {
-              const barCls =
-                m.pct >= 65
-                  ? 'from-[#30d158]/70 to-[#30d158]'
-                  : m.pct >= 45
-                    ? 'from-[#ffd60a]/70 to-[#ff9f0a]'
-                    : 'from-[#ff453a]/75 to-[#ff453a]';
-              const txtCls =
-                m.pct >= 65 ? 'text-[#30d158]' : m.pct >= 45 ? 'text-[#ffd60a]' : 'text-[#ff453a]';
-              return (
-                <div key={m.label} className="rounded-2xl border border-white/8 bg-black/32 px-3.5 py-2.5">
-                  <div className="flex items-baseline justify-between text-xs">
-                    <span className="text-[#a1a1a6]">{m.label}</span>
-                    <strong className={`font-mono text-sm font-bold tabular-nums ${txtCls}`}>
-                      <SlidingNumber value={m.pct} suffix="%" decimals={1} />
-                    </strong>
-                  </div>
-                  <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.07]">
-                    <motion.div
-                      initial={false}
-                      animate={{ width: `${Math.max(3, Math.min(100, m.pct)).toFixed(1)}%` }}
-                      transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 260, damping: 28 }}
-                      className={`h-full rounded-full bg-gradient-to-r ${barCls}`}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          {leadersHealth.top_broken_leaders.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2 border-t border-white/8 pt-2.5 text-xs">
-              <span className="text-[11px] font-semibold text-[#ff453a]">
-                {tr(lang, '失守 21EMA 領頭股（提前警訊）：', 'Leaders Below 21EMA (Early Warning):')}
-              </span>
-              {leadersHealth.top_broken_leaders.map((b) => (
-                <button
-                  key={b.symbol}
-                  type="button"
-                  onClick={() => onOpenChart(b.symbol)}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#ff453a]/35 bg-[#ff453a]/10 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-white transition hover:border-[#ff453a]"
-                >
-                  <span>{b.symbol}</span>
-                  <span className="text-[#ff453a]">{Number(b.dist_21ema_pct).toFixed(1)}%</span>
-                  <LineChart className="h-3 w-3 text-[#64d2ff]" />
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
 
       {/* Promoted 9-Signal Market Breadth Detail + 70-ETF MA Participation Bars */}
       {reg && (
