@@ -7,9 +7,11 @@ import { MarketWidthPanel } from './ui/MarketWidthPanel';
 import { SlidingNumber } from './ui/SlidingNumber';
 import { VisualTradePlanBar } from './ui/VisualTradePlanBar';
 import { loc, tr } from '../lib/i18n';
+import { resolvePullbackBuys } from '../lib/martinLuk';
 import { fmtCompactUsd, fmtPct } from '../lib/risk';
 import type {
   BuyPick,
+  ChartInterval,
   Lang,
   MainTabId,
   TerminalData,
@@ -18,17 +20,18 @@ import type {
 export interface OverviewTabProps {
   lang: Lang;
   riskBudgetUsd: number;
+  accountEquityUsd: number;
   onChangeRiskBudget: (val: number) => void;
   data: TerminalData;
   watchlist: string[];
   onToggleWatchlist: (sym: string) => void;
-  onOpenChart: (sym: string) => void;
+  onOpenChart: (sym: string, interval?: ChartInterval) => void;
   onSendToCalc: (sym: string, engine: string, entry: number, stop: number) => void;
   onSwitchTab: (tab: MainTabId) => void;
   onCopyBrief: () => void;
 }
 
-type StyleFilter = 'ALL' | 'ETF' | 'SWING' | 'FAST' | 'AVOID';
+type StyleFilter = 'ALL' | 'PULLBACK' | 'ETF' | 'SWING' | 'FAST' | 'AVOID';
 
 function HelpTip({ text }: { text: string }) {
   return (
@@ -47,7 +50,17 @@ function HelpTip({ text }: { text: string }) {
   );
 }
 
-function mapStyleMeta(lang: Lang, engineType: string) {
+function mapStyleMeta(lang: Lang, engineType: string, reclaimMa?: string) {
+  if (engineType === 'PULLBACK_RECLAIM') {
+    return {
+      key: 'PULLBACK' as const,
+      badge: reclaimMa
+        ? tr(lang, `回調收回 ${reclaimMa}`, `Pullback ${reclaimMa}`)
+        : tr(lang, '強勢回調低吸', 'Pullback Reclaim'),
+      horizon: tr(lang, '窄止損波段 · 建議切 15m 圖確認', 'Tight-Stop Swing · Verify on 15m'),
+      badgeCls: 'border-[#64d2ff]/45 bg-[#5e5ce6]/20 text-[#64d2ff]',
+    };
+  }
   if (engineType === 'ETF_DEEMER') {
     return {
       key: 'ETF' as const,
@@ -76,6 +89,13 @@ function mapStyleMeta(lang: Lang, engineType: string) {
 }
 
 function buildPlainThesis(lang: Lang, p: BuyPick): string {
+  if (p.engine_type === 'PULLBACK_RECLAIM') {
+    return tr(
+      lang,
+      `強勢領頭股回踩並重新收回 ${p.reclaim_ma || '短期均線'}，止損距離僅 ${Number(p.stop_dist_pct).toFixed(1)}%，較追突破具備更窄風控優勢；進場前可切至 15m 圖確認收回低點。`,
+      `Leading stock pulled back and reclaimed ${p.reclaim_ma || 'short MA'} with only ${Number(p.stop_dist_pct).toFixed(1)}% stop distance — check the 15m chart to fine-tune the swing low stop.`
+    );
+  }
   if (p.engine_type === 'ETF_DEEMER') {
     return tr(
       lang,
@@ -100,6 +120,7 @@ function buildPlainThesis(lang: Lang, p: BuyPick): string {
 export function OverviewTab({
   lang,
   riskBudgetUsd,
+  accountEquityUsd,
   onChangeRiskBudget,
   data,
   watchlist,
@@ -114,43 +135,47 @@ export function OverviewTab({
 
   const bo = data.buy_opportunities || {};
   const traps: any[] = bo.avoid_traps || [];
+  const pullbackBuys = useMemo(() => resolvePullbackBuys(data), [data]);
   const allOpportunities: BuyPick[] = useMemo(() => {
     const merged: BuyPick[] = [];
     const seen = new Set<string>();
     const add = (list: BuyPick[] = []) => {
       for (const item of list) {
-        if (item && !seen.has(item.symbol)) {
-          seen.add(item.symbol);
+        if (item && !seen.has(`${item.symbol}-${item.engine_type}`)) {
+          seen.add(`${item.symbol}-${item.engine_type}`);
           merged.push(item);
         }
       }
     };
     add(bo.top_picks);
+    add(pullbackBuys);
     add(bo.etf_buys);
     add(bo.vcp_buys);
     add(bo.smallcap_buys);
     return merged;
-  }, [bo]);
+  }, [bo, pullbackBuys]);
 
   const counts = useMemo(() => {
     const featuredLen = bo.top_picks?.length ? bo.top_picks.length : allOpportunities.length;
     return {
       ALL: featuredLen,
+      PULLBACK: pullbackBuys.length,
       ETF: allOpportunities.filter((p) => p.engine_type === 'ETF_DEEMER').length,
       SWING: allOpportunities.filter((p) => p.engine_type === 'VCP_SWING').length,
       FAST: allOpportunities.filter((p) => p.engine_type === 'SMALLCAP_INTRA' || p.engine_type === 'EP_GAP').length,
       AVOID: traps.length,
     };
-  }, [allOpportunities, bo.top_picks, traps.length]);
+  }, [allOpportunities, bo.top_picks, pullbackBuys.length, traps.length]);
 
   const filteredIdeas = useMemo(() => {
+    if (styleFilter === 'PULLBACK') return pullbackBuys;
     if (styleFilter === 'ETF') return allOpportunities.filter((p) => p.engine_type === 'ETF_DEEMER');
     if (styleFilter === 'SWING') return allOpportunities.filter((p) => p.engine_type === 'VCP_SWING');
     if (styleFilter === 'FAST') {
       return allOpportunities.filter((p) => p.engine_type === 'SMALLCAP_INTRA' || p.engine_type === 'EP_GAP');
     }
     return bo.top_picks || allOpportunities;
-  }, [allOpportunities, bo.top_picks, styleFilter]);
+  }, [allOpportunities, bo.top_picks, pullbackBuys, styleFilter]);
 
   const visibleIdeas = showAll ? filteredIdeas : filteredIdeas.slice(0, 4);
   const visibleTraps = showAll ? traps : traps.slice(0, 4);
@@ -167,8 +192,13 @@ export function OverviewTab({
         onCopyBrief={onCopyBrief}
       />
 
-      {/* SECTION 2: MARKET WIDTH (EQUAL-WEIGHT VS CAP-WEIGHT) + 9-SIGNAL BREADTH */}
-      <MarketWidthPanel lang={lang} etfScan={data.etf_scan} onOpenChart={onOpenChart} />
+      {/* SECTION 2: MARKET WIDTH + LEADERS HEALTH + 9-SIGNAL BREADTH */}
+      <MarketWidthPanel
+        lang={lang}
+        etfScan={data.etf_scan}
+        vcpScan={data.vcp_scan}
+        onOpenChart={onOpenChart}
+      />
 
       {/* SECTION 3: PERSONAL RISK BUDGET SLIDER + STYLE FILTERS + VISUAL TRADE PLAN CARDS */}
       <section className="space-y-4">
@@ -191,6 +221,7 @@ export function OverviewTab({
             {(
               [
                 ['ALL', tr(lang, '全部精選', 'Featured'), counts.ALL],
+                ['PULLBACK', tr(lang, '回調低吸', 'Pullbacks'), counts.PULLBACK],
                 ['ETF', tr(lang, '穩健板塊', 'Steady ETFs'), counts.ETF],
                 ['SWING', tr(lang, '波段突破', 'Breakouts'), counts.SWING],
                 ['FAST', tr(lang, '短線爆發', 'Fast Movers'), counts.FAST],
@@ -246,7 +277,25 @@ export function OverviewTab({
               )}
             />
           </div>
-          <div className="flex flex-1 items-center justify-end gap-3 min-w-[230px]">
+          <div className="flex flex-1 flex-wrap items-center justify-end gap-2.5 min-w-[230px]">
+            <div className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-black/35 p-0.5 font-mono text-[10px]">
+              {[0.3, 0.5, 1.0].map((pct) => {
+                const targetUsd = Math.max(50, Math.round((accountEquityUsd * (pct / 100)) / 50) * 50);
+                const isAct = Math.abs(riskBudgetUsd - targetUsd) <= 25;
+                return (
+                  <button
+                    key={pct}
+                    type="button"
+                    onClick={() => onChangeRiskBudget(targetUsd)}
+                    className={`rounded-full px-2 py-0.5 font-semibold transition ${
+                      isAct ? 'bg-[#0a84ff]/30 text-white' : 'text-[#8e8e93] hover:text-white'
+                    }`}
+                  >
+                    {pct}%
+                  </button>
+                );
+              })}
+            </div>
             <input
               id="risk-budget-slider"
               type="range"
@@ -255,7 +304,7 @@ export function OverviewTab({
               step={50}
               value={riskBudgetUsd}
               onChange={(e) => onChangeRiskBudget(Number(e.target.value))}
-              className="w-40 cursor-pointer accent-[#0a84ff] sm:w-56"
+              className="w-36 cursor-pointer accent-[#0a84ff] sm:w-48"
             />
             <div className="min-w-[92px] rounded-xl border border-white/15 bg-black/45 px-3 py-1 text-center font-mono font-bold text-[#64d2ff]">
               <SlidingNumber value={riskBudgetUsd} prefix="$" decimals={0} />
@@ -306,7 +355,7 @@ export function OverviewTab({
         ) : (
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             {visibleIdeas.map((p: BuyPick, idx: number) => {
-              const meta = mapStyleMeta(lang, p.engine_type);
+              const meta = mapStyleMeta(lang, p.engine_type, p.reclaim_ma);
               const starred = watchlist.includes(p.symbol);
               const target1 = p.target_1_5r != null ? p.target_1_5r : p.target_2r;
 
@@ -407,7 +456,7 @@ export function OverviewTab({
                       </div>
                     )}
 
-                    {/* CORE VISUAL TRADE PLAN BAR */}
+                    {/* CORE VISUAL TRADE PLAN BAR (with 25% single-position cap) */}
                     <VisualTradePlanBar
                       lang={lang}
                       price={p.price}
@@ -417,6 +466,8 @@ export function OverviewTab({
                       target2={p.target_3r}
                       isSmallCapTrim={p.target_1_5r != null}
                       riskBudgetUsd={riskBudgetUsd}
+                      accountEquityUsd={accountEquityUsd}
+                      maxPosPct={25}
                     />
 
                     {/* 1-Sentence Plain Conclusion + Collapsible Quant Drawer */}
@@ -437,11 +488,23 @@ export function OverviewTab({
                   <div className="mt-4 flex items-center justify-between gap-2 border-t border-white/10 pt-3">
                     <span className="font-mono text-[11px] text-[#8e8e93]">
                       {loc(lang, p.sector_tag || '')}
+                      {p.avg_dollar_vol_m != null && p.avg_dollar_vol_m > 0
+                        ? ` · $${Math.round(p.avg_dollar_vol_m)}M/d`
+                        : ''}
                     </span>
                     <div className="flex items-center gap-2">
+                      {p.engine_type === 'PULLBACK_RECLAIM' && (
+                        <button
+                          type="button"
+                          onClick={() => onOpenChart(p.symbol, '15')}
+                          className="btn-apple-glass rounded-full px-3 py-1.5 font-mono text-[11px] font-semibold text-[#64d2ff]"
+                        >
+                          15m
+                        </button>
+                      )}
                       <button
                         type="button"
-                        onClick={() => onOpenChart(p.symbol)}
+                        onClick={() => onOpenChart(p.symbol, 'D')}
                         className="btn-apple-glass inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold"
                       >
                         <LineChart className="h-3.5 w-3.5 text-[#64d2ff]" />

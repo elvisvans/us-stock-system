@@ -49,6 +49,215 @@ def _compute_atr(df: pd.DataFrame, period: int = 14) -> pd.Series:
     return tr.rolling(period).mean()
 
 
+def classify_luk_tier(
+    price: float,
+    sma50: float,
+    sma150: float,
+    ema21: float,
+    rs_rank: float,
+) -> str:
+    """
+    Martin Luk 3-tier daily watchlist taxonomy (Leading / Average / Lagging)
+    based on price vs 50MA & 150MA structure and relative strength.
+    """
+    if price > sma50 and sma50 > sma150 and price >= ema21 * 0.995 and rs_rank >= 78.0:
+        return "LEADING"
+    if price >= sma150 and (price >= sma50 * 0.97 or rs_rank >= 70.0):
+        return "AVERAGE"
+    return "LAGGING"
+
+
+def detect_pullback_reclaim(
+    df: pd.DataFrame,
+    rs_rank: float,
+    avg_dollar_vol_m: float,
+    sector_aligned: bool = False,
+    pace_mult: float = 1.0,
+) -> Dict[str, Any]:
+    """
+    Martin Luk Pullback & Short-MA Reclaim detector (>=80% of his 2025-2026 entries).
+    Finds liquid RS leaders above stacked 50/150MA that recently pulled into or briefly
+    undercut 9/10/21 EMA and reclaimed with a tight swing-low stop (1.5%-6.5%).
+    """
+    empty = {
+        "qualified": False,
+        "reclaim_ma": "",
+        "entry_price": None,
+        "stop_price": None,
+        "stop_dist_pct": None,
+        "target_1r": None,
+        "target_2r": None,
+        "target_3r": None,
+        "pullback_score": 0.0,
+        "reason_zh": "",
+    }
+    if len(df) < 155 or rs_rank < 75.0 or avg_dollar_vol_m < 15.0:
+        return empty
+
+    close = df["close"]
+    high = df["high"]
+    low = df["low"]
+    opn = df["open"]
+    vol = df["volume"]
+
+    last = float(close.iloc[-1])
+    if last < 10.0:
+        return empty
+
+    ema9_s = close.ewm(span=9, adjust=False).mean()
+    ema10_s = close.ewm(span=10, adjust=False).mean()
+    ema21_s = close.ewm(span=21, adjust=False).mean()
+    sma50_v = float(close.rolling(50).mean().iloc[-1])
+    sma150_v = float(close.rolling(150).mean().iloc[-1])
+
+    if not (last > sma50_v and sma50_v > sma150_v):
+        return empty
+
+    ema9 = float(ema9_s.iloc[-1])
+    ema10 = float(ema10_s.iloc[-1])
+    ema21 = float(ema21_s.iloc[-1])
+    atr14 = float(_compute_atr(df, 14).iloc[-1])
+    dist_ema21_pct = ((last / ema21) - 1.0) * 100.0 if ema21 > 0 else 99.0
+    ext_21_atr = ((last - ema21) / atr14) if atr14 > 1e-6 else 99.0
+
+    # Reject overextended chases
+    if dist_ema21_pct > 5.5 or ext_21_atr > 2.2:
+        return empty
+
+    recent4_low = float(low.tail(4).min())
+    touched_21 = recent4_low <= ema21 * 1.015
+    touched_10 = recent4_low <= max(ema9, ema10) * 1.008
+    if not (touched_21 or touched_10):
+        return empty
+
+    hi_today = float(high.iloc[-1])
+    lo_today = float(low.iloc[-1])
+    bar_span = max(0.01, hi_today - lo_today)
+    close_pos = (last - lo_today) / bar_span
+    bullish_bar = last >= float(opn.iloc[-1]) * 0.997 or close_pos >= 0.55
+
+    reclaimed_9_10 = last >= min(ema9, ema10) * 0.996 and touched_10
+    reclaimed_21 = last >= ema21 * 0.996 and touched_21 and bullish_bar
+    if not (reclaimed_9_10 or reclaimed_21):
+        return empty
+
+    reclaim_ma = "9/10 EMA" if reclaimed_9_10 else "21 EMA"
+    undercut = (recent4_low < min(ema9, ema10) * 0.998) if reclaimed_9_10 else (recent4_low < ema21 * 0.998)
+
+    # Tight stop right beneath 3-day pullback swing low
+    swing_low_3d = float(low.tail(3).min())
+    raw_stop = round(swing_low_3d * 0.996, 2)
+    if raw_stop >= last:
+        raw_stop = round(last * 0.975, 2)
+    stop_dist_pct = ((last - raw_stop) / last) * 100.0 if last > 0 else 99.0
+    if stop_dist_pct < 1.2:
+        raw_stop = round(last * 0.985, 2)
+        stop_dist_pct = ((last - raw_stop) / last) * 100.0
+    if stop_dist_pct > 6.5:
+        return empty
+
+    vol50 = float(vol.tail(50).mean())
+    vol3_prev = float(vol.iloc[-4:-1].mean()) if len(vol) >= 4 else vol50
+    dry_pullback = (vol3_prev / vol50) if vol50 > 0 else 1.0
+    today_rvol = (float(vol.iloc[-1]) / vol50) * pace_mult if vol50 > 0 else 1.0
+
+    score = 52.0
+    score += min(18.0, (rs_rank - 75.0) * 0.72)
+    if stop_dist_pct <= 3.5:
+        score += 12.0
+    elif stop_dist_pct <= 5.0:
+        score += 7.0
+    if undercut:
+        score += 6.0
+    if dry_pullback <= 0.85:
+        score += 5.0
+    if today_rvol >= 1.1:
+        score += 4.0
+    if avg_dollar_vol_m >= 50.0:
+        score += 5.0
+    if sector_aligned:
+        score += 6.0
+    score = round(min(99.0, score), 1)
+
+    risk = max(0.01, last - raw_stop)
+    action_desc = "跌穿後收回" if undercut else "回踩守穩"
+    reason_zh = (
+        f"強勢領頭股（RS {rs_rank:.0f}，日成交額 ${avg_dollar_vol_m:.0f}M）{action_desc} {reclaim_ma}，"
+        f"止損僅 -{stop_dist_pct:.1f}%（建議切 15m 圖確認收回低點微調止損）"
+    )
+
+    return {
+        "qualified": True,
+        "reclaim_ma": reclaim_ma,
+        "undercut_reclaim": bool(undercut),
+        "entry_price": round(last, 2),
+        "stop_price": round(raw_stop, 2),
+        "stop_dist_pct": round(stop_dist_pct, 2),
+        "target_1r": round(last + risk, 2),
+        "target_2r": round(last + 2.0 * risk, 2),
+        "target_3r": round(last + 3.0 * risk, 2),
+        "pullback_score": score,
+        "reason_zh": reason_zh,
+    }
+
+
+def summarize_leaders_health(leader_rows: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """
+    Early-warning market health gauge inspired by Martin Luk:
+    tracks what % of high-RS leading stocks still hold 10EMA / 21EMA / 50SMA,
+    plus the top former leaders currently cracking below 21EMA.
+    """
+    n = len(leader_rows)
+    if n == 0:
+        return {
+            "leaders_count": 0,
+            "above_10ema_pct": 0.0,
+            "above_21ema_pct": 0.0,
+            "above_50sma_pct": 0.0,
+            "broken_21ema_count": 0,
+            "status": "UNKNOWN",
+            "top_broken_leaders": [],
+        }
+
+    ab10 = sum(1 for r in leader_rows if r.get("above_10ema"))
+    ab21 = sum(1 for r in leader_rows if r.get("above_21ema"))
+    ab50 = sum(1 for r in leader_rows if r.get("above_50sma"))
+    p10 = round((ab10 / n) * 100.0, 1)
+    p21 = round((ab21 / n) * 100.0, 1)
+    p50 = round((ab50 / n) * 100.0, 1)
+
+    broken = [r for r in leader_rows if not r.get("above_21ema")]
+    broken.sort(key=lambda x: (float(x.get("rs_rank", 0)), float(x.get("avg_dollar_vol_m", 0))), reverse=True)
+
+    if p21 >= 65.0 and p50 >= 75.0:
+        status = "HEALTHY"
+    elif p21 >= 42.0 and p50 >= 55.0:
+        status = "WARNING"
+    else:
+        status = "DETERIORATING"
+
+    return {
+        "leaders_count": n,
+        "above_10ema_pct": p10,
+        "above_21ema_pct": p21,
+        "above_50sma_pct": p50,
+        "broken_21ema_count": len(broken),
+        "status": status,
+        "top_broken_leaders": [
+            {
+                "symbol": b["symbol"],
+                "price": b["price"],
+                "ret_1d": b["ret_1d"],
+                "rs_rank": b["rs_rank"],
+                "dist_21ema_pct": b["dist_21ema_pct"],
+                "dist_50sma_pct": b["dist_50sma_pct"],
+                "avg_dollar_vol_m": b["avg_dollar_vol_m"],
+            }
+            for b in broken[:6]
+        ],
+    }
+
+
 def _detect_vcp_and_wyckoff(df: pd.DataFrame, pace_mult: float = 1.0) -> Dict[str, Any]:
     """
     Quantitative Minervini VCP + Wyckoff Volume Dry-Up Detector.
@@ -321,6 +530,9 @@ def run_minervini_vcp_scan(
         rs_rank_map[sym] = round(min(99.0, max(1.0, pct)), 1)
 
     candidates: List[Dict[str, Any]] = []
+    pullback_candidates: List[Dict[str, Any]] = []
+    leader_rows: List[Dict[str, Any]] = []
+    luk_tier_counts: Dict[str, int] = {"LEADING": 0, "AVERAGE": 0, "LAGGING": 0}
     min_price = float(vcfg.get("min_price", 10.0))
     min_vol = float(vcfg.get("min_avg_volume_50d", 300000))
     min_above_low = float(vcfg.get("min_above_52w_low_pct", 25.0))
@@ -340,17 +552,44 @@ def run_minervini_vcp_scan(
         if last < min_price or avg_vol_50 < min_vol:
             continue
 
+        ema9 = float(close.ewm(span=9, adjust=False).mean().iloc[-1])
+        ema10_pre = float(close.ewm(span=10, adjust=False).mean().iloc[-1])
+        ema21_pre = float(close.ewm(span=21, adjust=False).mean().iloc[-1])
         sma50 = float(close.rolling(50).mean().iloc[-1])
         sma150 = float(close.rolling(150).mean().iloc[-1])
         sma200_series = close.rolling(200).mean()
         sma200 = float(sma200_series.iloc[-1])
         sma200_20d_ago = float(sma200_series.iloc[-21]) if len(sma200_series) >= 21 else sma200
+        avg_dollar_vol_m = round((avg_vol_50 * last) / 1e6, 1)
 
         hi_52w = float(high.tail(252).max())
         lo_52w = float(low.tail(252).min())
         above_52w_low_pct = ((last / lo_52w) - 1.0) * 100.0 if lo_52w > 0 else 0.0
         below_52w_high_pct = ((hi_52w - last) / hi_52w) * 100.0 if hi_52w > 0 else 99.0
         rs_rank = rs_rank_map.get(sym, 50.0)
+        luk_tier = classify_luk_tier(last, sma50, sma150, ema21_pre, rs_rank)
+
+        if rs_rank >= 65.0:
+            luk_tier_counts[luk_tier] = luk_tier_counts.get(luk_tier, 0) + 1
+
+        # Record ALL liquid RS >= 80 leaders BEFORE Stage-2 filtering (avoids survivorship bias)
+        if rs_rank >= 80.0 and sym != "SPY":
+            r1_raw = chart_meta.get("regularMarketChangePercent")
+            r1_pre = round(float(r1_raw), 2) if r1_raw is not None else round(_ret(close, 1), 2)
+            leader_rows.append(
+                {
+                    "symbol": sym,
+                    "price": round(last, 2),
+                    "ret_1d": r1_pre,
+                    "rs_rank": rs_rank,
+                    "avg_dollar_vol_m": avg_dollar_vol_m,
+                    "above_10ema": bool(last >= ema10_pre),
+                    "above_21ema": bool(last >= ema21_pre),
+                    "above_50sma": bool(last >= sma50),
+                    "dist_21ema_pct": round(((last / ema21_pre) - 1.0) * 100.0, 2) if ema21_pre > 0 else 0.0,
+                    "dist_50sma_pct": round(((last / sma50) - 1.0) * 100.0, 2) if sma50 > 0 else 0.0,
+                }
+            )
 
         checks = {
             "price_gt_150_200": bool(last > sma150 and last > sma200),
@@ -439,41 +678,64 @@ def run_minervini_vcp_scan(
             if t_ent:
                 stock_tech[sym] = t_ent
 
-        candidates.append(
-            {
-                "symbol": sym,
-                "name": chart_meta.get("shortName") or sym,
-                "sector_etf": sector_etf,
-                "broad_sector": broad_sector,
-                "aligned_via": aligned_via,
-                "theme": s_meta.get("theme", ""),
-                "sector_aligned": sector_aligned,
-                "price": round(last, 2),
-                "ret_1d": ret_1d_val,
-                "ret_20d": round(_ret(close, 20), 2),
-                "ext_price": ext_price,
-                "ext_change_pct": ext_chg,
-                "ext_label": ext_label,
-                "days_to_earnings": dte,
-                "earnings_warning": earnings_warning,
-                "rs_rank": rs_rank,
-                "rs_line_60d_high": rs_line_60h,
-                "rs_dist_60h_pct": round(rs_dist_60h_pct, 2),
-                "rs_new_high_before_price": rs_new_high_before_price,
-                "beta_spy": beta_spy,
-                "template_score": f"{template_passed}/8",
-                "template_passed": template_passed,
-                "template_checks": checks,
-                "above_52w_low_pct": round(above_52w_low_pct, 1),
-                "below_52w_high_pct": round(below_52w_high_pct, 1),
-                "avg_vol_50d_k": round(avg_vol_50 / 1000.0, 0),
-                "vcp_score": total_score,
-                "grade": grade,
-                **vcp,
-            }
+        pullback_setup = detect_pullback_reclaim(
+            df,
+            rs_rank=rs_rank,
+            avg_dollar_vol_m=avg_dollar_vol_m,
+            sector_aligned=sector_aligned,
+            pace_mult=pace_mult,
         )
 
+        cand_entry = {
+            "symbol": sym,
+            "name": chart_meta.get("shortName") or sym,
+            "sector_etf": sector_etf,
+            "broad_sector": broad_sector,
+            "aligned_via": aligned_via,
+            "theme": s_meta.get("theme", ""),
+            "sector_aligned": sector_aligned,
+            "price": round(last, 2),
+            "ret_1d": ret_1d_val,
+            "ret_20d": round(_ret(close, 20), 2),
+            "ext_price": ext_price,
+            "ext_change_pct": ext_chg,
+            "ext_label": ext_label,
+            "days_to_earnings": dte,
+            "earnings_warning": earnings_warning,
+            "rs_rank": rs_rank,
+            "rs_line_60d_high": rs_line_60h,
+            "rs_dist_60h_pct": round(rs_dist_60h_pct, 2),
+            "rs_new_high_before_price": rs_new_high_before_price,
+            "beta_spy": beta_spy,
+            "template_score": f"{template_passed}/8",
+            "template_passed": template_passed,
+            "template_checks": checks,
+            "above_52w_low_pct": round(above_52w_low_pct, 1),
+            "below_52w_high_pct": round(below_52w_high_pct, 1),
+            "avg_vol_50d_k": round(avg_vol_50 / 1000.0, 0),
+            "avg_dollar_vol_m": avg_dollar_vol_m,
+            "ema9": round(ema9, 2),
+            "sma150": round(sma150, 2),
+            "luk_tier": luk_tier,
+            "pullback_setup": pullback_setup,
+            "vcp_score": total_score,
+            "grade": grade,
+            **vcp,
+        }
+        candidates.append(cand_entry)
+        if pullback_setup.get("qualified"):
+            pullback_candidates.append(cand_entry)
+
     candidates.sort(key=lambda x: (x["vcp_score"], x["rs_rank"]), reverse=True)
+    pullback_candidates.sort(
+        key=lambda x: (
+            float((x.get("pullback_setup") or {}).get("pullback_score", 0)),
+            float(x.get("rs_rank", 0)),
+            float(x.get("avg_dollar_vol_m", 0)),
+        ),
+        reverse=True,
+    )
+    leaders_health = summarize_leaders_health(leader_rows)
     if stock_tech:
         from engine.technicals_store import save_or_merge_technicals
         save_or_merge_technicals(stock_tech, ref_dates=ref_dates if ref_dates else None, reset=False)
@@ -494,8 +756,12 @@ def run_minervini_vcp_scan(
         "dynamic_discovered": discovered_count,
         "stage2_passed": len(candidates),
         "actionable_count": len(actionable),
+        "pullback_count": len(pullback_candidates),
         "rs_early_leaders_count": rs_early_count,
         "deemer_top_sectors_used": sorted(list(top_sectors)),
+        "leaders_health": leaders_health,
+        "luk_tier_counts": luk_tier_counts,
+        "pullback_candidates": pullback_candidates[:20],
         "candidates": candidates,
     }
 
