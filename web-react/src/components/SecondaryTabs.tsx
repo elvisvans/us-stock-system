@@ -398,40 +398,74 @@ export function ScreenerTab({
                 <th className="py-2 pr-3">{tr(lang, '綜合評分', 'Score')}</th>
                 <th className="py-2 pr-3">{tr(lang, '現價', 'Price')}</th>
                 <th className="py-2 pr-3">{tr(lang, '突破進場價', 'Entry')}</th>
-                <th className="py-2 pr-3">{tr(lang, '止損 (距%)', 'Stop')}</th>
+                <th className="py-2 pr-3">{tr(lang, '止損 (-1R)', 'Stop (-1R)')}</th>
+                <th className="py-2 pr-3">{tr(lang, '+1R 保本', '+1R BE')}</th>
+                <th className="py-2 pr-3">{tr(lang, '+2R 目標', '+2R Target')}</th>
+                <th className="hidden py-2 pr-3 lg:table-cell">{tr(lang, '+3R 延伸', '+3R Runner')}</th>
                 <th className="py-2">{tr(lang, '操作', 'Action')}</th>
               </tr>
             </thead>
             <tbody>
-              {vcpList.map((c) => (
-                <tr key={c.symbol} className="border-b border-white/6 hover:bg-white/[0.03]">
-                  <td className="py-2.5 pr-3 font-mono font-bold text-white">
-                    {c.symbol}
-                    <button
-                      type="button"
-                      onClick={() => onOpenChart(c.symbol)}
-                      className="ml-1.5 inline-flex h-5 w-5 items-center justify-center rounded-full border border-white/15 bg-white/6 text-[#64d2ff]"
-                    >
-                      <LineChart className="h-3 w-3" />
-                    </button>
-                  </td>
-                  <td className="py-2.5 pr-3 font-mono text-[#64d2ff]">{c.vcp_score} (RS {c.rs_rank})</td>
-                  <td className="py-2.5 pr-3 font-mono text-white">${Number(c.price).toFixed(2)}</td>
-                  <td className="py-2.5 pr-3 font-mono font-bold text-white">${Number(c.pivot_buy).toFixed(2)}</td>
-                  <td className="py-2.5 pr-3 font-mono text-[#ff453a]">
-                    ${Number(c.suggested_stop).toFixed(2)} (-{c.stop_dist_pct}%)
-                  </td>
-                  <td className="py-2.5">
-                    <button
-                      type="button"
-                      onClick={() => onSendToCalc(c.symbol, 'VCP_SWING', c.pivot_buy, c.suggested_stop)}
-                      className="btn-apple-primary rounded-full px-3 py-1 text-[11px] font-bold"
-                    >
-                      {tr(lang, '算股數', 'Size')}
-                    </button>
-                  </td>
-                </tr>
-              ))}
+              {vcpList.map((c) => {
+                const entry = Number(c.pivot_buy || c.price || 0);
+                const stop = Number(c.suggested_stop || entry * 0.94);
+                const risk = Math.max(0.01, entry - stop);
+                const stopPct = entry > 0 ? (risk / entry) * 100 : Number(c.stop_dist_pct || 0);
+                const t1r = entry + risk;
+                const t2r = c.target_2r != null ? Number(c.target_2r) : entry + 2 * risk;
+                const t3r = c.target_3r != null ? Number(c.target_3r) : entry + 3 * risk;
+                const t1Pct = entry > 0 ? ((t1r - entry) / entry) * 100 : stopPct;
+                const t2Pct = entry > 0 ? ((t2r - entry) / entry) * 100 : stopPct * 2;
+                const t3Pct = entry > 0 ? ((t3r - entry) / entry) * 100 : stopPct * 3;
+                return (
+                  <tr key={c.symbol} className="border-b border-white/6 hover:bg-white/[0.03]">
+                    <td className="whitespace-nowrap py-2.5 pr-3 font-mono font-bold text-white">
+                      {c.symbol}
+                      <button
+                        type="button"
+                        onClick={() => onOpenChart(c.symbol)}
+                        className="ml-1.5 inline-flex h-5 w-5 items-center justify-center rounded-full border border-white/15 bg-white/6 text-[#64d2ff]"
+                      >
+                        <LineChart className="h-3 w-3" />
+                      </button>
+                    </td>
+                    <td className="whitespace-nowrap py-2.5 pr-3 font-mono text-[#64d2ff]">
+                      {c.vcp_score} (RS {c.rs_rank})
+                    </td>
+                    <td className="whitespace-nowrap py-2.5 pr-3 font-mono text-white">
+                      ${Number(c.price).toFixed(2)}
+                    </td>
+                    <td className="whitespace-nowrap py-2.5 pr-3 font-mono font-bold text-white">
+                      ${entry.toFixed(2)}
+                    </td>
+                    <td className="whitespace-nowrap py-2.5 pr-3 font-mono text-[#ff453a]">
+                      ${stop.toFixed(2)}{' '}
+                      <span className="text-[11px] opacity-85">(-{stopPct.toFixed(1)}%)</span>
+                    </td>
+                    <td className="whitespace-nowrap py-2.5 pr-3 font-mono text-[#e5e5ea]">
+                      ${t1r.toFixed(2)}{' '}
+                      <span className="text-[11px] text-[#8e8e93]">(+{t1Pct.toFixed(1)}%)</span>
+                    </td>
+                    <td className="whitespace-nowrap py-2.5 pr-3 font-mono font-semibold text-[#30d158]">
+                      ${t2r.toFixed(2)}{' '}
+                      <span className="text-[11px] opacity-85">(+{t2Pct.toFixed(1)}%)</span>
+                    </td>
+                    <td className="hidden whitespace-nowrap py-2.5 pr-3 font-mono text-[#64d2ff] lg:table-cell">
+                      ${t3r.toFixed(2)}{' '}
+                      <span className="text-[11px] opacity-80">(+{t3Pct.toFixed(1)}%)</span>
+                    </td>
+                    <td className="whitespace-nowrap py-2.5">
+                      <button
+                        type="button"
+                        onClick={() => onSendToCalc(c.symbol, 'VCP_SWING', entry, stop)}
+                        className="btn-apple-primary rounded-full px-3 py-1 text-[11px] font-bold"
+                      >
+                        {tr(lang, '算股數', 'Size')}
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -445,16 +479,21 @@ export function ScreenerTab({
         <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
           {scList.map((m) => {
             const dil = m.dilution || {};
+            const px = Number(m.price || 0);
             const estStop =
-              m.day_low && m.day_low < m.price && (m.price - m.day_low) / m.price <= 0.1
+              m.day_low && m.day_low < px && (px - m.day_low) / px <= 0.1
                 ? Number(m.day_low)
-                : Number((m.price * 0.92).toFixed(2));
+                : Number((px * 0.92).toFixed(2));
+            const risk = Math.max(0.01, px - estStop);
+            const stopPct = px > 0 ? (risk / px) * 100 : 8;
+            const t1r = px + risk;
+            const t2r = px + 2 * risk;
             return (
               <div
                 key={m.symbol}
                 className="flex flex-col justify-between rounded-2xl border border-white/10 bg-black/35 p-4"
               >
-                <div className="space-y-2">
+                <div className="space-y-2.5">
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <span className="font-mono text-lg font-bold text-white">{m.symbol}</span>
@@ -475,7 +514,7 @@ export function ScreenerTab({
                   </div>
                   <div className="flex items-baseline justify-between font-mono text-xs">
                     <span>
-                      <strong className="text-base text-white">${Number(m.price).toFixed(2)}</strong>{' '}
+                      <strong className="text-base text-white">${px.toFixed(2)}</strong>{' '}
                       <span className={m.change_pct >= 0 ? 'text-[#30d158]' : 'text-[#ff453a]'}>
                         {fmtPct(m.change_pct)}
                       </span>
@@ -483,6 +522,26 @@ export function ScreenerTab({
                     <span className="text-[#a1a1a6]">
                       {tr(lang, '量比', 'RVOL')} {m.projected_rvol ?? m.rvol}x
                     </span>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2 rounded-xl border border-white/8 bg-white/[0.03] p-2 font-mono text-[11px] tabular-nums">
+                    <div>
+                      <span className="block font-sans text-[10px] text-[#ff453a]">
+                        {tr(lang, `止損 (-${stopPct.toFixed(1)}%)`, `Stop (-${stopPct.toFixed(1)}%)`)}
+                      </span>
+                      <strong className="text-white">${estStop.toFixed(2)}</strong>
+                    </div>
+                    <div>
+                      <span className="block font-sans text-[10px] text-[#d1d1d6]">
+                        {tr(lang, '+1R 保本', '+1R BE')}
+                      </span>
+                      <strong className="text-white">${t1r.toFixed(2)}</strong>
+                    </div>
+                    <div>
+                      <span className="block font-sans text-[10px] text-[#30d158]">
+                        {tr(lang, '+2R 目標', '+2R Target')}
+                      </span>
+                      <strong className="text-[#30d158]">${t2r.toFixed(2)}</strong>
+                    </div>
                   </div>
                   <p className="text-xs text-[#a1a1a6]">{loc(lang, dil.label_zh || '')}</p>
                 </div>
@@ -496,7 +555,7 @@ export function ScreenerTab({
                   </button>
                   <button
                     type="button"
-                    onClick={() => onSendToCalc(m.symbol, 'SMALLCAP_INTRA', m.price, estStop)}
+                    onClick={() => onSendToCalc(m.symbol, 'SMALLCAP_INTRA', px, estStop)}
                     className="btn-apple-primary rounded-full px-3 py-1 text-xs font-bold"
                   >
                     {tr(lang, '算股數', 'Size')}

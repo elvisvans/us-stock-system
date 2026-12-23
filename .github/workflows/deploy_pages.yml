@@ -4,6 +4,7 @@ on:
   push:
     branches: ["main"]
     paths:
+      - "web-react/**"
       - "web/**"
       - "build_pages.py"
       - "config.json"
@@ -29,14 +30,30 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: "web-react/package-lock.json"
+
+      - name: Build Apple Liquid Glass React Dashboard
+        run: |
+          npm ci --prefix web-react
+          npm run build --prefix web-react
+
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      - name: Build static dashboard bundle (with fallback snapshots)
+      - name: Assemble Pages bundle with live-data fallback snapshots
         run: |
-          python build_pages.py --out _site --no-history
+          rm -rf _site
+          mkdir -p _site/data
+          cp -r web-react/dist/. _site/
+          touch _site/.nojekyll
+          python build_pages.py --out _site/data --data-only --no-history
           if git fetch origin live-data --depth=1 2>/dev/null; then
             for f in deemer_etf_latest.json minervini_vcp_latest.json smallcap_radar_latest.json buy_opportunities_latest.json macro_desk_latest.json portfolio_technicals_latest.json signal_ledger.json scan_history.json manifest.json; do
               git show "origin/live-data:$f" > "_site/data/$f" 2>/dev/null || true

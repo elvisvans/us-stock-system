@@ -207,8 +207,12 @@ export default function App() {
   useEffect(() => {
     loadSnapshot(false);
     fetchLiveCrypto();
-    const id = window.setInterval(fetchLiveCrypto, 10000);
-    return () => window.clearInterval(id);
+    const cryptoTimer = window.setInterval(fetchLiveCrypto, 10000);
+    const snapTimer = window.setInterval(() => loadSnapshot(false), 120000);
+    return () => {
+      window.clearInterval(cryptoTimer);
+      window.clearInterval(snapTimer);
+    };
   }, [loadSnapshot, fetchLiveCrypto]);
 
   useEffect(() => {
