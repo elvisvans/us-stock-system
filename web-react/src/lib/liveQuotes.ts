@@ -145,6 +145,9 @@ export function applyLiveQuotesToData(
         vcp_buys: Array.isArray(bo.vcp_buys)
           ? bo.vcp_buys.map((p: any) => patchPriceItem(p, quotes, 'ret_1d'))
           : bo.vcp_buys,
+        pullback_buys: Array.isArray(bo.pullback_buys)
+          ? bo.pullback_buys.map((p: any) => patchPriceItem(p, quotes, 'ret_1d'))
+          : bo.pullback_buys,
         smallcap_buys: Array.isArray(bo.smallcap_buys)
           ? bo.smallcap_buys.map((p: any) => patchPriceItem(p, quotes, 'ret_1d'))
           : bo.smallcap_buys,

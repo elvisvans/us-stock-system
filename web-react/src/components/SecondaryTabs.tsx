@@ -4,8 +4,14 @@ import { BentoGrid, BentoGridItem } from './ui/BentoGrid';
 import { DirectionAwareTabs, type DirectionTabItem } from './ui/DirectionAwareTabs';
 import { SlidingNumber } from './ui/SlidingNumber';
 import { loc, tr } from '../lib/i18n';
-import { fmtCompactUsd, fmtHktShort, fmtHktTime, fmtPct, fmtUsd } from '../lib/risk';
-import type { FreshScanItem, Lang, TerminalData, TradeRecord } from '../types/trading';
+import {
+  computeCappedPositionSize,
+  getCandidateDollarVolM,
+  getCandidateLukTier,
+  isCandidatePullback,
+} from '../lib/martinLuk';
+import { fmtCompactUsd, fmtHktShort, fmtPct, fmtUsd } from '../lib/risk';
+import type { ChartInterval, FreshScanItem, Lang, TerminalData, TradeRecord } from '../types/trading';
 
 /* =========================================================================
    TAB 2: LIVE PULSE (Direction-Aware 4 Sessions + Macro Calendar)
@@ -246,12 +252,14 @@ export function ScreenerTab({
 }: {
   lang: Lang;
   data: TerminalData;
-  onOpenChart: (sym: string) => void;
+  onOpenChart: (sym: string, interval?: ChartInterval) => void;
   onSendToCalc: (sym: string, engine: string, entry: number, stop: number) => void;
 }) {
   const [subTab, setSubTab] = useState('sectors');
   const [hmMetric, setHmMetric] = useState<'ret_20d' | 'ret_1d' | 'ret_40d' | 'deemer_score'>('ret_20d');
   const [etfQuery, setEtfQuery] = useState('');
+  const [tierFilter, setTierFilter] = useState<'ALL' | 'LEADING' | 'AVERAGE' | 'LAGGING' | 'PULLBACK'>('ALL');
+  const [liquidOnly, setLiquidOnly] = useState(false);
 
   const ranks: any[] = data.etf_scan?.rankings || [];
   const bySym = useMemo(() => Object.fromEntries(ranks.map((r) => [r.symbol, r])), [ranks]);
@@ -277,7 +285,41 @@ export function ScreenerTab({
     [etfQuery, ranks]
   );
 
-  const vcpList: any[] = (data.vcp_scan?.candidates || []).slice(0, 30);
+  const rawVcpList: any[] = data.vcp_scan?.candidates || [];
+  const enrichedVcp = useMemo(
+    () =>
+      rawVcpList.map((c) => ({
+        ...c,
+        _tier: getCandidateLukTier(c),
+        _advM: getCandidateDollarVolM(c),
+        _isPullback: isCandidatePullback(c),
+      })),
+    [rawVcpList]
+  );
+
+  const tierCounts = useMemo(
+    () => ({
+      ALL: enrichedVcp.length,
+      LEADING: enrichedVcp.filter((c) => c._tier === 'LEADING').length,
+      AVERAGE: enrichedVcp.filter((c) => c._tier === 'AVERAGE').length,
+      LAGGING: enrichedVcp.filter((c) => c._tier === 'LAGGING').length,
+      PULLBACK: enrichedVcp.filter((c) => c._isPullback).length,
+    }),
+    [enrichedVcp]
+  );
+
+  const vcpList: any[] = useMemo(
+    () =>
+      enrichedVcp
+        .filter((c) => {
+          if (liquidOnly && c._advM < 50) return false;
+          if (tierFilter === 'PULLBACK') return c._isPullback;
+          if (tierFilter !== 'ALL') return c._tier === tierFilter;
+          return true;
+        })
+        .slice(0, 35),
+    [enrichedVcp, liquidOnly, tierFilter]
+  );
   const scList: any[] = data.smallcap_scan?.movers || [];
 
   const subTabs: DirectionTabItem[] = [
@@ -387,87 +429,169 @@ export function ScreenerTab({
     },
     {
       id: 'breakouts',
-      label: tr(lang, '波段突破股池', 'Swing Breakouts'),
-      count: vcpList.length,
+      label: tr(lang, '波段突破與領頭股池', 'Breakouts & 3-Tier Leaders'),
+      count: enrichedVcp.length,
       content: (
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-xs tabular-nums">
-            <thead>
-              <tr className="border-b border-white/10 text-left font-mono text-[10px] uppercase text-[#8e8e93]">
-                <th className="py-2 pr-3">{tr(lang, '代號', 'Ticker')}</th>
-                <th className="py-2 pr-3">{tr(lang, '綜合評分', 'Score')}</th>
-                <th className="py-2 pr-3">{tr(lang, '現價', 'Price')}</th>
-                <th className="py-2 pr-3">{tr(lang, '突破進場價', 'Entry')}</th>
-                <th className="py-2 pr-3">{tr(lang, '止損 (-1R)', 'Stop (-1R)')}</th>
-                <th className="py-2 pr-3">{tr(lang, '+1R 保本', '+1R BE')}</th>
-                <th className="py-2 pr-3">{tr(lang, '+2R 目標', '+2R Target')}</th>
-                <th className="hidden py-2 pr-3 lg:table-cell">{tr(lang, '+3R 延伸', '+3R Runner')}</th>
-                <th className="py-2">{tr(lang, '操作', 'Action')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {vcpList.map((c) => {
-                const entry = Number(c.pivot_buy || c.price || 0);
-                const stop = Number(c.suggested_stop || entry * 0.94);
-                const risk = Math.max(0.01, entry - stop);
-                const stopPct = entry > 0 ? (risk / entry) * 100 : Number(c.stop_dist_pct || 0);
-                const t1r = entry + risk;
-                const t2r = c.target_2r != null ? Number(c.target_2r) : entry + 2 * risk;
-                const t3r = c.target_3r != null ? Number(c.target_3r) : entry + 3 * risk;
-                const t1Pct = entry > 0 ? ((t1r - entry) / entry) * 100 : stopPct;
-                const t2Pct = entry > 0 ? ((t2r - entry) / entry) * 100 : stopPct * 2;
-                const t3Pct = entry > 0 ? ((t3r - entry) / entry) * 100 : stopPct * 3;
-                return (
-                  <tr key={c.symbol} className="border-b border-white/6 hover:bg-white/[0.03]">
-                    <td className="whitespace-nowrap py-2.5 pr-3 font-mono font-bold text-white">
-                      {c.symbol}
-                      <button
-                        type="button"
-                        onClick={() => onOpenChart(c.symbol)}
-                        className="ml-1.5 inline-flex h-5 w-5 items-center justify-center rounded-full border border-white/15 bg-white/6 text-[#64d2ff]"
-                      >
-                        <LineChart className="h-3 w-3" />
-                      </button>
-                    </td>
-                    <td className="whitespace-nowrap py-2.5 pr-3 font-mono text-[#64d2ff]">
-                      {c.vcp_score} (RS {c.rs_rank})
-                    </td>
-                    <td className="whitespace-nowrap py-2.5 pr-3 font-mono text-white">
-                      ${Number(c.price).toFixed(2)}
-                    </td>
-                    <td className="whitespace-nowrap py-2.5 pr-3 font-mono font-bold text-white">
-                      ${entry.toFixed(2)}
-                    </td>
-                    <td className="whitespace-nowrap py-2.5 pr-3 font-mono text-[#ff453a]">
-                      ${stop.toFixed(2)}{' '}
-                      <span className="text-[11px] opacity-85">(-{stopPct.toFixed(1)}%)</span>
-                    </td>
-                    <td className="whitespace-nowrap py-2.5 pr-3 font-mono text-[#e5e5ea]">
-                      ${t1r.toFixed(2)}{' '}
-                      <span className="text-[11px] text-[#8e8e93]">(+{t1Pct.toFixed(1)}%)</span>
-                    </td>
-                    <td className="whitespace-nowrap py-2.5 pr-3 font-mono font-semibold text-[#30d158]">
-                      ${t2r.toFixed(2)}{' '}
-                      <span className="text-[11px] opacity-85">(+{t2Pct.toFixed(1)}%)</span>
-                    </td>
-                    <td className="hidden whitespace-nowrap py-2.5 pr-3 font-mono text-[#64d2ff] lg:table-cell">
-                      ${t3r.toFixed(2)}{' '}
-                      <span className="text-[11px] opacity-80">(+{t3Pct.toFixed(1)}%)</span>
-                    </td>
-                    <td className="whitespace-nowrap py-2.5">
-                      <button
-                        type="button"
-                        onClick={() => onSendToCalc(c.symbol, 'VCP_SWING', entry, stop)}
-                        className="btn-apple-primary rounded-full px-3 py-1 text-[11px] font-bold"
-                      >
-                        {tr(lang, '算股數', 'Size')}
-                      </button>
-                    </td>
+        <div className="space-y-3">
+          {/* Martin Luk 50/150MA 3-Tier Filter Bar + >=$50M Liquidity Filter */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="inline-flex flex-wrap items-center gap-1 rounded-full border border-white/10 bg-black/35 p-1">
+              {(
+                [
+                  ['ALL', tr(lang, '全部', 'All'), tierCounts.ALL],
+                  ['LEADING', tr(lang, '領先 Leading', 'Leading'), tierCounts.LEADING],
+                  ['AVERAGE', tr(lang, '普通 Average', 'Average'), tierCounts.AVERAGE],
+                  ['LAGGING', tr(lang, '落後 Lagging', 'Lagging'), tierCounts.LAGGING],
+                  ['PULLBACK', tr(lang, '回調低吸', 'Pullbacks'), tierCounts.PULLBACK],
+                ] as const
+              ).map(([tid, lbl, cnt]) => (
+                <button
+                  key={tid}
+                  type="button"
+                  data-luk-tier={tid}
+                  onClick={() => setTierFilter(tid)}
+                  className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
+                    tierFilter === tid
+                      ? 'bg-white/16 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]'
+                      : 'text-[#8e8e93] hover:text-white'
+                  }`}
+                >
+                  {lbl} <span className="font-mono text-[10px] opacity-75">({cnt})</span>
+                </button>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              id="btn-liquid-50m"
+              onClick={() => setLiquidOnly((v) => !v)}
+              className={`rounded-full border px-3 py-1 font-mono text-[11px] font-semibold transition ${
+                liquidOnly
+                  ? 'border-[#30d158]/60 bg-[#30d158]/18 text-[#30d158]'
+                  : 'border-white/12 bg-white/[0.04] text-[#a1a1a6] hover:text-white'
+              }`}
+            >
+              {liquidOnly ? '✓ ' : ''}
+              {tr(lang, '活躍成交額 ≥ $50M/日', 'Liquid ≥ $50M/day')}
+            </button>
+          </div>
+
+          <div className="overflow-x-auto">
+            {vcpList.length === 0 ? (
+              <p className="py-4 text-xs text-[#8e8e93]">
+                {tr(lang, '目前篩選條件下無符合個股，可放寬分層或成交額條件。', 'No stocks match this tier/liquidity filter.')}
+              </p>
+            ) : (
+              <table className="w-full border-collapse text-xs tabular-nums">
+                <thead>
+                  <tr className="border-b border-white/10 text-left font-mono text-[10px] uppercase text-[#8e8e93]">
+                    <th className="py-2 pr-3">{tr(lang, '代號', 'Ticker')}</th>
+                    <th className="py-2 pr-3">{tr(lang, '50/150 分層', 'Tier')}</th>
+                    <th className="hidden py-2 pr-3 md:table-cell">{tr(lang, '日成交額', 'ADV')}</th>
+                    <th className="py-2 pr-3">{tr(lang, '現價', 'Price')}</th>
+                    <th className="py-2 pr-3">{tr(lang, '參考進場', 'Entry')}</th>
+                    <th className="py-2 pr-3">{tr(lang, '止損 (-1R)', 'Stop (-1R)')}</th>
+                    <th className="py-2 pr-3">{tr(lang, '+1R 保本', '+1R BE')}</th>
+                    <th className="py-2 pr-3">{tr(lang, '+2R 目標', '+2R Target')}</th>
+                    <th className="hidden py-2 pr-3 xl:table-cell">{tr(lang, '+3R 延伸', '+3R Runner')}</th>
+                    <th className="py-2">{tr(lang, '操作', 'Action')}</th>
                   </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                </thead>
+                <tbody>
+                  {vcpList.map((c) => {
+                    const isPbMode = tierFilter === 'PULLBACK' && c.pullback_setup?.qualified;
+                    const entry = Number(isPbMode ? c.pullback_setup.entry_price : c.pivot_buy || c.price || 0);
+                    const stop = Number(isPbMode ? c.pullback_setup.stop_price : c.suggested_stop || entry * 0.94);
+                    const risk = Math.max(0.01, entry - stop);
+                    const stopPct = entry > 0 ? (risk / entry) * 100 : Number(c.stop_dist_pct || 0);
+                    const t1r = entry + risk;
+                    const t2r = !isPbMode && c.target_2r != null ? Number(c.target_2r) : entry + 2 * risk;
+                    const t3r = !isPbMode && c.target_3r != null ? Number(c.target_3r) : entry + 3 * risk;
+                    const t1Pct = entry > 0 ? ((t1r - entry) / entry) * 100 : stopPct;
+                    const t2Pct = entry > 0 ? ((t2r - entry) / entry) * 100 : stopPct * 2;
+                    const t3Pct = entry > 0 ? ((t3r - entry) / entry) * 100 : stopPct * 3;
+                    const tierCls =
+                      c._tier === 'LEADING'
+                        ? 'border-[#30d158]/40 bg-[#30d158]/14 text-[#30d158]'
+                        : c._tier === 'AVERAGE'
+                          ? 'border-[#ffd60a]/40 bg-[#ffd60a]/12 text-[#ffd60a]'
+                          : 'border-[#ff453a]/35 bg-[#ff453a]/12 text-[#ff453a]';
+                    const tierTxt =
+                      c._tier === 'LEADING'
+                        ? tr(lang, '領先', 'Lead')
+                        : c._tier === 'AVERAGE'
+                          ? tr(lang, '普通', 'Avg')
+                          : tr(lang, '落後', 'Lag');
+
+                    return (
+                      <tr key={c.symbol} className="border-b border-white/6 hover:bg-white/[0.03]">
+                        <td className="whitespace-nowrap py-2.5 pr-3 font-mono font-bold text-white">
+                          <span className="inline-flex items-center gap-1.5">
+                            <span>{c.symbol}</span>
+                            <button
+                              type="button"
+                              onClick={() => onOpenChart(c.symbol, 'D')}
+                              title={tr(lang, '日線圖', 'Daily Chart')}
+                              className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-white/15 bg-white/6 text-[#64d2ff]"
+                            >
+                              <LineChart className="h-3 w-3" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => onOpenChart(c.symbol, '15')}
+                              title={tr(lang, '15分鐘圖', '15m Chart')}
+                              className="rounded border border-white/12 bg-white/5 px-1 py-0.2 font-mono text-[9px] text-[#a1a1a6] hover:border-[#64d2ff] hover:text-white"
+                            >
+                              15m
+                            </button>
+                          </span>
+                        </td>
+                        <td className="whitespace-nowrap py-2.5 pr-3">
+                          <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${tierCls}`}>
+                            {tierTxt} · RS {Math.round(Number(c.rs_rank || 0))}
+                          </span>
+                        </td>
+                        <td className="hidden whitespace-nowrap py-2.5 pr-3 font-mono text-[#a1a1a6] md:table-cell">
+                          ${Math.round(c._advM)}M
+                        </td>
+                        <td className="whitespace-nowrap py-2.5 pr-3 font-mono text-white">
+                          ${Number(c.price).toFixed(2)}
+                        </td>
+                        <td className="whitespace-nowrap py-2.5 pr-3 font-mono font-bold text-white">
+                          ${entry.toFixed(2)}
+                        </td>
+                        <td className="whitespace-nowrap py-2.5 pr-3 font-mono text-[#ff453a]">
+                          ${stop.toFixed(2)}{' '}
+                          <span className="text-[11px] opacity-85">(-{stopPct.toFixed(1)}%)</span>
+                        </td>
+                        <td className="whitespace-nowrap py-2.5 pr-3 font-mono text-[#e5e5ea]">
+                          ${t1r.toFixed(2)}{' '}
+                          <span className="text-[11px] text-[#8e8e93]">(+{t1Pct.toFixed(1)}%)</span>
+                        </td>
+                        <td className="whitespace-nowrap py-2.5 pr-3 font-mono font-semibold text-[#30d158]">
+                          ${t2r.toFixed(2)}{' '}
+                          <span className="text-[11px] opacity-85">(+{t2Pct.toFixed(1)}%)</span>
+                        </td>
+                        <td className="hidden whitespace-nowrap py-2.5 pr-3 font-mono text-[#64d2ff] xl:table-cell">
+                          ${t3r.toFixed(2)}{' '}
+                          <span className="text-[11px] opacity-80">(+{t3Pct.toFixed(1)}%)</span>
+                        </td>
+                        <td className="whitespace-nowrap py-2.5">
+                          <button
+                            type="button"
+                            onClick={() => onSendToCalc(c.symbol, isPbMode ? 'PULLBACK_RECLAIM' : 'VCP_SWING', entry, stop)}
+                            className="btn-apple-primary rounded-full px-3 py-1 text-[11px] font-bold"
+                          >
+                            {tr(lang, '算股數', 'Size')}
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            )}
+          </div>
         </div>
       ),
     },
@@ -590,6 +714,7 @@ export function ScreenerTab({
 export function TrackRecordToolsTab({
   lang,
   data,
+  accountEquityUsd,
   riskBudgetUsd,
   onChangeRiskBudget,
   trades,
@@ -601,6 +726,7 @@ export function TrackRecordToolsTab({
 }: {
   lang: Lang;
   data: TerminalData;
+  accountEquityUsd: number;
   riskBudgetUsd: number;
   onChangeRiskBudget: (val: number) => void;
   trades: TradeRecord[];
@@ -611,6 +737,7 @@ export function TrackRecordToolsTab({
   onDeleteTrade: (id: number) => void;
 }) {
   const [notes, setNotes] = useState('');
+  const [maxPosPct, setMaxPosPct] = useState<number>(25);
   const led = data.signal_ledger || {};
   const allStats = (led.by_engine || []).find((x: any) => x.engine === 'ALL') || {};
   const reg = data.etf_scan?.regime;
@@ -620,8 +747,17 @@ export function TrackRecordToolsTab({
   const validCalc = Number.isFinite(entryNum) && Number.isFinite(stopNum) && entryNum > stopNum && stopNum > 0;
   const riskPerShare = validCalc ? entryNum - stopNum : 0;
   const stopPct = validCalc ? ((entryNum - stopNum) / entryNum) * 100 : 0;
-  const recShares = validCalc ? Math.max(1, Math.floor(riskBudgetUsd / riskPerShare)) : 0;
-  const investedUsd = validCalc ? Math.round(recShares * entryNum) : 0;
+  const sizing = validCalc
+    ? computeCappedPositionSize({
+        riskBudgetUsd,
+        accountEquityUsd,
+        maxPosPct,
+        entry: entryNum,
+        stop: stopNum,
+      })
+    : null;
+  const recShares = sizing?.shares ?? 0;
+  const investedUsd = sizing?.investedUsd ?? 0;
   const t1Px = validCalc ? entryNum + 2 * riskPerShare : 0;
   const t2Px = validCalc ? entryNum + 3 * riskPerShare : 0;
 
@@ -639,7 +775,7 @@ export function TrackRecordToolsTab({
       initial_stop: Number(stopNum.toFixed(2)),
       current_stop: Number(stopNum.toFixed(2)),
       shares: recShares,
-      initial_risk_usd: Math.round(recShares * riskPerShare),
+      initial_risk_usd: sizing ? sizing.actualRiskUsd : Math.round(recShares * riskPerShare),
       realized_pnl: 0,
       return_pct: 0,
       r_multiple: 0,
@@ -650,6 +786,27 @@ export function TrackRecordToolsTab({
   };
 
   const openTrades = trades.filter((t) => t.status === 'OPEN');
+  const openInvestedUsd = openTrades.reduce((acc, t) => acc + t.entry_price * t.shares, 0);
+  const openInvestedPct = accountEquityUsd > 0 ? Math.round((openInvestedUsd / accountEquityUsd) * 1000) / 10 : 0;
+  const openRiskUsd = openTrades.reduce(
+    (acc, t) => acc + Math.max(0, (t.entry_price - t.current_stop) * t.shares),
+    0
+  );
+  const countGuard =
+    openTrades.length > 10
+      ? {
+          cls: 'border-[#ff453a]/50 bg-[#ff453a]/15 text-[#ff453a]',
+          text: tr(lang, `持倉過散 (${openTrades.length} 檔) · 嚴防大市跳空重傷`, `Over-Diversified (${openTrades.length}) · Gap Risk!`),
+        }
+      : openTrades.length >= 7
+        ? {
+            cls: 'border-[#ffd60a]/50 bg-[#ffd60a]/15 text-[#ffd60a]',
+            text: tr(lang, `持倉偏多 (${openTrades.length} 檔) · 控制總曝險`, `Elevated Count (${openTrades.length}) · Watch Gaps`),
+          }
+        : {
+            cls: 'border-[#30d158]/40 bg-[#30d158]/14 text-[#30d158]',
+            text: tr(lang, `集中可控 (${openTrades.length} / 6 檔)`, `Focused (${openTrades.length} / 6)`),
+          };
 
   return (
     <div className="space-y-6">
@@ -706,16 +863,67 @@ export function TrackRecordToolsTab({
         </BentoGrid>
       </section>
 
-      {/* Plain-Language Risk Sizing Calculator + Personal Trade Log */}
+      {/* Plain-Language Risk Sizing Calculator (0.3%/0.5% + 25% Single-Stock Cap) + Personal Trade Log */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <div className="apple-glass rounded-[24px] p-5 space-y-4">
-          <div>
-            <h3 className="text-base font-bold text-white">
-              {tr(lang, '白話風險算倉器（通用任意券商）', 'Broker-Agnostic Risk Sizer')}
-            </h3>
-            <p className="text-xs text-[#8e8e93]">
-              {tr(lang, '輸入想買的價位與止損價，系統依你的單筆最大可承受虧損算出精準股數', 'Enter entry & stop to size shares cleanly to your exact max dollar risk')}
-            </p>
+        <div id="risk-sizer-card" className="apple-glass rounded-[24px] p-5 space-y-4">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h3 className="text-base font-bold text-white">
+                {tr(lang, '精細風險算倉器（含單股倉位封頂）', 'Precision Risk Sizer (Single-Stock Cap)')}
+              </h3>
+              <p className="text-xs text-[#8e8e93]">
+                {tr(
+                  lang,
+                  `總資金基準 $${accountEquityUsd.toLocaleString('en-US')}（右上 ⚙ 可改）· 窄止損自動受單股上限保護`,
+                  `Account base $${accountEquityUsd.toLocaleString('en-US')} (edit in ⚙) · tight stops auto-capped`
+                )}
+              </p>
+            </div>
+          </div>
+
+          {/* Quick Risk % Presets (0.3% / 0.5% / 1.0%) + Single-Position Cap (22% / 25% / 30%) */}
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/10 bg-black/35 px-3.5 py-2.5 text-xs">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px] text-[#a1a1a6]">{tr(lang, '單筆風險快捷：', 'Risk %:')}</span>
+              {[0.3, 0.5, 1.0].map((pct) => {
+                const usd = Math.max(50, Math.round(accountEquityUsd * (pct / 100)));
+                const isAct = Math.abs(riskBudgetUsd - usd) <= 25;
+                return (
+                  <button
+                    key={pct}
+                    type="button"
+                    data-risk-preset={pct}
+                    onClick={() => onChangeRiskBudget(usd)}
+                    className={`rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-semibold transition ${
+                      isAct
+                        ? 'border-[#0a84ff]/70 bg-[#0a84ff]/25 text-white'
+                        : 'border-white/12 bg-white/[0.04] text-[#a1a1a6] hover:text-white'
+                    }`}
+                  >
+                    {pct}%
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px] text-[#a1a1a6]">{tr(lang, '單股上限：', 'Max Pos:')}</span>
+              {[22, 25, 30].map((cap) => (
+                <button
+                  key={cap}
+                  type="button"
+                  data-pos-cap={cap}
+                  onClick={() => setMaxPosPct(cap)}
+                  className={`rounded-full border px-2 py-0.5 font-mono text-[11px] font-semibold transition ${
+                    maxPosPct === cap
+                      ? 'border-[#ffd60a]/60 bg-[#ffd60a]/20 text-[#ffd60a]'
+                      : 'border-white/12 bg-white/[0.04] text-[#a1a1a6] hover:text-white'
+                  }`}
+                >
+                  {cap}%
+                </button>
+              ))}
+            </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3 text-xs">
@@ -762,8 +970,17 @@ export function TrackRecordToolsTab({
             </label>
           </div>
 
-          {validCalc && (
+          {validCalc && sizing && (
             <div className="space-y-3 rounded-2xl border border-[#0a84ff]/30 bg-black/45 p-4">
+              {sizing.capped && (
+                <div className="rounded-xl border border-[#ffd60a]/45 bg-[#ffd60a]/12 px-3 py-2 text-xs font-semibold text-[#ffd60a]">
+                  {tr(
+                    lang,
+                    `已受 ${maxPosPct}% 單股倉位上限封頂（因止損夠窄，實際單筆風險降為 $${sizing.actualRiskUsd.toLocaleString('en-US')} / ${sizing.actualRiskPct}%）`,
+                    `Capped at ${maxPosPct}% single-stock limit — actual dollar risk reduced to $${sizing.actualRiskUsd.toLocaleString('en-US')} (${sizing.actualRiskPct}%)`
+                  )}
+                </div>
+              )}
               <div className="grid grid-cols-2 gap-3 font-mono text-xs sm:grid-cols-4">
                 <div>
                   <span className="block font-sans text-[11px] text-[#8e8e93]">{tr(lang, '建議股數', 'Shares')}</span>
@@ -772,7 +989,9 @@ export function TrackRecordToolsTab({
                   </strong>
                 </div>
                 <div>
-                  <span className="block font-sans text-[11px] text-[#8e8e93]">{tr(lang, '約需投入', 'Cost')}</span>
+                  <span className="block font-sans text-[11px] text-[#8e8e93]">
+                    {tr(lang, `投入 (${sizing.posPctOfEquity}%)`, `Cost (${sizing.posPctOfEquity}%)`)}
+                  </span>
                   <strong className="text-sm text-white">
                     <SlidingNumber value={investedUsd} prefix="$" decimals={0} />
                   </strong>
@@ -782,7 +1001,7 @@ export function TrackRecordToolsTab({
                   <strong className="text-sm text-[#ff453a]">-{stopPct.toFixed(1)}%</strong>
                 </div>
                 <div>
-                  <span className="block font-sans text-[11px] text-[#8e8e93]">{tr(lang, '目標 1 / 2', 'T1 / T2')}</span>
+                  <span className="block font-sans text-[11px] text-[#8e8e93]">{tr(lang, '+2R / +3R', '+2R / +3R')}</span>
                   <strong className="text-sm text-[#30d158]">
                     ${t1Px.toFixed(1)} / ${t2Px.toFixed(1)}
                   </strong>
@@ -803,11 +1022,27 @@ export function TrackRecordToolsTab({
           )}
         </div>
 
-        {/* Saved Open Plans */}
-        <div className="apple-glass rounded-[24px] p-5">
-          <h3 className="text-base font-bold text-white">
-            {tr(lang, `我的追蹤中部位 (${openTrades.length})`, `My Active Plans (${openTrades.length})`)}
-          </h3>
+        {/* Saved Open Plans + Position Count Guard (Prevents 15-stock gap wipeout) */}
+        <div id="active-plans-card" className="apple-glass rounded-[24px] p-5 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-base font-bold text-white">
+              {tr(lang, `我的追蹤中部位 (${openTrades.length})`, `My Active Plans (${openTrades.length})`)}
+            </h3>
+            <span className={`rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-bold ${countGuard.cls}`}>
+              {countGuard.text}
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-white/8 bg-black/32 px-3 py-2 font-mono text-[11px] text-[#a1a1a6]">
+            <span>
+              {tr(lang, '總持倉曝險：', 'Invested: ')}
+              <strong className="text-white">{openInvestedPct}%</strong>
+            </span>
+            <span className="text-white/20">|</span>
+            <span>
+              {tr(lang, '總開放風險：', 'Open Risk: ')}
+              <strong className="text-[#ff453a]">{fmtUsd(openRiskUsd)}</strong>
+            </span>
+          </div>
           {openTrades.length === 0 ? (
             <p className="mt-4 text-xs text-[#8e8e93]">
               {tr(lang, '尚未記錄任何部位。點任一機會卡上的「細算倉位 →」即可自動帶入。', 'No saved plans yet. Click "Full Sizer →" on any idea card to prefill.')}

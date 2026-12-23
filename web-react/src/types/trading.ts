@@ -1,5 +1,7 @@
 export type Lang = 'zh' | 'en';
 export type MainTabId = 'brief' | 'pulse' | 'screener' | 'track';
+export type LukTier = 'LEADING' | 'AVERAGE' | 'LAGGING';
+export type ChartInterval = 'D' | '15' | '60';
 
 export interface AccountConfig {
   account: {
@@ -107,6 +109,9 @@ export interface BuyPick {
   futu_spread_pct?: number | null;
   futu_main_flow_usd?: number | null;
   futu_main_flow_tone?: string | null;
+  luk_tier?: LukTier;
+  reclaim_ma?: string;
+  avg_dollar_vol_m?: number | null;
 }
 
 export interface FreshScanItem {

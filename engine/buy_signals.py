@@ -78,6 +78,7 @@ def generate_buy_opportunities(
         )
 
     vcp_buys: List[Dict[str, Any]] = []
+    pullback_buys: List[Dict[str, Any]] = []
     etf_buys: List[Dict[str, Any]] = []
     smallcap_buys: List[Dict[str, Any]] = []
     avoid_traps: List[Dict[str, Any]] = []
@@ -248,6 +249,86 @@ def generate_buy_opportunities(
         ),
         reverse=True,
     )
+
+    # ------------------------------------------------------------------
+    # 1B. Martin Luk Pullback & Short-MA Reclaim Setups (Tight-Stop Core)
+    # ------------------------------------------------------------------
+    pb_pool = vcp_res.get("pullback_candidates") or [
+        c for c in vcp_res.get("candidates", []) if (c.get("pullback_setup") or {}).get("qualified")
+    ]
+    for c in pb_pool:
+        pb = c.get("pullback_setup") or {}
+        if not pb.get("qualified") or c.get("earnings_warning"):
+            continue
+        sym = c["symbol"]
+        entry_px = float(pb.get("entry_price") or c["price"])
+        stop_px = float(pb.get("stop_price") or round(entry_px * 0.96, 2))
+        if stop_px >= entry_px:
+            stop_px = round(entry_px * 0.96, 2)
+        risk_sh = max(0.01, entry_px - stop_px)
+        stop_pct = round((risk_sh / entry_px) * 100.0, 2)
+        reclaim_ma = pb.get("reclaim_ma") or "9/10 EMA"
+        adv_m = c.get("avg_dollar_vol_m")
+        if adv_m is None and c.get("avg_vol_50d_k") is not None:
+            adv_m = round((float(c["avg_vol_50d_k"]) * 1000.0 * entry_px) / 1e6, 1)
+
+        sizing = calculate_position_size(
+            engine_type="VCP_SWING",
+            entry_price=entry_px,
+            stop_price=stop_px,
+            symbol=sym,
+            exposure_level=max(1, rec_level) if light != "RED" else 0,
+            cfg=cfg,
+        )
+        pb_conf = min(
+            99.0,
+            round(float(pb.get("pullback_score") or c.get("vcp_score") or 65.0) - (14.0 if light == "RED" else 0.0), 1),
+        )
+        pb_reasons = [
+            pb.get("reason_zh") or f"強勢領頭股回踩並收回 {reclaim_ma}，止損空間僅 -{stop_pct:.1f}%",
+            f"RS 相對強度 {float(c.get('rs_rank', 0)):.0f} ｜ 結構分層 {c.get('luk_tier', 'LEADING')}（價 > 50MA > 150MA）",
+            "建議切至 TradingView 15m 圖確認收回低點微調窄止損，單股倉位上限 ≤ 25%",
+        ]
+        if c.get("sector_aligned"):
+            via = c.get("aligned_via") or c.get("sector_etf")
+            pb_reasons.append(f"★ 板塊共振：所屬 {via} 位列 Deemer 前 5 強勢領頭 ETF")
+
+        pullback_buys.append(
+            {
+                "symbol": sym,
+                "name": c.get("name", sym),
+                "engine_type": "PULLBACK_RECLAIM",
+                "broker": cfg["account"].get("core_swing_broker", "IBKR"),
+                "horizon": "回調波段 3 天 – 3 週",
+                "action_code": "WATCH_PULLBACK" if light == "RED" else "BUY_PULLBACK",
+                "action_zh": f"紅燈回調觀察 ({reclaim_ma})" if light == "RED" else f"回調收回 {reclaim_ma} 低吸",
+                "confidence": pb_conf,
+                "grade": c.get("grade", "A"),
+                "price": c["price"],
+                "ret_1d": c.get("ret_1d", 0),
+                "sector_tag": f"{c.get('sector_etf', 'US')}" + (" ★" if c.get("sector_aligned") else ""),
+                "luk_tier": c.get("luk_tier", "LEADING"),
+                "reclaim_ma": reclaim_ma,
+                "avg_dollar_vol_m": adv_m,
+                "ext_21ema_atr": c.get("ext_21ema_atr"),
+                "atr_pct": c.get("atr_pct"),
+                "beta_spy": c.get("beta_spy"),
+                "entry_price": round(entry_px, 2),
+                "max_chase_limit": round(entry_px * 1.008, 2),
+                "stop_price": round(stop_px, 2),
+                "stop_dist_pct": stop_pct,
+                "target_1r": round(entry_px + risk_sh, 2),
+                "target_2r": round(entry_px + 2.0 * risk_sh, 2),
+                "target_3r": round(entry_px + 3.0 * risk_sh, 2),
+                "suggested_shares_default": sizing.get("recommended_shares", 0),
+                "order_hint": f"回調收回 {reclaim_ma} 進場 ${entry_px:.2f}，15m/3日低點止損 ${stop_px:.2f}（單股上限 ≤25%）",
+                "metrics_summary": f"RS {float(c.get('rs_rank', 0)):.0f} | 收回 {reclaim_ma} | 止損 -{stop_pct:.1f}% | 日成交額 ${adv_m or 0:.0f}M",
+                "reasons": pb_reasons,
+                "caution": "強勢拉升逢 +2R 可先鎖部分利潤，餘倉守原止損或均線避免過早全賣飛。",
+            }
+        )
+
+    pullback_buys.sort(key=lambda x: (float(x["confidence"]), -float(x["stop_dist_pct"])), reverse=True)
 
     # ------------------------------------------------------------------
     # 2. Walter Deemer Top Sector / Macro ETF Swing Opportunities (IBKR)
@@ -459,15 +540,23 @@ def generate_buy_opportunities(
         reverse=True,
     )
 
-    # Combined Top Picks (balanced across user's 85% Swing / 15% Small-Cap profile)
-    if light == "RED":
-        top_picks = (etf_buys[:4] + vcp_buys[:2] + smallcap_buys[:2])
-    else:
-        top_picks = (vcp_buys[:5] + etf_buys[:3] + smallcap_buys[:3])
+    # Combined Top Picks (balanced across Swing Breakout, Pullback Reclaim, ETF, and Small-Cap)
+    raw_top = (
+        etf_buys[:4] + pullback_buys[:2] + vcp_buys[:2] + smallcap_buys[:2]
+        if light == "RED"
+        else pullback_buys[:3] + vcp_buys[:4] + etf_buys[:3] + smallcap_buys[:2]
+    )
+    top_picks = []
+    seen_top_syms: set[str] = set()
+    for item in raw_top:
+        s = item["symbol"]
+        if s not in seen_top_syms:
+            seen_top_syms.add(s)
+            top_picks.append(item)
     top_picks.sort(
         key=lambda x: (
             float(x["confidence"]),
-            2 if x.get("engine_type") == "ETF_DEEMER" else (1 if x.get("engine_type") == "VCP_SWING" else 0),
+            2 if x.get("engine_type") in ("ETF_DEEMER", "PULLBACK_RECLAIM") else (1 if x.get("engine_type") == "VCP_SWING" else 0),
             -float(x.get("stop_dist_pct") or 99),
             x["symbol"],
         ),
@@ -540,6 +629,7 @@ def generate_buy_opportunities(
         })
 
     vcp_shown = vcp_buys[:12]
+    pb_shown = pullback_buys[:12]
     etf_shown = etf_buys[:7]
     sc_shown = smallcap_buys[:12]
     traps_shown = avoid_traps[:16]
@@ -552,7 +642,7 @@ def generate_buy_opportunities(
         or str(vcp_res.get("mode") or "").lower() == "demo"
         or str(sc_res.get("mode") or "").lower() == "demo"
     )
-    all_pick_lists = (top_picks, vcp_shown, etf_shown, sc_shown, rs_early_leaders)
+    all_pick_lists = (top_picks, vcp_shown, pb_shown, etf_shown, sc_shown, rs_early_leaders)
     all_symbols: List[str] = []
     seen_syms: set[str] = set()
     for plist in all_pick_lists:
@@ -652,8 +742,9 @@ def generate_buy_opportunities(
             "top_sectors": top_sec_names,
         },
         "counts": {
-            "total_buy_ideas": len(vcp_shown) + len(etf_shown) + len(sc_shown),
+            "total_buy_ideas": len(vcp_shown) + len(pb_shown) + len(etf_shown) + len(sc_shown),
             "vcp_buys": len(vcp_shown),
+            "pullback_buys": len(pb_shown),
             "etf_buys": len(etf_shown),
             "smallcap_buys": len(sc_shown),
             "rs_early_leaders": len(rs_early_leaders),
@@ -662,6 +753,7 @@ def generate_buy_opportunities(
         },
         "top_picks": top_picks,
         "vcp_buys": vcp_shown,
+        "pullback_buys": pb_shown,
         "etf_buys": etf_shown,
         "smallcap_buys": sc_shown,
         "rs_early_leaders": rs_early_leaders,

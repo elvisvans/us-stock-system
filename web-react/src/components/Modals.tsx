@@ -2,18 +2,25 @@ import React, { useEffect, useRef, useState } from 'react';
 import { X, Star } from 'lucide-react';
 import { loc, tr } from '../lib/i18n';
 import { fmtCompactUsd, fmtPct } from '../lib/risk';
-import type { AccountConfig, Lang, TerminalData } from '../types/trading';
+import type { AccountConfig, ChartInterval, Lang, TerminalData } from '../types/trading';
 
 export function ChartModal({
   symbol,
+  initialInterval = 'D',
   lang,
   onClose,
 }: {
   symbol: string | null;
+  initialInterval?: ChartInterval;
   lang: Lang;
   onClose: () => void;
 }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const [interval, setInterval] = useState<ChartInterval>(initialInterval);
+
+  useEffect(() => {
+    setInterval(initialInterval);
+  }, [symbol, initialInterval]);
 
   useEffect(() => {
     if (!symbol || !containerRef.current) return;
@@ -36,7 +43,7 @@ export function ChartModal({
     script.textContent = JSON.stringify({
       autosize: true,
       symbol,
-      interval: 'D',
+      interval,
       timezone: 'Asia/Hong_Kong',
       theme: 'dark',
       style: '1',
@@ -51,11 +58,17 @@ export function ChartModal({
     return () => {
       host.innerHTML = '';
     };
-  }, [symbol, lang]);
+  }, [symbol, interval, lang]);
 
   if (!symbol) return null;
   const isCrypto = symbol.includes(':');
   const cleanSym = isCrypto ? symbol.split(':')[1] : symbol;
+
+  const intervals: Array<{ id: ChartInterval; label: string }> = [
+    { id: 'D', label: tr(lang, '日線 D', 'Daily') },
+    { id: '15', label: '15m' },
+    { id: '60', label: '60m' },
+  ];
 
   return (
     <div
@@ -71,6 +84,27 @@ export function ChartModal({
             <h3 className="font-mono text-lg font-bold text-white">
               {cleanSym} · {tr(lang, '即時互動 K 線圖', 'Live Interactive Chart')}
             </h3>
+            {/* Martin Luk Daily / 15m / 60m Quick Timeframe Switcher */}
+            <div
+              id="chart-interval-switch"
+              className="inline-flex items-center rounded-full border border-white/12 bg-black/45 p-0.5 font-mono text-[11px]"
+            >
+              {intervals.map((iv) => (
+                <button
+                  key={iv.id}
+                  type="button"
+                  data-chart-interval={iv.id}
+                  onClick={() => setInterval(iv.id)}
+                  className={`rounded-full px-2.5 py-0.5 font-semibold transition ${
+                    interval === iv.id
+                      ? 'bg-white/18 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]'
+                      : 'text-[#8e8e93] hover:text-white'
+                  }`}
+                >
+                  {iv.label}
+                </button>
+              ))}
+            </div>
             {!isCrypto && (
               <>
                 <a

@@ -23,6 +23,7 @@ import {
 import { computeUsMarketSession, defaultAccountConfig, fmtHktTime } from './lib/risk';
 import type {
   AccountConfig,
+  ChartInterval,
   CryptoQuote,
   Lang,
   MainTabId,
@@ -114,8 +115,12 @@ export default function App() {
     textEn: string;
   }>({ visible: false, state: 'scanning', textZh: '', textEn: '' });
   const [gearOpen, setGearOpen] = useState(false);
-  const [chartSym, setChartSym] = useState<string | null>(null);
+  const [chartState, setChartState] = useState<{ symbol: string; interval: ChartInterval } | null>(null);
   const [xrayOpen, setXrayOpen] = useState(false);
+
+  const openChart = useCallback((symbol: string, interval: ChartInterval = 'D') => {
+    setChartState({ symbol, interval });
+  }, []);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [toast, setToast] = useState<{ zh: string; en: string } | null>(null);
   const [calcDraft, setCalcDraft] = useState({
@@ -275,7 +280,7 @@ export default function App() {
       } else if (e.key === 'Escape') {
         setGearOpen(false);
         setXrayOpen(false);
-        setChartSym(null);
+        setChartState(null);
         setSettingsOpen(false);
       }
     };
@@ -624,7 +629,7 @@ export default function App() {
             <button
               key={it.sym}
               type="button"
-              onClick={() => setChartSym(it.tvSym)}
+              onClick={() => openChart(it.tvSym, 'D')}
               className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-black/35 px-2.5 py-1 font-mono text-xs transition hover:border-white/25 hover:bg-white/10"
             >
               <span className="font-semibold text-[#a1a1a6]">{it.sym}</span>
@@ -653,7 +658,7 @@ export default function App() {
               <button
                 key={c.symbol}
                 type="button"
-                onClick={() => setChartSym(c.tv_symbol)}
+                onClick={() => openChart(c.tv_symbol, 'D')}
                 className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-black/35 px-2.5 py-1 font-mono text-xs transition hover:border-white/25 hover:bg-white/10"
               >
                 <span className="font-semibold text-[#a1a1a6]">{c.symbol}</span>
@@ -719,11 +724,12 @@ export default function App() {
           <OverviewTab
             lang={lang}
             riskBudgetUsd={riskBudgetUsd}
+            accountEquityUsd={config.account.total_equity_usd}
             onChangeRiskBudget={setRiskBudgetUsd}
             data={effectiveData}
             watchlist={watchlist}
             onToggleWatchlist={toggleWatchlist}
-            onOpenChart={setChartSym}
+            onOpenChart={openChart}
             onSendToCalc={handleSendToCalc}
             onSwitchTab={setActiveTab}
             onCopyBrief={handleCopyBrief}
@@ -735,14 +741,14 @@ export default function App() {
             data={effectiveData}
             watchlist={watchlist}
             onToggleWatchlist={toggleWatchlist}
-            onOpenChart={setChartSym}
+            onOpenChart={openChart}
           />
         )}
         {activeTab === 'screener' && (
           <ScreenerTab
             lang={lang}
             data={effectiveData}
-            onOpenChart={setChartSym}
+            onOpenChart={openChart}
             onSendToCalc={handleSendToCalc}
           />
         )}
@@ -750,6 +756,7 @@ export default function App() {
           <TrackRecordToolsTab
             lang={lang}
             data={effectiveData}
+            accountEquityUsd={config.account.total_equity_usd}
             riskBudgetUsd={riskBudgetUsd}
             onChangeRiskBudget={setRiskBudgetUsd}
             trades={trades}
@@ -776,14 +783,19 @@ export default function App() {
       </footer>
 
       {/* MODALS */}
-      <ChartModal symbol={chartSym} lang={lang} onClose={() => setChartSym(null)} />
+      <ChartModal
+        symbol={chartState?.symbol ?? null}
+        initialInterval={chartState?.interval ?? 'D'}
+        lang={lang}
+        onClose={() => setChartState(null)}
+      />
       <XrayModal
         open={xrayOpen}
         lang={lang}
         data={effectiveData}
         watchlist={watchlist}
         onToggleWatchlist={toggleWatchlist}
-        onOpenChart={setChartSym}
+        onOpenChart={openChart}
         onSendToCalc={handleSendToCalc}
         onClose={() => setXrayOpen(false)}
       />
