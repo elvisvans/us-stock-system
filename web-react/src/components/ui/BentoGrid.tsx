@@ -1,5 +1,5 @@
 import React from 'react';
-import { motion } from 'motion/react';
+import { motion, useMotionTemplate, useMotionValue, useReducedMotion } from 'motion/react';
 import { cn } from '../../lib/utils';
 
 export interface BentoGridProps {
@@ -8,17 +8,12 @@ export interface BentoGridProps {
 }
 
 /**
- * Aceternity UI Bento Grid–inspired asymmetric grid container.
+ * Apple Liquid Glass Asymmetric Bento Grid (Aceternity UI–inspired).
  * Ref: https://ui.aceternity.com/components/bento-grid
  */
 export function BentoGrid({ className, children }: BentoGridProps) {
   return (
-    <div
-      className={cn(
-        'grid grid-cols-1 gap-3.5 md:grid-cols-12 auto-rows-fr',
-        className
-      )}
-    >
+    <div className={cn('grid grid-cols-1 gap-4 md:grid-cols-12 auto-rows-fr', className)}>
       {children}
     </div>
   );
@@ -26,36 +21,65 @@ export function BentoGrid({ className, children }: BentoGridProps) {
 
 export interface BentoGridItemProps {
   className?: string;
-  tone?: 'default' | 'alert' | 'caution' | 'mint' | 'violet';
+  tone?: 'default' | 'alert' | 'caution' | 'mint' | 'blue';
   interactive?: boolean;
+  featuredBeam?: boolean;
   onClick?: () => void;
   children: React.ReactNode;
 }
 
-const TONE_STYLES: Record<NonNullable<BentoGridItemProps['tone']>, string> = {
-  default:
-    'border-white/10 hover:border-cyan-400/45 before:from-cyan-400/65 before:via-violet-500/55 before:to-transparent',
+const TONE_TINTS: Record<NonNullable<BentoGridItemProps['tone']>, string> = {
+  default: 'hover:border-white/22',
   alert:
-    'border-rose-400/35 bg-gradient-to-br from-rose-950/55 via-[#121222]/85 to-[#0b0d19]/90 hover:border-rose-400/65 before:from-rose-400/80 before:via-rose-500/40 before:to-transparent',
+    'border-[#ff453a]/30 bg-gradient-to-br from-[#ff453a]/[0.11] via-[#14151c]/82 to-[#0b0c10]/90 hover:border-[#ff453a]/50',
   caution:
-    'border-amber-400/35 bg-gradient-to-br from-amber-950/40 via-[#121424]/85 to-[#0b0d19]/90 hover:border-amber-400/65 before:from-amber-400/80 before:via-amber-500/35 before:to-transparent',
+    'border-[#ffd60a]/28 bg-gradient-to-br from-[#ffd60a]/[0.09] via-[#14151c]/82 to-[#0b0c10]/90 hover:border-[#ffd60a]/48',
   mint:
-    'border-emerald-400/30 bg-gradient-to-br from-emerald-950/40 via-[#111525]/85 to-[#0b0d19]/90 hover:border-emerald-400/60 before:from-emerald-400/80 before:via-cyan-400/45 before:to-transparent',
-  violet:
-    'border-violet-400/30 bg-gradient-to-br from-violet-950/45 via-[#121426]/85 to-[#0b0d19]/90 hover:border-violet-400/60 before:from-violet-400/80 before:via-cyan-400/45 before:to-transparent',
+    'border-[#30d158]/28 bg-gradient-to-br from-[#30d158]/[0.10] via-[#14151c]/82 to-[#0b0c10]/90 hover:border-[#30d158]/50',
+  blue:
+    'border-[#0a84ff]/30 bg-gradient-to-br from-[#0a84ff]/[0.11] via-[#14151c]/82 to-[#0b0c10]/90 hover:border-[#64d2ff]/50',
+};
+
+const SPOTLIGHT_COLOR: Record<NonNullable<BentoGridItemProps['tone']>, string> = {
+  default: 'rgba(255, 255, 255, 0.09)',
+  alert: 'rgba(255, 69, 58, 0.14)',
+  caution: 'rgba(255, 214, 10, 0.13)',
+  mint: 'rgba(48, 209, 88, 0.14)',
+  blue: 'rgba(100, 210, 255, 0.15)',
 };
 
 export function BentoGridItem({
   className,
   tone = 'default',
   interactive = false,
+  featuredBeam = false,
   onClick,
   children,
 }: BentoGridItemProps) {
+  const reduced = useReducedMotion();
+  const mouseX = useMotionValue(-300);
+  const mouseY = useMotionValue(-300);
+
+  const spotlightBg = useMotionTemplate`radial-gradient(280px circle at ${mouseX}px ${mouseY}px, ${SPOTLIGHT_COLOR[tone]}, transparent 75%)`;
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (reduced) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    mouseX.set(e.clientX - rect.left);
+    mouseY.set(e.clientY - rect.top);
+  };
+
+  const handleMouseLeave = () => {
+    mouseX.set(-300);
+    mouseY.set(-300);
+  };
+
   return (
     <motion.div
-      whileHover={interactive ? { y: -2.5 } : undefined}
-      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+      whileHover={interactive && !reduced ? { y: -2.5 } : undefined}
+      transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+      onMouseMove={handleMouseMove}
+      onMouseLeave={handleMouseLeave}
       onClick={onClick}
       role={interactive ? 'button' : undefined}
       tabIndex={interactive ? 0 : undefined}
@@ -70,17 +94,20 @@ export function BentoGridItem({
           : undefined
       }
       className={cn(
-        'group/bento relative overflow-hidden rounded-2xl border bg-[#101221]/78 p-4 backdrop-blur-xl',
-        'shadow-[0_12px_34px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.07)]',
-        'transition-[border-color,box-shadow,background-color] duration-200',
-        'before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-[2px] before:bg-gradient-to-r before:opacity-75',
-        interactive &&
-          'cursor-pointer hover:bg-[#171b32]/84 hover:shadow-[0_16px_40px_rgba(0,0,0,0.52),0_0_24px_rgba(0,240,255,0.12)]',
-        TONE_STYLES[tone],
+        'apple-glass group/bento relative overflow-hidden rounded-[24px] p-5 transition-[border-color,box-shadow] duration-200',
+        interactive && 'cursor-pointer hover:shadow-[0_24px_56px_rgba(0,0,0,0.58),inset_0_1px_0_rgba(255,255,255,0.22)]',
+        TONE_TINTS[tone],
         className
       )}
     >
-      <div className="pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full bg-cyan-400/0 blur-2xl transition-all duration-300 group-hover/bento:bg-cyan-400/12" />
+      {/* Apple visionOS cursor-following specular glass sheen */}
+      {!reduced && (
+        <motion.div
+          className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover/bento:opacity-100"
+          style={{ background: spotlightBg }}
+        />
+      )}
+      {featuredBeam && !reduced && <div className="featured-beam-ring" aria-hidden="true" />}
       <div className="relative z-10 flex h-full flex-col">{children}</div>
     </motion.div>
   );

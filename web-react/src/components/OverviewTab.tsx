@@ -1,1110 +1,728 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowUpRight, Bell, CheckSquare, LineChart, RotateCcw, ShieldAlert, Star } from 'lucide-react';
+import { motion } from 'motion/react';
+import { LineChart, Lock, ShieldAlert, Sparkles, Star } from 'lucide-react';
 import { BentoGrid, BentoGridItem } from './ui/BentoGrid';
-import { DirectionAwareTabs, type DirectionTabItem } from './ui/DirectionAwareTabs';
 import { SlidingNumber } from './ui/SlidingNumber';
+import { VisualTradePlanBar } from './ui/VisualTradePlanBar';
 import { loc, tr } from '../lib/i18n';
-import {
-  calcPositionClientSide,
-  computeUsMarketSession,
-  fmtCompactUsd,
-  fmtHktShort,
-  fmtPct,
-  fmtUsd,
-} from '../lib/risk';
+import { fmtCompactUsd, fmtPct } from '../lib/risk';
 import type {
-  AccountConfig,
   BuyPick,
-  FreshScanBlock,
-  FreshScanItem,
+  DisplayMode,
   Lang,
   MainTabId,
   TerminalData,
+  TierView,
 } from '../types/trading';
-
-const CHECKLIST_ZH = [
-  'T-60m｜確認頂部「今日 5 大重點」、大盤燈號與 Elder 6% 剩餘熱度',
-  'T-30m｜點開前 5 大候選 K 線，過濾 5 日內財報或 SEC 高稀釋雷股',
-  'T-15m｜點「算倉 →」輸入股數，在 IBKR 預掛 Buy Stop-Limit + GTC 硬止損',
-  '開盤首 2 小時｜VCP 確認預估量 ≥1.5x；小盤只做 5m ORB / VWAP，觸 -2R 立刻停手',
-  '收尾保護｜獲利達 +1R 移至保本；日內 C1 不過夜，確認所有過夜倉皆掛好硬止損',
-];
-
-const CHECKLIST_EN = [
-  'T-60m | Check Top 5 Executive Signals, Market Regime & Elder 6% heat',
-  'T-30m | Review Top 5 charts; avoid earnings within 5d or SEC high-dilution traps',
-  'T-15m | Click Size -> to compute shares and stage Buy Stop-Limit + GTC hard stop',
-  'First 2h | Confirm VCP RVOL >= 1.5x; Small-Cap 5m ORB/VWAP only, halt at -2R',
-  'Closeout | Move stop to breakeven at +1R; no overnight C1 holds; verify all stops',
-];
 
 export interface OverviewTabProps {
   lang: Lang;
+  tier: TierView;
+  displayMode: DisplayMode;
+  riskBudgetUsd: number;
+  onChangeRiskBudget: (val: number) => void;
+  onUnlockProPreview: () => void;
   data: TerminalData;
-  config: AccountConfig;
-  riskStatus: ReturnType<typeof import('../lib/risk').evaluateRiskStatus>;
   watchlist: string[];
   onToggleWatchlist: (sym: string) => void;
   onOpenChart: (sym: string) => void;
   onSendToCalc: (sym: string, engine: string, entry: number, stop: number) => void;
   onSwitchTab: (tab: MainTabId) => void;
   onCopyBrief: () => void;
-  onCopyTvPicks: () => void;
 }
 
-function RegimeRing({ score, light, level }: { score: number; light: string; level: number }) {
-  const col = light === 'GREEN' ? '#34D399' : light === 'YELLOW' ? '#FBBF24' : '#FB7185';
-  const r = 24;
-  const circ = 2 * Math.PI * r;
-  const fill = (Math.max(0, Math.min(100, score)) / 100) * circ;
+type StyleFilter = 'ALL' | 'ETF' | 'SWING' | 'FAST' | 'AVOID';
+
+function HelpTip({ text }: { text: string }) {
   return (
-    <svg width="62" height="62" viewBox="0 0 62 62" className="shrink-0" aria-hidden="true">
-      <circle cx="31" cy="31" r={r} fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth="5" />
-      <circle
-        cx="31"
-        cy="31"
-        r={r}
-        fill="none"
-        stroke={col}
-        strokeWidth="5"
-        strokeDasharray={`${fill.toFixed(1)} ${circ.toFixed(1)}`}
-        strokeLinecap="round"
-        transform="rotate(-90 31 31)"
-        style={{ filter: `drop-shadow(0 0 6px ${col}88)` }}
-      />
-      <text
-        x="31"
-        y="35"
-        textAnchor="middle"
-        fill="#F3F5FA"
-        fontFamily="JetBrains Mono, monospace"
-        fontSize="12"
-        fontWeight="700"
+    <span className="apple-tip ml-1">
+      <button
+        type="button"
+        aria-label="Info"
+        className="inline-flex h-4 w-4 items-center justify-center rounded-full border border-white/18 bg-white/5 text-[10px] font-semibold text-[#a1a1a6] transition hover:border-white/40 hover:text-white"
       >
-        L{level}
-      </text>
-    </svg>
+        ?
+      </button>
+      <span className="apple-tip-box rounded-xl border border-white/15 bg-[#12131a]/96 p-2.5 text-left text-xs font-normal leading-relaxed text-[#f5f5f7] shadow-2xl backdrop-blur-xl">
+        {text}
+      </span>
+    </span>
+  );
+}
+
+function mapStyleMeta(lang: Lang, engineType: string) {
+  if (engineType === 'ETF_DEEMER') {
+    return {
+      key: 'ETF' as const,
+      badge: tr(lang, '穩健板塊 ETF', 'Steady Sector ETF'),
+      horizon: tr(lang, '建議持有 1 週 – 1 個月', 'Horizon: 1W – 1M'),
+      badgeCls: 'border-[#0a84ff]/40 bg-[#0a84ff]/15 text-[#64d2ff]',
+    };
+  }
+  if (engineType === 'VCP_SWING') {
+    return {
+      key: 'SWING' as const,
+      badge: tr(lang, '波段突破股', 'Swing Breakout'),
+      horizon: tr(lang, '建議持有 3 天 – 4 週', 'Horizon: 3D – 4W'),
+      badgeCls: 'border-[#30d158]/40 bg-[#30d158]/15 text-[#30d158]',
+    };
+  }
+  return {
+    key: 'FAST' as const,
+    badge:
+      engineType === 'EP_GAP'
+        ? tr(lang, '業績跳空催化', 'Earnings Gap')
+        : tr(lang, '短線爆發股', 'Fast Momentum'),
+    horizon: tr(lang, '僅開盤首 2 小時 · 不留過夜', 'First 2h Intraday · No Overnight'),
+    badgeCls: 'border-[#ffd60a]/45 bg-[#ffd60a]/15 text-[#ffd60a]',
+  };
+}
+
+function buildPlainThesis(lang: Lang, p: BuyPick): string {
+  if (p.engine_type === 'ETF_DEEMER') {
+    return tr(
+      lang,
+      '該產業板塊資金動能居全市場前列，大盤下跌日表現抗跌，適合穩健型訂戶回踩均線分批佈局。',
+      'Sector ranks among top market leaders with strong down-day resilience — suited for steady pullback entries.'
+    );
+  }
+  if (p.engine_type === 'VCP_SWING') {
+    return tr(
+      lang,
+      `股價已完成多段量縮整理、止損空間僅 ${Number(p.stop_dist_pct).toFixed(1)}%，一旦放量站上 $${Number(p.entry_price).toFixed(2)} 即具備小風險換大波段優勢。`,
+      `Tightening low-volume consolidation with only ${Number(p.stop_dist_pct).toFixed(1)}% stop risk — favorable asymmetric swing above $${Number(p.entry_price).toFixed(2)}.`
+    );
+  }
+  return tr(
+    lang,
+    `受當日消息與放量推動（${fmtPct(p.ret_1d)}），屬高波動短線題材；建議等開盤回踩均價線進場、達目標 1 先落袋一半。`,
+    `Catalyst-driven momentum (${fmtPct(p.ret_1d)}) — high volatility intraday setup; wait for pullback to VWAP and trim 50% at Target 1.`
   );
 }
 
 export function OverviewTab({
   lang,
+  tier,
+  displayMode,
+  riskBudgetUsd,
+  onChangeRiskBudget,
+  onUnlockProPreview,
   data,
-  config,
-  riskStatus,
   watchlist,
   onToggleWatchlist,
   onOpenChart,
   onSendToCalc,
   onSwitchTab,
   onCopyBrief,
-  onCopyTvPicks,
 }: OverviewTabProps) {
-  const [opFilter, setOpFilter] = useState<'TOP' | 'VCP' | 'ETF' | 'SC' | 'RS_EARLY' | 'AVOID'>('TOP');
-  const [opShowAll, setOpShowAll] = useState(false);
-  const [catTab, setCatTab] = useState<string>('');
-  const [overnightMin2, setOvernightMin2] = useState<boolean | null>(null);
-  const [checkedMap, setCheckedMap] = useState<Record<number, boolean>>(() => {
-    try {
-      return JSON.parse(localStorage.getItem('ev_react_chk_' + new Date().toISOString().slice(0, 10)) || '{}');
-    } catch {
-      return {};
-    }
-  });
+  const [styleFilter, setStyleFilter] = useState<StyleFilter>('ALL');
+  const [showAll, setShowAll] = useState(false);
 
   const reg = data.etf_scan?.regime;
   const mac = data.macro_desk || {};
   const dfSpy = mac.distribution_ftd?.SPY || {};
   const cal = mac.calendar || {};
   const bo = data.buy_opportunities || {};
-  const session = useMemo(() => computeUsMarketSession(), []);
-
-  const picks: BuyPick[] = bo.top_picks || [];
-  const p1 = picks[0] || null;
-  const p2 =
-    picks.find((p) => p1 && p.symbol !== p1.symbol && p.engine_type !== p1.engine_type) ||
-    picks[1] ||
-    (bo.rs_early_leaders || [])[0] ||
-    null;
 
   const topSecs: string[] = (data.etf_scan?.top_sectors || []).slice(0, 3).map((s: any) => s.symbol);
-  const trapsCnt = (bo.avoid_traps || []).length;
-  const rsCnt = (bo.rs_early_leaders || []).length;
-
-  const regTone: 'alert' | 'caution' | 'mint' =
-    reg?.light === 'GREEN' ? 'mint' : reg?.light === 'YELLOW' ? 'caution' : 'alert';
-  const regLabel = !reg
-    ? tr(lang, '載入中', 'Loading')
-    : reg.light === 'GREEN'
-      ? tr(lang, '綠燈多頭', 'Bull Offense')
-      : reg.light === 'YELLOW'
-        ? tr(lang, '黃燈震盪', 'Selective')
-        : tr(lang, '紅燈防守', 'Red Defense');
-
-  // Zone 03: Direction-Aware Session Catalysts Top 5
-  const fresh = data.smallcap_scan?.fresh_scans || {};
-  const prefOrder = useMemo(() => {
-    if (session.code === 'PRE') return ['premarket', 'overnight', 'afterhours', 'news'];
-    if (session.code === 'POST') return ['afterhours', 'news', 'premarket', 'overnight'];
-    return ['overnight', 'premarket', 'afterhours', 'news'];
-  }, [session.code]);
-
-  const visibleFreshKeys = useMemo(() => {
-    return prefOrder.filter((k) => Array.isArray(fresh[k]?.items) && fresh[k].items.length > 0);
-  }, [fresh, prefOrder]);
-
-  const effectiveCatTab = visibleFreshKeys.includes(catTab) ? catTab : visibleFreshKeys[0] || '';
-  const ovItems: FreshScanItem[] = fresh.overnight?.items || [];
-  const ovGe2Count = ovItems.filter((it) => Number(it.overnight_price ?? it.price ?? 0) >= 2).length;
-  const min2Active = overnightMin2 !== null ? overnightMin2 : ovGe2Count >= 3;
-
-  const catalystTabs: DirectionTabItem[] = useMemo(() => {
-    const labelMap: Record<string, string> = {
-      overnight: tr(lang, '隔夜', 'Overnight'),
-      premarket: tr(lang, '盤前', 'Pre-Mkt'),
-      afterhours: tr(lang, '盤後', 'After-Hrs'),
-      news: tr(lang, '24h 新聞', '24h News'),
-    };
-    return visibleFreshKeys.map((key) => {
-      const blk: FreshScanBlock = fresh[key];
-      const rawItems = blk.items || [];
-      const filtered =
-        key === 'overnight' && min2Active
-          ? rawItems.filter((it) => Number(it.overnight_price ?? it.price ?? 0) >= 2)
-          : rawItems;
-      const rows = filtered.slice(0, 5);
-
-      return {
-        id: key,
-        label: labelMap[key] || key,
-        count: rawItems.length,
-        content: (
-          <div className="overflow-x-auto">
-            {rows.length === 0 ? (
-              <p className="py-3 text-xs text-slate-400">
-                {tr(
-                  lang,
-                  '目前無股價 ≥ $2 的隔夜標的，可點右側「≥ $2 主力」切換顯示全部。',
-                  'No overnight movers ≥ $2 — toggle the ≥ $2 filter to view all.'
-                )}
-              </p>
-            ) : (
-              <table className="w-full border-collapse text-xs tabular-nums">
-                <thead>
-                  <tr className="border-b border-white/10 text-left font-mono text-[10px] uppercase tracking-wider text-slate-400">
-                    <th className="py-2 pr-3">{tr(lang, '代號', 'Ticker')}</th>
-                    <th className="py-2 pr-3">{tr(lang, '行情或標題', 'Move / Headline')}</th>
-                    <th className="hidden py-2 pr-3 sm:table-cell">{tr(lang, '來源', 'Source')}</th>
-                    <th className="hidden py-2 sm:table-cell">{tr(lang, '時間', 'Time')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((item, i) => {
-                    const tickers = item.symbol ? [item.symbol] : item.tickers || [];
-                    const primary = tickers[0] || '';
-                    const isOv = key === 'overnight';
-                    const px = isOv ? (item.overnight_price ?? item.price) : item.price;
-                    const chg = isOv ? (item.overnight_change_ratio ?? item.change_pct) : item.change_pct;
-                    const vol = isOv ? (item.overnight_volume ?? item.volume) : item.volume;
-                    const turn = isOv ? (item.overnight_turnover ?? item.turnover) : item.turnover;
-                    const title = item.title || item.name || item.company || '';
-                    const starred = primary ? watchlist.includes(primary) : false;
-
-                    return (
-                      <tr
-                        key={`${key}-${primary || i}-${i}`}
-                        className="border-b border-white/6 transition-colors hover:bg-cyan-400/5"
-                      >
-                        <td className="whitespace-nowrap py-2.5 pr-3 font-mono font-bold text-white">
-                          <span className="inline-flex items-center gap-1.5">
-                            <span>{primary || '--'}</span>
-                            {primary && (
-                              <>
-                                <button
-                                  type="button"
-                                  onClick={() => onOpenChart(primary)}
-                                  title={tr(lang, `開啟 ${primary} K 線`, `Open ${primary} chart`)}
-                                  className="inline-flex h-5 w-5 items-center justify-center rounded border border-cyan-400/30 bg-cyan-400/10 text-cyan-300 transition hover:border-cyan-300 hover:bg-cyan-400/20"
-                                >
-                                  <LineChart className="h-3 w-3" />
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => onToggleWatchlist(primary)}
-                                  title={tr(lang, '自選', 'Watchlist')}
-                                  className={`inline-flex h-5 w-5 items-center justify-center rounded border text-[11px] transition ${
-                                    starred
-                                      ? 'border-amber-400/60 bg-amber-400/20 text-amber-300'
-                                      : 'border-white/15 bg-white/5 text-slate-400 hover:text-amber-300'
-                                  }`}
-                                >
-                                  <Star className={`h-3 w-3 ${starred ? 'fill-amber-300' : ''}`} />
-                                </button>
-                              </>
-                            )}
-                          </span>
-                        </td>
-                        <td className="py-2.5 pr-3 text-slate-200">
-                          {chg != null && (
-                            <span className="mr-2 font-mono">
-                              <strong className="text-white">${Number(px || 0).toFixed(2)}</strong>{' '}
-                              <span className={Number(chg) >= 0 ? 'font-bold text-emerald-400' : 'font-bold text-rose-400'}>
-                                ({fmtPct(Number(chg))})
-                              </span>
-                            </span>
-                          )}
-                          {isOv && turn != null && Number(turn) > 0 && (
-                            <span className="mr-2 font-mono text-cyan-300/90">
-                              {tr(lang, '額', 'Val')} {fmtCompactUsd(Number(turn))}
-                            </span>
-                          )}
-                          {isOv && vol != null && (
-                            <span className="mr-2 font-mono text-slate-400">
-                              {tr(lang, '量', 'Vol')} {Number(vol).toLocaleString('en-US')}
-                            </span>
-                          )}
-                          <span className="text-slate-300">{title}</span>
-                          {item.link && (
-                            <a
-                              href={item.link}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="ml-1.5 inline-flex items-center text-cyan-300 hover:text-cyan-200"
-                            >
-                              {tr(lang, '原文', 'Link')}
-                              <ArrowUpRight className="ml-0.5 h-3 w-3" />
-                            </a>
-                          )}
-                        </td>
-                        <td className="hidden whitespace-nowrap py-2.5 pr-3 text-slate-400 sm:table-cell">
-                          {item.publisher || item.source || blk.source || '--'}
-                        </td>
-                        <td className="hidden whitespace-nowrap py-2.5 font-mono text-slate-400 sm:table-cell">
-                          {item.time_label || item.published || '--'}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            )}
-          </div>
-        ),
-      };
-    });
-  }, [fresh, lang, min2Active, onOpenChart, onToggleWatchlist, visibleFreshKeys, watchlist]);
-
-  // Zone 02: Buy Opportunities filtering
-  const activeOpList: BuyPick[] = useMemo(() => {
-    if (opFilter === 'VCP') return bo.vcp_buys || [];
-    if (opFilter === 'ETF') return bo.etf_buys || [];
-    if (opFilter === 'SC') return bo.smallcap_buys || [];
-    if (opFilter === 'RS_EARLY') return bo.rs_early_leaders || [];
-    return bo.top_picks || [];
-  }, [bo, opFilter]);
-
-  const cap = opFilter === 'TOP' ? 5 : 6;
-  const visibleOps = opShowAll ? activeOpList : activeOpList.slice(0, cap);
   const traps: any[] = bo.avoid_traps || [];
-  const visibleTraps = opShowAll ? traps : traps.slice(0, 6);
+  const allOpportunities: BuyPick[] = useMemo(() => {
+    const merged: BuyPick[] = [];
+    const seen = new Set<string>();
+    const add = (list: BuyPick[] = []) => {
+      for (const item of list) {
+        if (item && !seen.has(item.symbol)) {
+          seen.add(item.symbol);
+          merged.push(item);
+        }
+      }
+    };
+    add(bo.top_picks);
+    add(bo.etf_buys);
+    add(bo.vcp_buys);
+    add(bo.smallcap_buys);
+    return merged;
+  }, [bo]);
 
-  const checklistItems = lang === 'en' ? CHECKLIST_EN : CHECKLIST_ZH;
-  const doneCount = checklistItems.filter((_, i) => checkedMap[i]).length;
+  const counts = useMemo(() => {
+    const featuredLen = bo.top_picks?.length ? bo.top_picks.length : allOpportunities.length;
+    return {
+      ALL: featuredLen,
+      ETF: allOpportunities.filter((p) => p.engine_type === 'ETF_DEEMER').length,
+      SWING: allOpportunities.filter((p) => p.engine_type === 'VCP_SWING').length,
+      FAST: allOpportunities.filter((p) => p.engine_type === 'SMALLCAP_INTRA' || p.engine_type === 'EP_GAP').length,
+      AVOID: traps.length,
+    };
+  }, [allOpportunities, bo.top_picks, traps.length]);
 
-  const toggleCheck = (idx: number) => {
-    const next = { ...checkedMap, [idx]: !checkedMap[idx] };
-    setCheckedMap(next);
-    try {
-      localStorage.setItem('ev_react_chk_' + new Date().toISOString().slice(0, 10), JSON.stringify(next));
-    } catch {}
-  };
+  const filteredIdeas = useMemo(() => {
+    if (styleFilter === 'ETF') return allOpportunities.filter((p) => p.engine_type === 'ETF_DEEMER');
+    if (styleFilter === 'SWING') return allOpportunities.filter((p) => p.engine_type === 'VCP_SWING');
+    if (styleFilter === 'FAST') {
+      return allOpportunities.filter((p) => p.engine_type === 'SMALLCAP_INTRA' || p.engine_type === 'EP_GAP');
+    }
+    return bo.top_picks || allOpportunities;
+  }, [allOpportunities, bo.top_picks, styleFilter]);
 
-  const resetChecklist = () => {
-    setCheckedMap({});
-    try {
-      localStorage.removeItem('ev_react_chk_' + new Date().toISOString().slice(0, 10));
-    } catch {}
-  };
+  const visibleIdeas = showAll ? filteredIdeas : filteredIdeas.slice(0, 4);
+  const visibleTraps = showAll ? traps : traps.slice(0, 4);
 
-  const cs = riskStatus.core_swing;
-  const sc = riskStatus.smallcap;
-  const elderPctWidth = Math.min(100, (cs.elder_heat_pct / Math.max(1, cs.elder_limit_pct)) * 100);
-  const effLv = cs.effective_exposure_level;
+  const weatherTone: 'mint' | 'caution' | 'alert' =
+    reg?.light === 'GREEN' ? 'mint' : reg?.light === 'YELLOW' ? 'caution' : 'alert';
+
+  const weatherBadge = !reg
+    ? tr(lang, '載入市場天氣', 'Loading Weather')
+    : reg.light === 'GREEN'
+      ? tr(lang, '市場順風期 · 可積極佈局', 'Tailwind Market · Risk-On')
+      : reg.light === 'YELLOW'
+        ? tr(lang, '市場震盪期 · 精選半倉', 'Choppy Rotation · Selective')
+        : tr(lang, '市場防守期 · 建議現金 ≥ 85%', 'Defensive Market · Cash ≥ 85%');
+
+  const weatherHeadline = !reg
+    ? tr(lang, '正在讀取最新大盤廣度與機構資金訊號...', 'Loading market breadth and institutional signals...')
+    : reg.light === 'GREEN'
+      ? tr(lang, '多頭趨勢與資金廣度健康，優先把握領頭板塊與波段突破機會', 'Trend & breadth healthy — focus on leading sectors and tight breakouts')
+      : reg.light === 'YELLOW'
+        ? tr(lang, '大盤內部輪動分化，只挑選止損緊緻的領頭標的並分批鎖利', 'Mixed breadth — stick to tight-stop leaders and scale out at Target 1')
+        : tr(lang, '大盤短線賣壓偏重，暫緩追買個股突破，僅觀察抗跌板塊或保留現金', 'Heavy selling pressure — pause breakout chasing; favor defensive leaders or cash');
+
+  const ddCount = dfSpy.distribution_count;
+  const br50 = reg?.breadth?.etfs_above_50sma_pct;
+  const nextEv = cal.next_high_event;
 
   return (
-    <div className="space-y-6">
-      {/* ZONE 01: TOP 5 EXECUTIVE HIGHLIGHTS — ACETERNITY-STYLE ASYMMETRIC BENTO GRID */}
+    <div className="space-y-7">
+      {/* SECTION 1: APPLE LIQUID GLASS MARKET WEATHER BENTO */}
       <section>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-baseline gap-2.5">
-            <span className="rounded-full border border-cyan-400/40 bg-cyan-400/12 px-2.5 py-0.5 font-mono text-[11px] font-bold text-cyan-300">
-              01
-            </span>
-            <h2 className="text-base font-bold tracking-tight text-white">
-              {tr(lang, '今日 5 大重點訊號', 'Top 5 Executive Signals')}
+          <div>
+            <h2 className="text-lg font-bold tracking-tight text-white">
+              {tr(lang, '今日市場天氣', "Today's Market Weather")}
             </h2>
-            <span className="text-xs text-slate-400">
-              {tr(lang, 'Bento 非對稱焦點網格 · 3 秒掌握燈號、事件、首選與輪動', 'Asymmetric Bento Grid · Regime, macro events, top setups & rotation')}
-            </span>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={onCopyBrief}
-              className="rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[11px] font-semibold text-slate-200 transition hover:border-cyan-400 hover:bg-cyan-400/10 hover:text-white"
-            >
-              {tr(lang, '複製晨會簡報', 'Copy Desk Brief')}
-            </button>
-            <button
-              type="button"
-              onClick={() => onSwitchTab('macro')}
-              className="rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[11px] font-semibold text-slate-200 transition hover:border-cyan-400 hover:bg-cyan-400/10 hover:text-white"
-            >
-              {tr(lang, '宏觀與驗證 →', 'Macro & Audit →')}
-            </button>
-          </div>
-        </div>
-
-        <BentoGrid>
-          {/* Card 01 (Featured 4 cols): Market Regime with SlidingNumber + Gauge */}
-          <BentoGridItem
-            tone={regTone}
-            interactive
-            onClick={() => onSwitchTab('macro')}
-            className="md:col-span-4"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="font-mono text-[11px] font-bold text-slate-400">01</span>
-              <span
-                className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
-                  regTone === 'mint'
-                    ? 'border-emerald-400/40 bg-emerald-400/15 text-emerald-300'
-                    : regTone === 'caution'
-                      ? 'border-amber-400/40 bg-amber-400/15 text-amber-300'
-                      : 'border-rose-400/40 bg-rose-400/15 text-rose-300'
-                }`}
-              >
-                {tr(lang, '市場姿態', 'MARKET REGIME')}
-              </span>
-            </div>
-            <div className="mt-3 flex items-center justify-between gap-3">
-              <div>
-                <div className="text-xl font-bold tracking-tight text-white">
-                  {regLabel}{' '}
-                  <span className="text-cyan-300">
-                    <SlidingNumber value={reg ? Number(reg.score) : null} decimals={1} />
-                  </span>
-                </div>
-                <p className="mt-1 text-xs text-slate-300">
-                  {reg
-                    ? tr(
-                        lang,
-                        `建議 Level ${reg.recommended_exposure_level} · SPY 派發 ${dfSpy.distribution_count ?? '--'} 日${
-                          dfSpy.ftd_state === 'FTD_CONFIRMED' ? ' · FTD 確認' : ''
-                        }`,
-                        `Rec. Level ${reg.recommended_exposure_level} · SPY ${dfSpy.distribution_count ?? '--'} D-Days${
-                          dfSpy.ftd_state === 'FTD_CONFIRMED' ? ' · FTD' : ''
-                        }`
-                      )
-                    : tr(lang, '等待大盤掃描快照', 'Awaiting snapshot')}
-                </p>
-              </div>
-              {reg && (
-                <RegimeRing
-                  score={Number(reg.score || 0)}
-                  light={reg.light}
-                  level={Number(reg.recommended_exposure_level ?? 0)}
-                />
-              )}
-            </div>
-            <div className="mt-auto pt-3 text-xs font-semibold text-cyan-300 transition group-hover/bento:translate-x-0.5">
-              {tr(lang, '看派發日與 9 項廣度 →', 'D-Days & 9 Breadth Signals →')}
-            </div>
-          </BentoGridItem>
-
-          {/* Card 02 (4 cols): Next Macro Event */}
-          <BentoGridItem
-            tone={cal.risk_flag === 'IMMINENT' ? 'alert' : cal.risk_flag === 'CAUTION' ? 'caution' : 'default'}
-            interactive
-            onClick={() => onSwitchTab('macro')}
-            className="md:col-span-4"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="font-mono text-[11px] font-bold text-slate-400">02</span>
-              <span className="rounded-full border border-amber-400/35 bg-amber-400/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-200">
-                {tr(lang, '重磅宏觀日曆', 'MACRO EVENT')}
-              </span>
-            </div>
-            <div className="mt-3 text-xl font-bold text-white">
-              {cal.next_high_event
-                ? `${cal.next_high_event.code} · ${
-                    cal.next_high_event.hours_away < 48
-                      ? tr(lang, `${Math.round(cal.next_high_event.hours_away)} 小時後`, `in ${Math.round(cal.next_high_event.hours_away)}h`)
-                      : tr(lang, `${Number(cal.next_high_event.days_away).toFixed(1)} 天後`, `in ${Number(cal.next_high_event.days_away).toFixed(1)}d`)
-                  }`
-                : tr(lang, '近 72h 無雷區', 'Clear Next 72h')}
-            </div>
-            <p className="mt-1 text-xs text-slate-300">
-              {cal.next_high_event
-                ? `${cal.next_high_event.datetime_hkt} · ${loc(lang, cal.next_high_event.title)}`
-                : tr(lang, '無 FOMC / CPI / NFP 干擾', 'No FOMC / CPI / NFP ahead')}
+            <p className="text-xs text-[#8e8e93]">
+              {tr(lang, '3 秒判斷今天大盤適合進攻還是保守，不用懂複雜技術指標', 'Know in 3 seconds whether to press risk or stay defensive — zero jargon')}
             </p>
-            <div className="mt-auto pt-3 text-xs font-semibold text-amber-300 transition group-hover/bento:translate-x-0.5">
-              {tr(lang, '查看完整宏觀日曆 →', 'Full Macro Calendar →')}
-            </div>
-          </BentoGridItem>
-
-          {/* Card 05 (4 cols): Top Sector Rotation & Trap Shield */}
-          <BentoGridItem tone="mint" interactive onClick={() => onSwitchTab('deemer')} className="md:col-span-4">
-            <div className="flex items-center justify-between gap-2">
-              <span className="font-mono text-[11px] font-bold text-slate-400">05</span>
-              <span className="rounded-full border border-emerald-400/35 bg-emerald-400/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-200">
-                {tr(lang, '資金輪動與避雷', 'ROTATION & SHIELD')}
-              </span>
-            </div>
-            <div className="mt-3 font-mono text-xl font-bold text-white">
-              {topSecs.length ? topSecs.join(' · ') : tr(lang, '掃描板塊中', 'Scanning')}
-            </div>
-            <p className="mt-1 text-xs text-slate-300">
-              {tr(
-                lang,
-                `已自動濾除 ${trapsCnt} 檔避雷 · 監控 ${rsCnt} 檔 RS 先行創高`,
-                `Filtered ${trapsCnt} traps · ${rsCnt} RS Early Highs`
-              )}
-            </p>
-            <div className="mt-auto pt-3 text-xs font-semibold text-emerald-300 transition group-hover/bento:translate-x-0.5">
-              {tr(lang, '查看板塊熱力圖與排名 →', 'Open Sector Heatmap →')}
-            </div>
-          </BentoGridItem>
-
-          {/* Card 03 & Card 04 (6 + 6 cols featured asymmetric bottom row) */}
-          {[
-            { idx: '03', lbl: tr(lang, '首選機會 #1', 'TOP SETUP #1'), item: p1, tone: 'violet' as const },
-            { idx: '04', lbl: tr(lang, '跨引擎機會 #2', 'CROSS-ENGINE #2'), item: p2, tone: 'default' as const },
-          ].map(({ idx, lbl, item, tone }) => (
-            <BentoGridItem
-              key={idx}
-              tone={tone}
-              interactive
-              onClick={() => (item ? onOpenChart(item.symbol) : onSwitchTab('vcp'))}
-              className="md:col-span-6"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-[11px] font-bold text-slate-400">{idx}</span>
-                <span className="rounded-full border border-cyan-400/35 bg-cyan-400/12 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-cyan-200">
-                  {lbl} {item ? `· ${item.broker}` : ''}
-                </span>
-              </div>
-              {item ? (
-                <div className="mt-2.5 flex flex-wrap items-baseline justify-between gap-3">
-                  <div>
-                    <div className="flex items-baseline gap-2.5">
-                      <span className="font-mono text-2xl font-bold text-white">{item.symbol}</span>
-                      <span className="font-mono text-lg font-bold text-cyan-300">
-                        <SlidingNumber value={Number(item.price || item.entry_price)} prefix="$" decimals={2} />
-                      </span>
-                      <span
-                        className={`font-mono text-xs font-bold ${
-                          Number(item.ret_1d || 0) >= 0 ? 'text-emerald-400' : 'text-rose-400'
-                        }`}
-                      >
-                        {fmtPct(item.ret_1d)}
-                      </span>
-                    </div>
-                    <p className="mt-1 font-mono text-xs text-slate-300">
-                      {tr(lang, '進', 'In')} ${Number(item.entry_price).toFixed(2)} ·{' '}
-                      {tr(lang, '損', 'Stop')} -{Number(item.stop_dist_pct).toFixed(1)}% ·{' '}
-                      {item.target_1_5r != null
-                        ? `1.5R $${Number(item.target_1_5r).toFixed(2)}`
-                        : `2R $${Number(item.target_2r).toFixed(2)}`}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    {item.futu_main_flow_usd != null && Math.abs(item.futu_main_flow_usd) >= 10000 && (
-                      <span
-                        className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold ${
-                          item.futu_main_flow_usd >= 0
-                            ? 'border-emerald-400/40 bg-emerald-400/15 text-emerald-300'
-                            : 'border-rose-400/40 bg-rose-400/15 text-rose-300'
-                        }`}
-                      >
-                        {item.futu_main_flow_usd >= 0
-                          ? `${tr(lang, '主力', 'Inst.')} +${fmtCompactUsd(Math.abs(item.futu_main_flow_usd))}`
-                          : `${tr(lang, '派發', 'Dist.')} -${fmtCompactUsd(Math.abs(item.futu_main_flow_usd))}`}
-                      </span>
-                    )}
-                    {item.futu_spread_pct != null && (
-                      <span
-                        className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold ${
-                          item.futu_spread_pct >= 1.5
-                            ? 'border-amber-400/45 bg-amber-400/20 text-amber-200'
-                            : 'border-cyan-400/30 bg-cyan-400/10 text-cyan-200'
-                        }`}
-                      >
-                        {tr(lang, '價差', 'Spread')} {Number(item.futu_spread_pct).toFixed(2)}%
-                      </span>
-                    )}
-                  </div>
-                </div>
-              ) : (
-                <div className="mt-2.5 text-sm text-slate-400">
-                  {tr(lang, '目前空倉觀望 · 暫無符合嚴格風控之標的', 'Standing aside — no setups meet strict criteria')}
-                </div>
-              )}
-              <div className="mt-auto pt-2.5 text-xs font-semibold text-cyan-300 transition group-hover/bento:translate-x-0.5">
-                {tr(lang, '開啟即時 K 線圖 →', 'Open Live Chart →')}
-              </div>
-            </BentoGridItem>
-          ))}
-        </BentoGrid>
-      </section>
-
-      {/* ZONE 02: TOP 5 ACTIONABLE BUY OPPORTUNITIES */}
-      <section>
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-baseline gap-2.5">
-            <span className="rounded-full border border-cyan-400/40 bg-cyan-400/12 px-2.5 py-0.5 font-mono text-[11px] font-bold text-cyan-300">
-              02
-            </span>
-            <h2 className="text-base font-bold tracking-tight text-white">
-              {tr(lang, '前 5 大精選買入機會', 'Top 5 Actionable Opportunities')}
-            </h2>
-            <span className="text-xs text-slate-400">
-              {tr(
-                lang,
-                `股數已依資金 (${fmtUsd(config.account.total_equity_usd)} · Level ${effLv}) 即時換算`,
-                `Auto-sized to ${fmtUsd(config.account.total_equity_usd)} · Level ${effLv}`
-              )}
-            </span>
           </div>
           <button
             type="button"
-            onClick={onCopyTvPicks}
-            className="rounded-full border border-white/15 bg-white/5 px-3 py-1 font-mono text-[11px] font-semibold text-slate-200 transition hover:border-cyan-400 hover:bg-cyan-400/10 hover:text-white"
+            onClick={onCopyBrief}
+            className="btn-apple-glass rounded-full px-3.5 py-1.5 text-xs font-semibold"
           >
-            COPY TRADINGVIEW
+            {tr(lang, '複製每日晨報摘要', 'Copy Morning Brief')}
           </button>
         </div>
 
-        {/* Posture & Filter Strip */}
-        <div className="glass-panel mb-4 rounded-2xl p-4">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <span
-                className={`rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase ${
-                  bo.posture?.light === 'GREEN'
-                    ? 'border-emerald-400/40 bg-emerald-400/15 text-emerald-300'
-                    : bo.posture?.light === 'YELLOW'
-                      ? 'border-amber-400/40 bg-amber-400/15 text-amber-200'
-                      : 'border-rose-400/40 bg-rose-400/15 text-rose-200'
-                }`}
-              >
-                {tr(
-                  lang,
-                  `已掃 ${bo.counts?.stocks_scanned ?? 0} 股 + 76 ETF ｜ 推薦 ${bo.counts?.total_buy_ideas ?? 0} ｜ 避雷 ${bo.counts?.avoid_traps ?? 0}`,
-                  `SCANNED ${bo.counts?.stocks_scanned ?? 0} + 76 ETFs | IDEAS ${bo.counts?.total_buy_ideas ?? 0} | TRAPS ${bo.counts?.avoid_traps ?? 0}`
-                )}
-              </span>
-              <h3 className="text-base font-bold text-white">
-                {loc(lang, String(bo.posture?.title || tr(lang, '全市場買入機會', 'Buy Opportunities')).replace(/^[🔴🟡🟢🎯⚠️\s]+/u, ''))}
-              </h3>
+        <BentoGrid>
+          {/* Left 7 cols: Hero Weather Verdict */}
+          <BentoGridItem tone={weatherTone} className="md:col-span-7 justify-between">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="space-y-2.5 max-w-xl">
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${
+                    weatherTone === 'mint'
+                      ? 'bg-[#30d158] text-[#050507]'
+                      : weatherTone === 'caution'
+                        ? 'bg-[#ffd60a] text-[#050507]'
+                        : 'bg-[#ff453a] text-white'
+                  }`}
+                >
+                  <span className="h-1.5 w-1.5 rounded-full bg-current opacity-85" />
+                  {weatherBadge}
+                </span>
+                <h3 className="text-xl font-bold leading-snug tracking-tight text-white sm:text-2xl">
+                  {weatherHeadline}
+                </h3>
+                <p className="text-xs leading-relaxed text-[#a1a1a6]">
+                  {reg
+                    ? tr(
+                        lang,
+                        `近 25 個交易日標普 500 出現 ${ddCount ?? '--'} 次機構放量賣壓，全市場僅 ${br50 ?? '--'}% 板塊站上季線。遵循風險優先原則，在逆風時保護本金比硬做單更重要。`,
+                        `SPY logged ${ddCount ?? '--'} institutional distribution days over 25 sessions, with ${br50 ?? '--'}% of ETFs above their 50-day average. Capital preservation comes first.`
+                      )
+                    : ''}
+                </p>
+              </div>
+
+              {/* Health Score Glass Pod with SlidingNumber */}
+              <div className="shrink-0 rounded-2xl border border-white/12 bg-black/35 px-4 py-3 text-center backdrop-blur-xl">
+                <div className="text-[11px] font-medium text-[#a1a1a6]">
+                  {tr(lang, '市場健康分', 'Market Health')}
+                </div>
+                <div
+                  className={`mt-0.5 font-mono text-3xl font-bold ${
+                    weatherTone === 'mint'
+                      ? 'text-[#30d158]'
+                      : weatherTone === 'caution'
+                        ? 'text-[#ffd60a]'
+                        : 'text-[#ff453a]'
+                  }`}
+                >
+                  <SlidingNumber value={reg ? Number(reg.score) : null} decimals={1} />
+                </div>
+                <div className="font-mono text-[10px] text-[#8e8e93]">/ 100</div>
+              </div>
             </div>
-            <p className="max-w-xl text-xs leading-relaxed text-slate-300">
-              {loc(lang, bo.posture?.summary || '')}
+
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3 text-xs">
+              <span className="text-[#a1a1a6]">
+                {tr(lang, '想看完整 9 項大盤廣度與每日勝率驗證？', 'Want full 9-signal breadth & verified track record?')}
+              </span>
+              <button
+                type="button"
+                onClick={() => onSwitchTab('track')}
+                className="font-semibold text-[#64d2ff] transition hover:text-white"
+              >
+                {tr(lang, '查看公開戰績與廣度 →', 'View Track Record →')}
+              </button>
+            </div>
+          </BentoGridItem>
+
+          {/* Right 5 cols: 3 Stacked Apple Glass Health Micro-Cards */}
+          <div className="flex flex-col gap-3.5 md:col-span-5">
+            <BentoGridItem interactive onClick={() => onSwitchTab('track')} className="p-4">
+              <div className="flex items-center justify-between text-xs text-[#a1a1a6]">
+                <span className="inline-flex items-center">
+                  {tr(lang, '機構出貨警訊', 'Institutional Selling')}
+                  <HelpTip
+                    text={tr(
+                      lang,
+                      '計算近 25 個交易日大盤放量下跌的次數（原稱派發日）。超過 5 次代表機構資金正在撤退，應提高戒備。',
+                      'Counts heavy-volume down sessions over the past 25 trading days (Distribution Days). Five or more warns of institutional selling.'
+                    )}
+                  />
+                </span>
+                <span className="font-mono text-[11px] text-[#8e8e93]">{tr(lang, '安全 ≤ 4 天', 'Safe ≤ 4d')}</span>
+              </div>
+              <div className="mt-1.5 flex items-baseline justify-between">
+                <strong
+                  className={`font-mono text-lg font-bold ${
+                    Number(ddCount || 0) >= 5 ? 'text-[#ff453a]' : 'text-[#30d158]'
+                  }`}
+                >
+                  {ddCount != null
+                    ? tr(lang, `${ddCount} 天（${ddCount >= 5 ? '賣壓偏高' : '健康'}）`, `${ddCount}d (${ddCount >= 5 ? 'Elevated' : 'Healthy'})`)
+                    : '--'}
+                </strong>
+                <span className="text-xs text-[#64d2ff]">
+                  {dfSpy.ftd_state === 'FTD_CONFIRMED' ? tr(lang, '已有反彈確認', 'FTD Confirmed') : tr(lang, '觀察築底', 'Monitoring')}
+                </span>
+              </div>
+            </BentoGridItem>
+
+            <BentoGridItem tone="mint" interactive onClick={() => onSwitchTab('screener')} className="p-4">
+              <div className="flex items-center justify-between text-xs text-[#a1a1a6]">
+                <span className="inline-flex items-center">
+                  {tr(lang, '資金逆勢流入板塊', 'Leading Money Flow')}
+                  <HelpTip
+                    text={tr(
+                      lang,
+                      '大盤下跌日依然抗跌甚至上漲的領頭產業，代表大資金正集中停泊在此。點擊可打開 24 大板塊熱力圖。',
+                      'Top sectors holding up or rising when the broad market falls — click to inspect the 24-tile heatmap.'
+                    )}
+                  />
+                </span>
+                <span className="text-[11px] text-[#30d158]">{tr(lang, '熱力圖 →', 'Heatmap →')}</span>
+              </div>
+              <div className="mt-1.5 flex items-baseline justify-between gap-2">
+                <strong className="font-mono text-lg font-bold text-white">
+                  {topSecs.length ? topSecs.join(' · ') : '--'}
+                </strong>
+                <span className="text-xs text-[#a1a1a6]">
+                  {tr(lang, `已過濾 ${traps.length} 檔地雷`, `${traps.length} traps filtered`)}
+                </span>
+              </div>
+            </BentoGridItem>
+
+            <BentoGridItem
+              tone={cal.risk_flag === 'IMMINENT' ? 'alert' : 'caution'}
+              interactive
+              onClick={() => onSwitchTab('pulse')}
+              className="p-4"
+            >
+              <div className="flex items-center justify-between text-xs text-[#a1a1a6]">
+                <span className="inline-flex items-center">
+                  {tr(lang, '下一個重磅宏觀事件', 'Next Major Catalyst')}
+                  <HelpTip
+                    text={tr(
+                      lang,
+                      '聯準會利率、通膨 CPI/PCE 或非農數據公布前後美股易劇烈跳空，提早預警幫你避開雙向掃損。',
+                      'High-impact US macro releases (FOMC, CPI, PCE, NFP) often cause sharp overnight gaps.'
+                    )}
+                  />
+                </span>
+                <span className="font-mono text-[11px] text-[#ffd60a]">
+                  {nextEv ? nextEv.datetime_hkt : tr(lang, '近 72h 安全', 'Clear 72h')}
+                </span>
+              </div>
+              <div className="mt-1.5 flex items-baseline justify-between gap-2">
+                <strong className="text-base font-bold text-white">
+                  {nextEv ? `${nextEv.code} · ${loc(lang, nextEv.title)}` : tr(lang, '近期無重大事件', 'No Imminent Events')}
+                </strong>
+                {nextEv && (
+                  <span className="shrink-0 font-mono text-xs font-bold text-[#ffd60a]">
+                    {nextEv.hours_away < 48
+                      ? tr(lang, `${Math.round(nextEv.hours_away)}h 後`, `in ${Math.round(nextEv.hours_away)}h`)
+                      : tr(lang, `${Number(nextEv.days_away).toFixed(1)}d 後`, `in ${Number(nextEv.days_away).toFixed(1)}d`)}
+                  </span>
+                )}
+              </div>
+            </BentoGridItem>
+          </div>
+        </BentoGrid>
+      </section>
+
+      {/* SECTION 2: PERSONAL RISK BUDGET SLIDER + STYLE FILTERS + VISUAL TRADE PLAN CARDS */}
+      <section className="space-y-4">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-bold tracking-tight text-white">
+              {tr(lang, '今日精選機會與交易計畫', "Today's Curated Trade Plans")}
+            </h2>
+            <p className="text-xs text-[#8e8e93]">
+              {tr(
+                lang,
+                '按投資風格一鍵篩選；拖動下方風險滑桿，全頁股數即時同步滾動換算',
+                'Filter by trading style; slide your max risk per trade to live-size every card'
+              )}
             </p>
           </div>
 
-          <div className="mt-3 flex flex-wrap gap-1.5">
+          {/* 4 Subscriber-Friendly Style Filter Pills (Apple Liquid Glass Segmented) */}
+          <div className="inline-flex flex-wrap items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] p-1 backdrop-blur-xl">
             {(
               [
-                ['TOP', tr(lang, '綜合精選', 'Top Picks'), (bo.top_picks || []).length],
-                ['VCP', tr(lang, 'VCP 樞紐', 'VCP Pivots'), (bo.vcp_buys || []).length],
-                ['ETF', tr(lang, '強勢 ETF', 'Leading ETFs'), (bo.etf_buys || []).length],
-                ['SC', tr(lang, '小盤／EP', 'Small-Cap / EP'), (bo.smallcap_buys || []).length],
-                ['RS_EARLY', tr(lang, 'RS 先行創高', 'RS Early High'), (bo.rs_early_leaders || []).length],
-                ['AVOID', tr(lang, '避雷警示', 'Avoid / Traps'), traps.length],
+                ['ALL', tr(lang, '全部精選', 'Featured'), counts.ALL],
+                ['ETF', tr(lang, '穩健板塊', 'Steady ETFs'), counts.ETF],
+                ['SWING', tr(lang, '波段突破', 'Breakouts'), counts.SWING],
+                ['FAST', tr(lang, '短線爆發', 'Fast Movers'), counts.FAST],
+                ['AVOID', tr(lang, '高風險避雷', 'Avoid List'), counts.AVOID],
               ] as const
-            ).map(([key, label, count]) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => {
-                  setOpFilter(key);
-                  setOpShowAll(false);
-                }}
-                className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${
-                  opFilter === key
-                    ? key === 'AVOID'
-                      ? 'border-rose-400/60 bg-rose-500/25 text-white'
-                      : 'border-cyan-400/60 bg-gradient-to-r from-cyan-500/25 to-violet-500/25 text-white shadow-[0_0_12px_rgba(0,240,255,0.2)]'
-                    : 'border-white/12 bg-white/4 text-slate-300 hover:border-cyan-400/40 hover:text-white'
-                }`}
-              >
-                {label} <span className="font-mono text-[11px] opacity-80">({count})</span>
-              </button>
-            ))}
+            ).map(([k, lbl, cnt]) => {
+              const active = styleFilter === k;
+              return (
+                <button
+                  key={k}
+                  type="button"
+                  data-style-filter={k}
+                  onClick={() => {
+                    setStyleFilter(k);
+                    setShowAll(false);
+                  }}
+                  className={`relative rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    active ? 'text-white' : 'text-[#a1a1a6] hover:text-white'
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="style-filter-pill"
+                      transition={{ type: 'spring', bounce: 0.18, duration: 0.38 }}
+                      className={`absolute inset-0 rounded-full border shadow-[inset_0_1px_0_rgba(255,255,255,0.28)] ${
+                        k === 'AVOID'
+                          ? 'border-[#ff453a]/60 bg-[#ff453a]/25'
+                          : 'border-white/22 bg-white/[0.15]'
+                      }`}
+                    />
+                  )}
+                  <span className="relative z-10">
+                    {lbl} <span className="font-mono text-[10px] opacity-75">({cnt})</span>
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </div>
 
-        {/* Opportunity / Trap Cards Grid */}
-        {opFilter === 'AVOID' ? (
-          <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 lg:grid-cols-3">
-            {visibleTraps.map((t, i) => (
-              <div
-                key={`${t.symbol}-${i}`}
-                className="flex flex-col gap-2 rounded-2xl border border-rose-400/35 bg-gradient-to-br from-rose-950/65 to-[#0c0d18]/90 p-4"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-lg font-bold text-white">
-                    {t.symbol}{' '}
-                    <span className="ml-1 rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold text-slate-300">
-                      {t.source}
-                    </span>
-                  </span>
-                  <span className="rounded-full border border-rose-400/40 bg-rose-500/20 px-2 py-0.5 text-[10px] font-bold text-rose-200">
-                    {loc(lang, t.trap_type)}
-                  </span>
+        {/* Interactive Personal Risk Budget Glass Bar (Replaces Hardcoded IBKR/FUTU) */}
+        <div className="apple-glass-soft flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3 text-xs">
+          <div className="flex items-center gap-1.5">
+            <Sparkles className="h-3.5 w-3.5 text-[#64d2ff]" />
+            <span className="font-semibold text-white">
+              {tr(lang, '我的單筆風險上限（觸及止損最多願虧）', 'My Max Risk Per Trade')}
+            </span>
+            <HelpTip
+              text={tr(
+                lang,
+                '不論你用哪一家券商，只要決定「這筆單看錯最多願虧幾美元」，每張卡都會用 (風險上限 ÷ 止損價差) 自動幫你算好精準股數。',
+                'Broker-agnostic sizing: set the maximum dollars you are willing to risk if stopped out, and every card auto-sizes shares instantly.'
+              )}
+            />
+          </div>
+          <div className="flex flex-1 items-center justify-end gap-3 min-w-[230px]">
+            <input
+              id="risk-budget-slider"
+              type="range"
+              min={100}
+              max={2000}
+              step={50}
+              value={riskBudgetUsd}
+              onChange={(e) => onChangeRiskBudget(Number(e.target.value))}
+              className="w-40 cursor-pointer accent-[#0a84ff] sm:w-56"
+            />
+            <div className="min-w-[92px] rounded-xl border border-white/15 bg-black/45 px-3 py-1 text-center font-mono font-bold text-[#64d2ff]">
+              <SlidingNumber value={riskBudgetUsd} prefix="$" decimals={0} />
+            </div>
+          </div>
+        </div>
+
+        {/* Cards Grid: High-Risk Avoid List OR Visual Trade Plan Cards */}
+        {styleFilter === 'AVOID' ? (
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {visibleTraps.map((t, idx) => (
+              <BentoGridItem key={`${t.symbol}-${idx}`} tone="alert">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-xl font-bold text-white">{t.symbol}</span>
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#ff453a] px-2.5 py-0.5 text-[11px] font-bold text-white">
+                        <ShieldAlert className="h-3 w-3" />
+                        {loc(lang, t.trap_type)}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-xs text-[#a1a1a6]">
+                      {tr(lang, '自動風險黑名單 · 幫訂戶避開高機率虧損陷阱', 'Automated risk shield — helping subscribers avoid high-risk traps')}
+                    </p>
+                  </div>
+                  <div className="font-mono text-sm font-bold text-[#f5f5f7]">
+                    ${Number(t.price || 0).toFixed(2)}
+                  </div>
                 </div>
-                <p className="text-xs leading-relaxed text-rose-200/90">{loc(lang, t.reason)}</p>
-                <div className="mt-auto flex items-center justify-between border-t border-white/10 pt-2.5 text-xs">
-                  <span className="font-mono text-slate-400">
-                    {tr(lang, '參考價', 'Ref')} ${Number(t.price || 0).toFixed(2)}
+                <div className="mt-3 rounded-xl border border-[#ff453a]/25 bg-black/35 p-3 text-xs leading-relaxed text-[#f5f5f7]/90">
+                  {loc(lang, t.reason)}
+                </div>
+                <div className="mt-auto flex items-center justify-between pt-3.5 text-xs">
+                  <span className="font-semibold text-[#ff453a]">
+                    {tr(lang, '建議動作：直接跳過、切勿追高', 'Action: Pass — do not chase')}
                   </span>
                   <button
                     type="button"
                     onClick={() => onOpenChart(t.symbol)}
-                    className="rounded-full border border-white/20 px-2.5 py-0.5 text-[11px] font-semibold text-slate-200 hover:border-cyan-400"
+                    className="btn-apple-glass rounded-full px-3 py-1 text-xs font-semibold"
                   >
-                    CHART
+                    {tr(lang, '看走勢', 'Chart')}
                   </button>
                 </div>
-              </div>
+              </BentoGridItem>
             ))}
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {visibleOps.map((p, idx) => {
-              const sz = calcPositionClientSide(
-                {
-                  symbol: p.symbol,
-                  engine_type: p.engine_type,
-                  entry_price: p.entry_price,
-                  stop_price: p.stop_price,
-                  exposure_level: effLv,
-                },
-                config,
-                lang
-              );
-              const shares = sz.status === 'ok' ? sz.recommended_shares : p.suggested_shares_default || 0;
-              const riskUsd = sz.status === 'ok' ? fmtUsd(sz.dollar_risk_usd) : '1R';
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            {visibleIdeas.map((p: BuyPick, idx: number) => {
+              const meta = mapStyleMeta(lang, p.engine_type);
+              const isFreeSample = idx === 0;
+              const isLocked = tier === 'free' && !isFreeSample;
               const starred = watchlist.includes(p.symbol);
+              const target1 = p.target_1_5r != null ? p.target_1_5r : p.target_2r;
 
               return (
-                <div
+                <BentoGridItem
                   key={`${p.symbol}-${idx}`}
-                  className="glass-panel group relative flex flex-col gap-2.5 overflow-hidden rounded-2xl p-4 transition duration-200 hover:-translate-y-0.5 hover:border-cyan-400/45"
+                  featuredBeam={idx === 0 && !isLocked}
+                  className="justify-between"
                 >
-                  <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-cyan-400/70 via-violet-500/60 to-transparent opacity-60" />
+                  <div className="space-y-3.5">
+                    {/* Top Row: Symbol + Style Badge + Score + Price */}
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-mono text-2xl font-bold tracking-tight text-white">
+                            {p.symbol}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => onToggleWatchlist(p.symbol)}
+                            className={`inline-flex h-6 w-6 items-center justify-center rounded-full border transition ${
+                              starred
+                                ? 'border-[#ffd60a]/60 bg-[#ffd60a]/20 text-[#ffd60a]'
+                                : 'border-white/15 bg-white/5 text-[#8e8e93] hover:text-[#ffd60a]'
+                            }`}
+                          >
+                            <Star className={`h-3 w-3 ${starred ? 'fill-[#ffd60a]' : ''}`} />
+                          </button>
+                          <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${meta.badgeCls}`}>
+                            {meta.badge}
+                          </span>
+                          <span className="rounded-full border border-white/12 bg-white/6 px-2 py-0.5 font-mono text-[11px] font-semibold text-[#d1d1d6]">
+                            {p.confidence} {tr(lang, '分', 'pts')}
+                          </span>
+                          {isFreeSample ? (
+                            <span className="rounded-full bg-[#30d158]/20 px-2 py-0.5 text-[10px] font-bold text-[#30d158]">
+                              {tr(lang, '免費公開', 'FREE PICK')}
+                            </span>
+                          ) : (
+                            <span className="rounded-full border border-[#ffd60a]/40 bg-[#ffd60a]/10 px-2 py-0.5 font-mono text-[10px] font-bold text-[#ffd60a]">
+                              PRO
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-1 text-xs text-[#8e8e93]">
+                          {loc(lang, p.name)} · {meta.horizon}
+                        </p>
+                      </div>
 
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <div className="flex items-center gap-1.5 font-mono text-xl font-bold text-white">
-                        <span className="text-[11px] text-cyan-300">#{idx + 1}</span>
-                        <span>{p.symbol}</span>
-                        <button
-                          type="button"
-                          onClick={() => onToggleWatchlist(p.symbol)}
-                          className={`inline-flex h-5 w-5 items-center justify-center rounded border transition ${
-                            starred
-                              ? 'border-amber-400/60 bg-amber-400/20 text-amber-300'
-                              : 'border-white/15 bg-white/5 text-slate-400 hover:text-amber-300'
+                      <div className="text-right font-mono tabular-nums">
+                        <div className="text-xl font-bold text-white">
+                          <SlidingNumber value={Number(p.price)} prefix="$" decimals={2} />
+                        </div>
+                        <div
+                          className={`text-xs font-bold ${
+                            Number(p.ret_1d) >= 0 ? 'text-[#30d158]' : 'text-[#ff453a]'
                           }`}
                         >
-                          <Star className={`h-3 w-3 ${starred ? 'fill-amber-300' : ''}`} />
-                        </button>
+                          {fmtPct(p.ret_1d)}
+                        </div>
                       </div>
-                      <div className="mt-1.5 flex flex-wrap items-center gap-1">
-                        <span className="rounded-full border border-white/15 bg-white/8 px-2 py-0.5 font-mono text-[10px] font-semibold text-slate-200">
-                          {p.broker} · {loc(lang, p.grade)}
-                        </span>
-                        {p.ext_21ema_atr != null && (
-                          <span className="rounded-full border border-cyan-400/30 bg-cyan-400/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-cyan-200">
-                            21E {p.ext_21ema_atr >= 0 ? '+' : ''}
-                            {Number(p.ext_21ema_atr).toFixed(1)}×ATR
-                          </span>
-                        )}
+                    </div>
+
+                    {/* Plain-Language Futu Live Signals (Only when real data exists) */}
+                    {(p.futu_main_flow_usd != null || p.futu_spread_pct != null) && (
+                      <div className="flex flex-wrap items-center gap-2 text-xs">
                         {p.futu_main_flow_usd != null && Math.abs(p.futu_main_flow_usd) >= 10000 && (
                           <span
-                            className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold ${
+                            className={`inline-flex items-center rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-semibold ${
                               p.futu_main_flow_usd >= 0
-                                ? 'border-emerald-400/45 bg-emerald-400/15 text-emerald-300'
-                                : 'border-rose-400/45 bg-rose-400/15 text-rose-300'
+                                ? 'border-[#30d158]/40 bg-[#30d158]/12 text-[#30d158]'
+                                : 'border-[#ff453a]/40 bg-[#ff453a]/12 text-[#ff453a]'
                             }`}
                           >
                             {p.futu_main_flow_usd >= 0
-                              ? `${tr(lang, '主力', 'Inst.')} +${fmtCompactUsd(Math.abs(p.futu_main_flow_usd))}`
-                              : `${tr(lang, '派發', 'Dist.')} -${fmtCompactUsd(Math.abs(p.futu_main_flow_usd))}`}
+                              ? `${tr(lang, '大單吸籌', 'Inst. Inflow')} +${fmtCompactUsd(Math.abs(p.futu_main_flow_usd))}`
+                              : `${tr(lang, '大單流出', 'Inst. Outflow')} -${fmtCompactUsd(Math.abs(p.futu_main_flow_usd))}`}
+                            <HelpTip
+                              text={tr(
+                                lang,
+                                '來自富途實盤盤口的特大單與大單淨流向，用來輔助確認是否有機構資金同步進出。',
+                                'Live institutional super + large order net flow from Futu OpenAPI.'
+                              )}
+                            />
                           </span>
                         )}
                         {p.futu_spread_pct != null && (
                           <span
-                            className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold ${
+                            className={`inline-flex items-center rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-semibold ${
                               p.futu_spread_pct >= 1.5
-                                ? 'border-amber-400/50 bg-amber-400/20 text-amber-200'
-                                : 'border-cyan-400/30 bg-cyan-400/10 text-cyan-200'
+                                ? 'border-[#ffd60a]/45 bg-[#ffd60a]/15 text-[#ffd60a]'
+                                : 'border-white/12 bg-white/5 text-[#a1a1a6]'
                             }`}
                           >
-                            {tr(lang, '價差', 'Spread')} {Number(p.futu_spread_pct).toFixed(2)}%
+                            {p.futu_spread_pct >= 1.5
+                              ? tr(lang, `價差偏寬 ${Number(p.futu_spread_pct).toFixed(2)}% · 用限價單`, `Wide Spread ${Number(p.futu_spread_pct).toFixed(2)}% · Use Limit`)
+                              : tr(lang, `盤口流動性佳 (${Number(p.futu_spread_pct).toFixed(2)}%)`, `Tight Spread (${Number(p.futu_spread_pct).toFixed(2)}%)`)}
+                            <HelpTip
+                              text={tr(
+                                lang,
+                                '即時買一與賣一掛單價差百分比；超過 1.5% 時切勿用市價單追買，請改掛限價單保護成本。',
+                                'Live bid-ask spread %. Above 1.5%, always use Limit orders to avoid slippage.'
+                              )}
+                            />
                           </span>
                         )}
                       </div>
-                      <p className="mt-1 text-[11px] text-slate-400">{loc(lang, p.name)}</p>
-                    </div>
+                    )}
 
-                    <div className="text-right">
-                      <span className="inline-block rounded-full border border-white/15 bg-white/8 px-2 py-0.5 text-[10px] font-bold text-cyan-200">
-                        {loc(lang, String(p.action_zh || '').replace(/^[🔵⚡🎯👀🔥⏳\s]+/u, ''))}
-                      </span>
-                      <div className="mt-1 font-mono text-[10px] text-slate-400">SCORE {p.confidence}</div>
-                    </div>
-                  </div>
-
-                  <div className="flex items-baseline gap-2 border-b border-white/10 pb-2 font-mono">
-                    <span className="text-xl font-bold text-white">${Number(p.price).toFixed(2)}</span>
-                    <span className={`text-xs font-bold ${Number(p.ret_1d) >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-                      {fmtPct(p.ret_1d)}
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-4 gap-1.5 rounded-xl border border-white/10 bg-[#060812]/70 p-2 text-center font-mono text-xs">
-                    <div>
-                      <span className="block font-sans text-[10px] text-slate-400">{tr(lang, '進場', 'Entry')}</span>
-                      <strong className="text-white">${Number(p.entry_price).toFixed(2)}</strong>
-                    </div>
-                    <div>
-                      <span className="block font-sans text-[10px] text-slate-400">{tr(lang, '硬止損', 'Stop')}</span>
-                      <strong className="text-rose-400">${Number(p.stop_price).toFixed(2)}</strong>
-                    </div>
-                    <div>
-                      <span className="block font-sans text-[10px] text-slate-400">
-                        {p.target_1_5r != null ? '+1.5R' : '+2R'}
-                      </span>
-                      <strong className="text-emerald-400">
-                        ${Number(p.target_1_5r ?? p.target_2r).toFixed(2)}
-                      </strong>
-                    </div>
-                    <div>
-                      <span className="block font-sans text-[10px] text-slate-400">{tr(lang, '倉位', 'Size')}</span>
-                      <strong className="text-white">
-                        {shares} {tr(lang, '股', 'sh')}
-                      </strong>
-                    </div>
-                  </div>
-
-                  <p className="line-clamp-2 text-xs leading-relaxed text-slate-300">
-                    {loc(lang, p.reasons?.[0] || p.metrics_summary)}
-                  </p>
-
-                  <details className="border-t border-dashed border-white/12 pt-2 text-xs">
-                    <summary className="cursor-pointer font-semibold text-slate-400 hover:text-cyan-300">
-                      {tr(lang, '展開完整理由與掛單指引', 'Expand full thesis & order guide')}
-                    </summary>
-                    <div className="mt-2 space-y-1.5">
-                      <ul className="list-disc space-y-1 pl-4 text-slate-300">
-                        {(p.reasons || []).map((r, ri) => (
-                          <li key={ri}>{loc(lang, r)}</li>
-                        ))}
-                      </ul>
-                      <div className="rounded-lg border border-cyan-400/20 bg-cyan-400/8 p-2 text-[11px] text-cyan-200">
-                        {loc(lang, p.order_hint)} ({shares} {tr(lang, '股', 'sh')} · {riskUsd})
+                    {/* CORE VISUAL TRADE PLAN BAR (With iOS Frosted Paywall Overlay in Free Mode) */}
+                    <div className="relative">
+                      <div className={isLocked ? 'ios-paywall-blur' : ''}>
+                        <VisualTradePlanBar
+                          lang={lang}
+                          mode={displayMode}
+                          price={p.price}
+                          entry={p.entry_price}
+                          stop={p.stop_price}
+                          target1={target1}
+                          target2={p.target_3r}
+                          isSmallCapTrim={p.target_1_5r != null}
+                          riskBudgetUsd={riskBudgetUsd}
+                        />
                       </div>
-                    </div>
-                  </details>
 
-                  <div className="mt-auto flex items-center justify-between gap-2 border-t border-white/10 pt-2.5">
-                    <span className="text-[11px] text-slate-400">{loc(lang, p.sector_tag || p.horizon)}</span>
-                    <div className="flex items-center gap-1.5">
+                      {isLocked && (
+                        <div className="absolute inset-0 flex flex-col items-center justify-center rounded-[18px] border border-white/15 bg-[#090a0f]/60 p-4 text-center backdrop-blur-md">
+                          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#ffd60a]/45 bg-black/60 px-3 py-1 text-xs font-bold text-[#ffd60a]">
+                            <Lock className="h-3 w-3" />
+                            {tr(lang, 'PRO 訂戶解鎖完整點位', 'PRO SUBSCRIBERS ONLY')}
+                          </span>
+                          <p className="mt-2 max-w-xs text-xs text-[#e5e5ea]">
+                            {tr(
+                              lang,
+                              `升級解鎖 ${p.symbol} 建議進場價、止損線、分批目標與即時風險算股`,
+                              `Unlock ${p.symbol} entry trigger, hard stop, profit targets & instant sizing`
+                            )}
+                          </p>
+                          <button
+                            type="button"
+                            onClick={onUnlockProPreview}
+                            className="btn-apple-primary mt-3 rounded-full px-4 py-1.5 text-xs font-bold"
+                          >
+                            {tr(lang, '切換 Pro 預覽解鎖 →', 'Preview Pro Unlock →')}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* 1-Sentence Plain Conclusion + Collapsible Quant Drawer */}
+                    <p className="text-xs leading-relaxed text-[#e5e5ea]">{buildPlainThesis(lang, p)}</p>
+                    {!isLocked && (
+                      <details className="border-t border-white/10 pt-2.5 text-xs">
+                        <summary className="cursor-pointer font-semibold text-[#a1a1a6] transition hover:text-white">
+                          {tr(lang, '查看背後量化依據與詳細掛單提示', 'Inspect quantitative rationale & order guide')}
+                        </summary>
+                        <ul className="mt-2 list-disc space-y-1 pl-4 text-[#a1a1a6]">
+                          {(p.reasons || []).map((r: string, ri: number) => (
+                            <li key={ri}>{loc(lang, r)}</li>
+                          ))}
+                        </ul>
+                      </details>
+                    )}
+                  </div>
+
+                  {/* Action Footer */}
+                  <div className="mt-4 flex items-center justify-between gap-2 border-t border-white/10 pt-3">
+                    <span className="font-mono text-[11px] text-[#8e8e93]">
+                      {loc(lang, p.sector_tag || '')}
+                    </span>
+                    <div className="flex items-center gap-2">
                       <button
                         type="button"
                         onClick={() => onOpenChart(p.symbol)}
-                        className="rounded-full border border-white/18 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-slate-200 hover:border-cyan-400 hover:text-white"
+                        className="btn-apple-glass inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold"
                       >
-                        {tr(lang, 'K 線', 'Chart')}
+                        <LineChart className="h-3.5 w-3.5 text-[#64d2ff]" />
+                        {tr(lang, '看 K 線', 'Chart')}
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => onSendToCalc(p.symbol, p.engine_type, p.entry_price, p.stop_price)}
-                        className="btn-neon rounded-full px-3 py-1 text-[11px] font-bold"
-                      >
-                        {tr(lang, '算倉 →', 'Size →')}
-                      </button>
+                      {!isLocked && (
+                        <button
+                          type="button"
+                          onClick={() => onSendToCalc(p.symbol, p.engine_type, p.entry_price, p.stop_price)}
+                          className="btn-apple-primary rounded-full px-3.5 py-1.5 text-xs font-bold"
+                        >
+                          {tr(lang, '細算倉位 →', 'Full Sizer →')}
+                        </button>
+                      )}
                     </div>
                   </div>
-                </div>
+                </BentoGridItem>
               );
             })}
           </div>
         )}
 
-        {(opFilter === 'AVOID' ? traps.length > 6 : activeOpList.length > cap) && (
-          <div className="mt-3 flex justify-center">
+        {(styleFilter === 'AVOID' ? traps.length > 4 : filteredIdeas.length > 4) && (
+          <div className="flex justify-center pt-1">
             <button
               type="button"
-              onClick={() => setOpShowAll((v) => !v)}
-              className="rounded-full border border-white/18 bg-white/5 px-4 py-1.5 text-xs font-semibold text-slate-200 hover:border-cyan-400 hover:text-white"
+              onClick={() => setShowAll((v) => !v)}
+              className="btn-apple-glass rounded-full px-5 py-2 text-xs font-semibold"
             >
-              {opShowAll
-                ? tr(lang, '收合清單 ↑', 'Collapse ↑')
+              {showAll
+                ? tr(lang, '收合列表 ↑', 'Collapse ↑')
                 : tr(
                     lang,
-                    `顯示全部 (${opFilter === 'AVOID' ? traps.length : activeOpList.length}) ↓`,
-                    `Show All (${opFilter === 'AVOID' ? traps.length : activeOpList.length}) ↓`
+                    `展開全部 (${styleFilter === 'AVOID' ? traps.length : filteredIdeas.length}) ↓`,
+                    `Show All (${styleFilter === 'AVOID' ? traps.length : filteredIdeas.length}) ↓`
                   )}
             </button>
           </div>
         )}
-      </section>
-
-      {/* ZONE 03: DIRECTION-AWARE 4-TAB SESSION CATALYSTS TOP 5 */}
-      <section>
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-baseline gap-2.5">
-            <span className="rounded-full border border-cyan-400/40 bg-cyan-400/12 px-2.5 py-0.5 font-mono text-[11px] font-bold text-cyan-300">
-              03
-            </span>
-            <h2 className="text-base font-bold tracking-tight text-white">
-              {tr(lang, '即時盤別異動 Top 5', 'Live Session Movers Top 5')}
-            </h2>
-            <span className="text-xs text-slate-400">
-              {tr(lang, '方向感知流暢滑動分頁 · 只顯示有真實行情資料的盤別', 'Direction-Aware sliding tabs · Empty sessions stay hidden')}
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={() => onSwitchTab('smallcap')}
-            className="rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[11px] font-semibold text-slate-200 transition hover:border-cyan-400 hover:text-white"
-          >
-            {tr(lang, '完整盤別與小盤 →', 'Full Sessions & Small-Cap →')}
-          </button>
-        </div>
-
-        <div id="ov-fresh-scans" className="glass-panel rounded-2xl p-4">
-          {catalystTabs.length > 0 ? (
-            <DirectionAwareTabs
-              tabs={catalystTabs}
-              activeId={effectiveCatTab}
-              onChange={(id) => setCatTab(id)}
-              layoutId="ov-catalyst-pill"
-              rightSlot={
-                <>
-                  {effectiveCatTab === 'overnight' && ovItems.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setOvernightMin2(!min2Active)}
-                      className={`rounded-full border px-2.5 py-1 font-mono text-[11px] font-semibold transition ${
-                        min2Active
-                          ? 'border-amber-400/70 bg-amber-400/20 text-white'
-                          : 'border-amber-400/35 bg-amber-400/8 text-amber-200'
-                      }`}
-                    >
-                      {min2Active ? '✓ ' : ''}
-                      {tr(lang, `≥ $2 主力 (${ovGe2Count}/${ovItems.length})`, `≥ $2 Only (${ovGe2Count}/${ovItems.length})`)}
-                    </button>
-                  )}
-                  <span className="font-mono text-[11px] text-slate-400">
-                    {data.smallcap_scan?.generated_at ? `${fmtHktShort(data.smallcap_scan.generated_at)} HKT` : '--'}
-                  </span>
-                </>
-              }
-            />
-          ) : (
-            <p className="text-xs text-slate-400">
-              {tr(lang, '目前沒有可顯示的盤別催化資料。', 'No fresh session catalyst rows available right now.')}
-            </p>
-          )}
-        </div>
-      </section>
-
-      {/* ZONE 04: ASYMMETRIC BENTO RISK FIREWALLS & PRE-MARKET CHECKLIST */}
-      <section>
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-baseline gap-2.5">
-            <span className="rounded-full border border-cyan-400/40 bg-cyan-400/12 px-2.5 py-0.5 font-mono text-[11px] font-bold text-cyan-300">
-              04
-            </span>
-            <h2 className="text-base font-bold tracking-tight text-white">
-              {tr(lang, '資金防火牆與盤前檢查', 'Risk Firewalls & Pre-Market Routine')}
-            </h2>
-            <span className="text-xs text-slate-400">
-              {tr(lang, 'IBKR 85% / FUTU 15% 實體隔離額度、紐約實時鐘與 5 步檢查', 'IBKR 85% / FUTU 15% isolated buckets, NYC live clock & 5-step checklist')}
-            </span>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => onSwitchTab('deemer')}
-              className="rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[11px] font-semibold text-slate-200 hover:border-cyan-400"
-            >
-              {tr(lang, '板塊熱力圖 →', 'Sector Heatmap →')}
-            </button>
-            <button
-              type="button"
-              onClick={() => onSwitchTab('journal')}
-              className="rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[11px] font-semibold text-slate-200 hover:border-cyan-400"
-            >
-              {tr(lang, '算倉與持倉 →', 'Sizing & Journal →')}
-            </button>
-          </div>
-        </div>
-
-        <BentoGrid>
-          {/* IBKR Core Swing Firewall (5 cols) */}
-          <BentoGridItem tone="violet" className="md:col-span-5">
-            <div className="flex items-center justify-between">
-              <span className="rounded-full border border-emerald-400/35 bg-emerald-400/15 px-2.5 py-0.5 font-mono text-[10px] font-bold text-emerald-200">
-                CORE SWING · 85%
-              </span>
-              <span className="rounded-full border border-white/15 bg-white/8 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-slate-200">
-                Level {cs.effective_exposure_level} ({cs.risk_multiplier}x)
-              </span>
-            </div>
-            <h3 className="mt-2.5 text-lg font-bold text-white">
-              {cs.broker} {tr(lang, '主帳戶防火牆', 'Core Swing Firewall')}
-            </h3>
-            <div className="mt-2 divide-y divide-white/8 text-xs">
-              <div className="flex justify-between py-2">
-                <span className="text-slate-400">{tr(lang, '帳戶規模', 'Bucket Equity')}</span>
-                <strong className="font-mono text-white">{fmtUsd(cs.equity_usd)}</strong>
-              </div>
-              <div className="flex justify-between py-2">
-                <span className="text-slate-400">{tr(lang, '已投入 / 上限', 'Invested / Cap')}</span>
-                <strong className="font-mono text-white">
-                  {cs.invested_pct}% / {cs.allowed_max_invested_pct}% ({cs.open_positions}/{cs.max_positions})
-                </strong>
-              </div>
-              <div className="flex justify-between py-2">
-                <span className="text-slate-400">{tr(lang, '未保護開放風險', 'Unprotected Risk')}</span>
-                <strong className="font-mono text-white">{fmtUsd(cs.open_risk_usd)}</strong>
-              </div>
-              <div className="flex justify-between py-2">
-                <span className="text-slate-400">{tr(lang, '本月已實現損益', 'Monthly Realized P&L')}</span>
-                <strong className={`font-mono ${cs.monthly_realized_pnl_usd >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-                  {fmtUsd(cs.monthly_realized_pnl_usd)}
-                </strong>
-              </div>
-            </div>
-            <div className="mt-auto pt-3">
-              <div className="mb-1 flex justify-between text-xs">
-                <span className="text-slate-400">{tr(lang, 'Elder 6% 月度熱度', 'Elder 6% Monthly Heat')}</span>
-                <strong className="font-mono text-white">
-                  {cs.elder_heat_pct}% / {cs.elder_limit_pct}% ({tr(lang, '餘', 'left')} {fmtUsd(cs.elder_remaining_usd)})
-                </strong>
-              </div>
-              <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
-                <div
-                  className={`h-full rounded-full transition-all ${
-                    cs.elder_status === 'OK'
-                      ? 'bg-gradient-to-r from-cyan-400 to-emerald-400'
-                      : cs.elder_status === 'WARNING'
-                        ? 'bg-amber-400'
-                        : 'bg-rose-400'
-                  }`}
-                  style={{ width: `${elderPctWidth}%` }}
-                />
-              </div>
-            </div>
-          </BentoGridItem>
-
-          {/* NYC Clock + FUTU 15% Small-Cap Bucket (3 cols) */}
-          <BentoGridItem tone="caution" className="md:col-span-3">
-            <div className="text-center">
-              <span className="rounded-full border border-white/15 bg-white/8 px-2.5 py-0.5 font-mono text-[10px] font-bold text-slate-200">
-                NEW YORK CITY
-              </span>
-              <div className="mt-2 font-mono text-sm font-semibold text-slate-400">{session.nyDate}</div>
-              <div className="font-mono text-2xl font-bold text-cyan-300 drop-shadow-[0_0_16px_rgba(0,240,255,0.35)]">
-                {session.etClock}
-              </div>
-            </div>
-            <div className="my-3 h-px bg-gradient-to-r from-transparent via-cyan-400/35 to-transparent" />
-            <div className="flex items-center justify-between">
-              <span className="rounded-full border border-amber-400/35 bg-amber-400/15 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-200">
-                {sc.broker} · 15%
-              </span>
-              <span
-                className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${
-                  sc.status === 'OK'
-                    ? 'border-emerald-400/40 bg-emerald-400/15 text-emerald-300'
-                    : 'border-rose-400/40 bg-rose-400/15 text-rose-300'
-                }`}
-              >
-                {sc.status === 'OK' ? tr(lang, '可操作', 'ACTIVE') : tr(lang, '熔斷鎖定', 'HALTED')}
-              </span>
-            </div>
-            <div className="mt-2 divide-y divide-white/8 text-xs">
-              <div className="flex justify-between py-1.5">
-                <span className="text-slate-400">{tr(lang, '專桶規模', 'Bucket')}</span>
-                <strong className="font-mono text-white">{fmtUsd(sc.equity_usd)}</strong>
-              </div>
-              <div className="flex justify-between py-1.5">
-                <span className="text-slate-400">{tr(lang, '開倉數', 'Open')}</span>
-                <strong className="font-mono text-white">
-                  {sc.open_positions} / {sc.max_positions}
-                </strong>
-              </div>
-              <div className="flex justify-between py-1.5">
-                <span className="text-slate-400">{tr(lang, '日 / 週 R', '1D / 1W R')}</span>
-                <strong className="font-mono text-white">
-                  {sc.daily_r}R · {sc.weekly_r}R
-                </strong>
-              </div>
-            </div>
-            <p className="mt-auto pt-2 text-[11px] text-slate-400">
-              {tr(lang, '嚴禁攤平 · 僅首 2 小時 · 觸 -2R 停手', 'No averaging down · First 2h only · Halt at -2R')}
-            </p>
-          </BentoGridItem>
-
-          {/* Pre-Market 5-Step Checklist (4 cols) */}
-          <BentoGridItem className="md:col-span-4">
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <span className="rounded-full border border-amber-400/35 bg-amber-400/15 px-2.5 py-0.5 font-mono text-[10px] font-bold text-amber-200">
-                  DAILY 5 STEPS · {doneCount}/{checklistItems.length}
-                </span>
-                <h3 className="mt-1.5 flex items-center gap-1.5 text-base font-bold text-white">
-                  <CheckSquare className="h-4 w-4 text-cyan-300" />
-                  {tr(lang, '盤前 5 步快速作戰', 'Pre-Market 5-Step Routine')}
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={resetChecklist}
-                className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/5 px-2.5 py-1 text-[10px] font-semibold text-slate-300 hover:border-cyan-400 hover:text-white"
-              >
-                <RotateCcw className="h-3 w-3" />
-                RESET
-              </button>
-            </div>
-            <div className="mt-2.5 space-y-1.5">
-              {checklistItems.map((txt, i) => (
-                <label
-                  key={i}
-                  className={`flex cursor-pointer items-start gap-2 rounded-xl border border-white/8 bg-[#060812]/65 px-2.5 py-2 text-xs transition hover:border-cyan-400/35 ${
-                    checkedMap[i] ? 'line-through opacity-45' : 'text-slate-200'
-                  }`}
-                >
-                  <input
-                    type="checkbox"
-                    checked={!!checkedMap[i]}
-                    onChange={() => toggleCheck(i)}
-                    className="mt-0.5 accent-cyan-400"
-                  />
-                  <span className="leading-snug">{txt}</span>
-                </label>
-              ))}
-            </div>
-          </BentoGridItem>
-        </BentoGrid>
       </section>
     </div>
   );

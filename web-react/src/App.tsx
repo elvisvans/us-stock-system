@@ -1,30 +1,31 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { motion } from 'motion/react';
-import { RefreshCw, Search, Settings, Star, Sparkles } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
+import {
+  Crown,
+  Lock,
+  RefreshCw,
+  Search,
+  Settings,
+  Sparkles,
+  Star,
+  Copy,
+  X,
+} from 'lucide-react';
 import { SlidingNumber } from './components/ui/SlidingNumber';
 import { ThinkingOrb, type ThinkingOrbState } from './components/ui/ThinkingOrb';
 import { OverviewTab } from './components/OverviewTab';
-import {
-  DeemerEtfTab,
-  JournalSizingTab,
-  MacroAuditTab,
-  MinerviniVcpTab,
-  SessionsSmallCapTab,
-} from './components/SecondaryTabs';
+import { LivePulseTab, ScreenerTab, TrackRecordToolsTab } from './components/SecondaryTabs';
 import { ChartModal, SettingsModal, XrayModal } from './components/Modals';
 import { tr } from './lib/i18n';
-import {
-  computeUsMarketSession,
-  defaultAccountConfig,
-  evaluateRiskStatus,
-  fmtHktTime,
-} from './lib/risk';
+import { computeUsMarketSession, defaultAccountConfig, fmtHktTime } from './lib/risk';
 import type {
   AccountConfig,
   CryptoQuote,
+  DisplayMode,
   Lang,
   MainTabId,
   TerminalData,
+  TierView,
   TradeRecord,
 } from './types/trading';
 
@@ -36,9 +37,15 @@ const CRYPTO_DEFS = [
   { symbol: 'XRP', name: 'XRP', binance: 'XRPUSDT', tv_symbol: 'BINANCE:XRPUSDT' },
 ];
 
-async function fetchOpt(url: string) {
+const LIVE_DATA_BASE = 'https://raw.githubusercontent.com/elvisvans/us-stock-system/live-data';
+
+async function fetchJsonWithFallback(fileName: string, bust: string) {
   try {
-    const r = await fetch(url, { cache: 'no-store' });
+    const r = await fetch(`${LIVE_DATA_BASE}/${fileName}${bust}`, { cache: 'no-store' });
+    if (r.ok) return await r.json();
+  } catch {}
+  try {
+    const r = await fetch(`./data/${fileName}${bust}`, { cache: 'no-store' });
     return r.ok ? await r.json() : null;
   } catch {
     return null;
@@ -53,7 +60,29 @@ export default function App() {
       return 'zh';
     }
   });
-  const [activeTab, setActiveTab] = useState<MainTabId>('overview');
+  const [tier, setTier] = useState<TierView>(() => {
+    try {
+      return localStorage.getItem('ev_react_tier') === 'free' ? 'free' : 'pro';
+    } catch {
+      return 'pro';
+    }
+  });
+  const [displayMode, setDisplayMode] = useState<DisplayMode>(() => {
+    try {
+      return localStorage.getItem('ev_react_mode') === 'r' ? 'r' : 'plain';
+    } catch {
+      return 'plain';
+    }
+  });
+  const [riskBudgetUsd, setRiskBudgetUsd] = useState<number>(() => {
+    try {
+      const saved = Number(localStorage.getItem('ev_react_risk_usd'));
+      return Number.isFinite(saved) && saved >= 50 ? saved : 300;
+    } catch {
+      return 300;
+    }
+  });
+  const [activeTab, setActiveTab] = useState<MainTabId>('brief');
   const [data, setData] = useState<TerminalData>({
     manifest: null,
     etf_scan: null,
@@ -63,7 +92,7 @@ export default function App() {
     macro_desk: null,
     signal_ledger: null,
     scan_history: [],
-    dataSourceLabel: '本機即時掃描快照',
+    dataSourceLabel: 'Local Scan Snapshot',
   });
   const [config, setConfig] = useState<AccountConfig>(() => {
     try {
@@ -99,19 +128,19 @@ export default function App() {
   const [chartSym, setChartSym] = useState<string | null>(null);
   const [xrayOpen, setXrayOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [toast, setToast] = useState<string>('');
+  const [toast, setToast] = useState<{ zh: string; en: string } | null>(null);
   const [calcDraft, setCalcDraft] = useState({
     symbol: '',
     engine: 'VCP_SWING',
     entry: '',
     stop: '',
-    level: 2,
   });
   const gearRef = useRef<HTMLDivElement | null>(null);
 
-  const showToast = useCallback((msg: string) => {
-    setToast(msg);
-    window.setTimeout(() => setToast((cur) => (cur === msg ? '' : cur)), 3000);
+  const showToast = useCallback((zh: string, en: string) => {
+    const next = { zh, en };
+    setToast(next);
+    window.setTimeout(() => setToast((cur) => (cur === next ? null : cur)), 3200);
   }, []);
 
   const loadSnapshot = useCallback(async (withOrbBanner = false) => {
@@ -119,20 +148,20 @@ export default function App() {
       setSyncBanner({
         visible: true,
         state: 'scanning',
-        textZh: '正在同步最新全市場三引擎與富途盤口快照...',
-        textEn: 'Syncing 3-engine market scan & Futu quote snapshot...',
+        textZh: '正在同步今日市場溫度、精選交易計畫與即時盤口...',
+        textEn: 'Syncing market weather, curated trade plans & live quotes...',
       });
     }
     const bust = `?t=${Date.now()}`;
     const [man, etf, vcp, sc, bo, mac, led, hist] = await Promise.all([
-      fetchOpt('./data/manifest.json' + bust),
-      fetchOpt('./data/deemer_etf_latest.json' + bust),
-      fetchOpt('./data/minervini_vcp_latest.json' + bust),
-      fetchOpt('./data/smallcap_radar_latest.json' + bust),
-      fetchOpt('./data/buy_opportunities_latest.json' + bust),
-      fetchOpt('./data/macro_desk_latest.json' + bust),
-      fetchOpt('./data/signal_ledger.json' + bust),
-      fetchOpt('./data/scan_history.json' + bust),
+      fetchJsonWithFallback('manifest.json', bust),
+      fetchJsonWithFallback('deemer_etf_latest.json', bust),
+      fetchJsonWithFallback('minervini_vcp_latest.json', bust),
+      fetchJsonWithFallback('smallcap_radar_latest.json', bust),
+      fetchJsonWithFallback('buy_opportunities_latest.json', bust),
+      fetchJsonWithFallback('macro_desk_latest.json', bust),
+      fetchJsonWithFallback('signal_ledger.json', bust),
+      fetchJsonWithFallback('scan_history.json', bust),
     ]);
     setData({
       manifest: man,
@@ -143,7 +172,7 @@ export default function App() {
       macro_desk: mac,
       signal_ledger: led,
       scan_history: Array.isArray(hist?.runs) ? hist.runs : [],
-      dataSourceLabel: man?.github_event ? 'GitHub live-data 分支' : '本機即時掃描快照',
+      dataSourceLabel: man?.github_event ? 'GitHub live-data' : 'Local Snapshot',
     });
     if (mac?.crypto_snapshot?.length) {
       setCrypto((prev) => (prev.length ? prev : mac.crypto_snapshot));
@@ -152,8 +181,8 @@ export default function App() {
       setSyncBanner({
         visible: true,
         state: 'done',
-        textZh: '快照同步完成！已更新大盤燈號、機會卡片與盤別異動。',
-        textEn: 'Snapshot synced! Regime, opportunities & session movers updated.',
+        textZh: '快照已同步完成 — 今日簡報、盤中雷達與選股池已更新',
+        textEn: 'Snapshot synced — Daily Brief, Live Pulse & Screener updated',
       });
       window.setTimeout(() => setSyncBanner((s) => ({ ...s, visible: false })), 3800);
     }
@@ -162,7 +191,9 @@ export default function App() {
   const fetchLiveCrypto = useCallback(async () => {
     try {
       const syms = encodeURIComponent(JSON.stringify(CRYPTO_DEFS.map((c) => c.binance)));
-      const r = await fetch(`https://api.binance.com/api/v3/ticker/24hr?symbols=${syms}`, { cache: 'no-store' });
+      const r = await fetch(`https://api.binance.com/api/v3/ticker/24hr?symbols=${syms}`, {
+        cache: 'no-store',
+      });
       if (!r.ok) return;
       const arr = await r.json();
       if (!Array.isArray(arr) || !arr.length) return;
@@ -179,7 +210,7 @@ export default function App() {
       }).filter((x) => x.price > 0);
       if (list.length) {
         setCrypto(list);
-        const clk = new Date().toLocaleTimeString('zh-HK', {
+        const clk = new Date().toLocaleTimeString('en-GB', {
           timeZone: 'Asia/Hong_Kong',
           hour: '2-digit',
           minute: '2-digit',
@@ -204,6 +235,24 @@ export default function App() {
       localStorage.setItem('ev_react_lang', lang);
     } catch {}
   }, [lang]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('ev_react_tier', tier);
+    } catch {}
+  }, [tier]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('ev_react_mode', displayMode);
+    } catch {}
+  }, [displayMode]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('ev_react_risk_usd', String(riskBudgetUsd));
+    } catch {}
+  }, [riskBudgetUsd]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -233,12 +282,8 @@ export default function App() {
 
   const session = useMemo(() => computeUsMarketSession(), []);
   const reg = data.etf_scan?.regime;
-  const riskStatus = useMemo(
-    () => evaluateRiskStatus(trades, config, Number(reg?.recommended_exposure_level ?? 2)),
-    [trades, config, reg]
-  );
 
-  // US Core live strip values (with SlidingNumber)
+  // US Core live strip values (all animated via SlidingNumber)
   const usCoreItems = useMemo(() => {
     const ranks: any[] = data.etf_scan?.rankings || [];
     const bySym = Object.fromEntries(ranks.map((r) => [r.symbol, r]));
@@ -262,9 +307,8 @@ export default function App() {
         localStorage.setItem('ev_react_wl', JSON.stringify(next));
       } catch {}
       showToast(
-        prev.includes(sym)
-          ? tr(lang, `已移除自選 ${sym}`, `Removed ${sym} from watchlist`)
-          : tr(lang, `★ 已加入自選 ${sym}`, `★ Starred ${sym}`)
+        prev.includes(sym) ? `已移除自選 ${sym}` : `★ 已加入自選 ${sym}`,
+        prev.includes(sym) ? `Removed ${sym} from watchlist` : `★ Saved ${sym} to watchlist`
       );
       return next;
     });
@@ -275,7 +319,7 @@ export default function App() {
     try {
       localStorage.setItem('ev_react_cfg', JSON.stringify(next));
     } catch {}
-    showToast(tr(lang, '已更新帳戶與風控參數！', 'Account settings updated!'));
+    showToast('已更新帳戶參數！', 'Account settings saved!');
   };
 
   const handleAddTrade = (draft: Omit<TradeRecord, 'id'>) => {
@@ -287,7 +331,7 @@ export default function App() {
       } catch {}
       return next;
     });
-    showToast(tr(lang, `已寫入開倉日誌：${draft.symbol}`, `Logged open trade: ${draft.symbol}`));
+    showToast(`已記錄計畫：${draft.symbol}`, `Saved active plan: ${draft.symbol}`);
   };
 
   const handleMoveBe = (id: number) => {
@@ -298,7 +342,7 @@ export default function App() {
       } catch {}
       return next;
     });
-    showToast(tr(lang, '止損已上移至成本保本！', 'Stop moved to breakeven!'));
+    showToast('止損已移至保本價位！', 'Stop moved to breakeven!');
   };
 
   const handleDeleteTrade = (id: number) => {
@@ -317,152 +361,192 @@ export default function App() {
       engine,
       entry: Number(entry).toFixed(2),
       stop: Number(stop).toFixed(2),
-      level: riskStatus.core_swing.effective_exposure_level,
     });
-    setActiveTab('journal');
+    setActiveTab('track');
+    showToast(
+      `已帶入 ${sym} 進場與止損價至風險算倉器`,
+      `Loaded ${sym} entry & stop into Risk Sizer`
+    );
   };
 
   const handleCopyBrief = () => {
     const picks = (data.buy_opportunities?.top_picks || []).slice(0, 4);
     const lines = [
-      `[EV Capital | Desk Brief]`,
-      `Regime: ${reg?.light || '--'} ${reg?.score ?? '--'}/100 (Level ${reg?.recommended_exposure_level ?? '--'})`,
-      ...picks.map((p: any) => `- ${p.symbol} In $${p.entry_price} / Stop $${p.stop_price} / 2R $${p.target_2r}`),
+      `[EV Capital | Daily Market Brief]`,
+      `Market Health: ${reg?.light || '--'} ${reg?.score ?? '--'}/100`,
+      ...picks.map(
+        (p: any) =>
+          `- ${p.symbol}: Entry $${Number(p.entry_price).toFixed(2)} | Stop $${Number(p.stop_price).toFixed(2)} | Target 1 $${Number(p.target_2r).toFixed(2)}`
+      ),
     ];
     navigator.clipboard?.writeText(lines.join('\n')).catch(() => {});
-    showToast(tr(lang, '已複製今日晨會簡報！', 'Copied morning desk brief!'));
-  };
-
-  const handleCopyTvPicks = () => {
-    const syms = Array.from(new Set((data.buy_opportunities?.top_picks || []).map((p: any) => p.symbol)));
-    if (syms.length) navigator.clipboard?.writeText(syms.join(',')).catch(() => {});
-    showToast(tr(lang, `已複製 ${syms.length} 檔 TradingView 清單！`, `Copied ${syms.length} TradingView tickers!`));
+    showToast('已複製今日訂戶簡報！', 'Copied subscriber daily brief!');
   };
 
   const navTabs: Array<{ id: MainTabId; label: string }> = [
-    { id: 'overview', label: tr(lang, '01 · 今日總覽', '01 · Overview') },
-    { id: 'smallcap', label: tr(lang, '02 · 盤別與小盤', '02 · Sessions & Small-Cap') },
-    { id: 'deemer', label: tr(lang, '03 · Deemer ETF', '03 · Deemer ETF') },
-    { id: 'vcp', label: tr(lang, '04 · Minervini VCP', '04 · Minervini VCP') },
-    { id: 'journal', label: tr(lang, '05 · 算倉與日誌', '05 · Sizing & Journal') },
-    { id: 'macro', label: tr(lang, '06 · 宏觀與驗證', '06 · Macro & Audit') },
+    { id: 'brief', label: tr(lang, '今日簡報', 'Daily Brief') },
+    { id: 'pulse', label: tr(lang, '盤中雷達', 'Live Pulse') },
+    { id: 'screener', label: tr(lang, '深度選股池', 'Screener') },
+    { id: 'track', label: tr(lang, '戰績與工具', 'Track Record & Tools') },
   ];
 
   const latestTs =
     data.manifest?.deployed_at || data.buy_opportunities?.generated_at || data.etf_scan?.generated_at;
 
+  const healthColor =
+    reg?.light === 'GREEN'
+      ? 'text-[#30d158]'
+      : reg?.light === 'YELLOW'
+        ? 'text-[#ffd60a]'
+        : 'text-[#ff453a]';
+
   return (
-    <div className="mx-auto max-w-[1380px] px-3 pb-14 pt-4 sm:px-6">
-      {/* SYNC PROGRESS BANNER WITH LIBRARIES.DEV THINKING ORB */}
-      {syncBanner.visible && (
-        <div
-          id="sync-banner"
-          className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-cyan-400/40 bg-[#0d1124]/92 px-4 py-2.5 shadow-[0_10px_30px_rgba(0,240,255,0.16)] backdrop-blur-xl"
-        >
-          <div className="flex items-center gap-3">
-            <ThinkingOrb state={syncBanner.state} size={24} />
-            <span className="text-xs font-semibold text-white">
+    <div className="mx-auto max-w-[1320px] px-3 pb-16 pt-4 sm:px-6">
+      {/* APPLE DYNAMIC ISLAND–STYLE FLOATING THINKING ORB BANNER */}
+      <AnimatePresence>
+        {syncBanner.visible && (
+          <motion.div
+            id="sync-banner"
+            initial={{ opacity: 0, y: -16, scale: 0.94 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -12, scale: 0.95 }}
+            transition={{ type: 'spring', bounce: 0.25, duration: 0.45 }}
+            className="mx-auto mb-3.5 flex w-fit max-w-full flex-wrap items-center justify-center gap-3 rounded-full border border-white/18 bg-[#12141c]/90 px-4 py-2 shadow-[0_14px_40px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.2)] backdrop-blur-2xl"
+          >
+            <ThinkingOrb state={syncBanner.state} size={22} />
+            <span className="text-xs font-medium text-[#f5f5f7]">
               {tr(lang, syncBanner.textZh, syncBanner.textEn)}
             </span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setSyncBanner((s) => ({ ...s, visible: false }))}
-            className="rounded-full border border-white/20 px-2.5 py-0.5 font-mono text-[10px] font-bold text-slate-300 hover:border-cyan-400 hover:text-white"
-          >
-            HIDE
-          </button>
-        </div>
-      )}
+            <button
+              type="button"
+              onClick={() => setSyncBanner((s) => ({ ...s, visible: false }))}
+              aria-label="Close"
+              className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-white/10 text-[#a1a1a6] transition hover:bg-white/20 hover:text-white"
+            >
+              <X className="h-3 w-3" />
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
-      {/* COMPACT 2-LAYER MASTHEAD */}
-      <header className="glass-panel relative z-30 mb-3 rounded-2xl px-5 py-3.5">
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] overflow-hidden rounded-t-2xl bg-gradient-to-r from-cyan-400 via-violet-500 to-emerald-400" />
-
+      {/* APPLE LIQUID GLASS MASTHEAD */}
+      <header className="apple-glass relative z-30 mb-3 rounded-[26px] px-4 py-3.5 sm:px-6">
+        {/* Top telemetry bar */}
         <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/40 bg-cyan-400/12 px-2.5 py-0.5 font-mono font-bold text-cyan-200">
-              <ThinkingOrb state="live" size={12} />
-              REACT · MOTION
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.06] px-2.5 py-0.5 font-mono font-semibold text-[#f5f5f7]">
+              <ThinkingOrb state="live" size={11} />
+              EV CAPITAL PRO
             </span>
-            <span className="rounded-full border border-white/15 bg-white/8 px-2.5 py-0.5 font-mono font-semibold text-slate-100">
+            <span className="rounded-full border border-white/10 bg-black/35 px-2.5 py-0.5 font-mono text-[10px] font-medium text-[#d1d1d6]">
               {session.label}
             </span>
           </div>
-          <div className="flex flex-wrap items-center gap-2 font-mono font-semibold">
-            <span
-              className={
-                reg?.light === 'GREEN'
-                  ? 'text-emerald-400'
-                  : reg?.light === 'YELLOW'
-                    ? 'text-amber-300'
-                    : 'text-rose-400'
-              }
-            >
-              {tr(lang, '大盤：', 'REGIME: ')}
+          <div className="flex flex-wrap items-center gap-2.5 font-mono text-[11px]">
+            <span className={`font-semibold ${healthColor}`}>
+              {tr(lang, '市場溫度 ', 'HEALTH ')}
               {reg ? <SlidingNumber value={Number(reg.score)} decimals={1} /> : '--'}
+              <span className="text-[#8e8e93]"> / 100</span>
             </span>
-            <span className="text-slate-600">/</span>
-            <span className="text-emerald-400">ELDER 6%: {riskStatus.core_swing.elder_heat_pct}%</span>
-            <span className="text-slate-600">/</span>
-            <span className="text-emerald-400">
-              {tr(lang, '小盤：', 'SC: ')}
-              {riskStatus.smallcap.daily_r}R
+            <span className="hidden text-white/20 sm:inline">|</span>
+            <span className="hidden text-[#8e8e93] sm:inline">
+              {tr(lang, '更新：', 'Updated: ')}
+              {fmtHktTime(latestTs)}
             </span>
           </div>
         </div>
 
-        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-2.5">
-          <div>
+        {/* Main title + clean subscriber controls */}
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-3">
+          <div className="min-w-0">
             <div className="flex flex-wrap items-baseline gap-2.5">
-              <h1 className="wordmark-gradient text-2xl font-bold tracking-tight sm:text-3xl">EV CAPITAL</h1>
-              <span className="font-mono text-xs font-semibold tracking-widest text-cyan-300/90">
-                // LIVE TERMINAL
+              <h1 className="apple-wordmark text-2xl font-bold tracking-tight sm:text-[28px]">
+                EV CAPITAL
+              </h1>
+              <span className="font-mono text-[11px] font-medium tracking-[0.16em] text-[#8e8e93]">
+                {tr(lang, '美股每日交易簡報', 'US MARKET INTELLIGENCE')}
               </span>
             </div>
-            <div className="mt-0.5 font-mono text-[11px] text-slate-400">
-              {tr(lang, '數據掃描：', 'Scan: ')}
+            <div className="mt-0.5 font-mono text-[11px] text-[#8e8e93] sm:hidden">
               {fmtHktTime(latestTs)}
-              {data.etf_scan?.data_as_of
-                ? tr(lang, ` (美股日線 ${data.etf_scan.data_as_of})`, ` (US Daily ${data.etf_scan.data_as_of})`)
-                : ''}
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setXrayOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/18 bg-white/5 px-3 py-1.5 text-xs font-semibold text-slate-200 transition hover:border-cyan-400 hover:bg-cyan-400/10 hover:text-white"
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            {/* Pro / Free Tier Preview Segmented Switch */}
+            <div
+              className="inline-flex items-center rounded-full border border-white/12 bg-black/40 p-0.5"
+              title={tr(lang, '即時切換 Pro 訂戶視角 vs 免費訪客視角', 'Preview Pro Subscriber vs Free Visitor tier')}
             >
-              <Search className="h-3.5 w-3.5 text-cyan-300" />
-              <span>{tr(lang, '透視', 'X-Ray')}</span>
-              <span className="rounded border border-white/15 bg-black/40 px-1.5 py-0.5 font-mono text-[10px] text-slate-400">
-                Ctrl+K
-              </span>
-            </button>
+              <button
+                type="button"
+                id="tier-btn-pro"
+                onClick={() => setTier('pro')}
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
+                  tier === 'pro'
+                    ? 'bg-white/16 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]'
+                    : 'text-[#8e8e93] hover:text-white'
+                }`}
+              >
+                <Crown className="h-3 w-3 text-[#ffd60a]" />
+                <span>{tr(lang, 'Pro 訂戶', 'Pro')}</span>
+              </button>
+              <button
+                type="button"
+                id="tier-btn-free"
+                onClick={() => setTier('free')}
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
+                  tier === 'free'
+                    ? 'bg-white/16 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]'
+                    : 'text-[#8e8e93] hover:text-white'
+                }`}
+              >
+                <Lock className="h-3 w-3 text-[#64d2ff]" />
+                <span>{tr(lang, 'Free 預覽', 'Free')}</span>
+              </button>
+            </div>
 
-            <button
-              type="button"
-              onClick={() => setXrayOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/18 bg-white/5 px-3 py-1.5 text-xs font-semibold text-slate-200 transition hover:border-cyan-400 hover:text-white"
+            {/* Plain-Language vs Pro R-Multiple Display Switch */}
+            <div
+              className="inline-flex items-center rounded-full border border-white/12 bg-black/40 p-0.5"
+              title={tr(lang, '切換白話漲幅與專業 R 倍數標示', 'Toggle Plain % vs Pro R-multiple labels')}
             >
-              <Star className="h-3.5 w-3.5 text-amber-300" />
-              <span>{tr(lang, '自選', 'Watchlist')}</span>
-              <span className="rounded-full bg-cyan-400/20 px-1.5 font-mono text-[10px] font-bold text-cyan-200">
-                {watchlist.length}
-              </span>
-            </button>
+              <button
+                type="button"
+                id="mode-btn-plain"
+                onClick={() => setDisplayMode('plain')}
+                className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
+                  displayMode === 'plain'
+                    ? 'bg-white/16 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]'
+                    : 'text-[#8e8e93] hover:text-white'
+                }`}
+              >
+                {tr(lang, '白話', 'Plain')}
+              </button>
+              <button
+                type="button"
+                id="mode-btn-r"
+                onClick={() => setDisplayMode('r')}
+                className={`rounded-full px-2.5 py-1 font-mono text-[11px] font-semibold transition ${
+                  displayMode === 'r'
+                    ? 'bg-white/16 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]'
+                    : 'text-[#8e8e93] hover:text-white'
+                }`}
+              >
+                {tr(lang, '專業 R', 'Pro R')}
+              </button>
+            </div>
 
-            <div className="inline-flex items-center rounded-full border border-white/15 bg-white/5 p-0.5">
+            {/* ZH / EN Bilingual Switch */}
+            <div className="inline-flex items-center rounded-full border border-white/12 bg-black/40 p-0.5">
               <button
                 type="button"
                 id="lang-btn-zh"
                 onClick={() => setLang('zh')}
-                className={`rounded-full px-2.5 py-1 font-mono text-[10px] font-bold transition ${
+                className={`rounded-full px-2.5 py-1 font-mono text-[11px] font-semibold transition ${
                   lang === 'zh'
-                    ? 'bg-gradient-to-r from-cyan-500/30 to-violet-500/30 text-white'
-                    : 'text-slate-400 hover:text-white'
+                    ? 'bg-white/16 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]'
+                    : 'text-[#8e8e93] hover:text-white'
                 }`}
               >
                 中文
@@ -471,30 +555,50 @@ export default function App() {
                 type="button"
                 id="lang-btn-en"
                 onClick={() => setLang('en')}
-                className={`rounded-full px-2.5 py-1 font-mono text-[10px] font-bold transition ${
+                className={`rounded-full px-2.5 py-1 font-mono text-[11px] font-semibold transition ${
                   lang === 'en'
-                    ? 'bg-gradient-to-r from-cyan-500/30 to-violet-500/30 text-white'
-                    : 'text-slate-400 hover:text-white'
+                    ? 'bg-white/16 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]'
+                    : 'text-[#8e8e93] hover:text-white'
                 }`}
               >
                 EN
               </button>
             </div>
 
+            {/* Global Ticker X-Ray */}
+            <button
+              type="button"
+              onClick={() => setXrayOpen(true)}
+              className="btn-apple-glass inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium"
+            >
+              <Search className="h-3.5 w-3.5 text-[#64d2ff]" />
+              <span className="hidden sm:inline">{tr(lang, '查股', 'Search')}</span>
+              {watchlist.length > 0 && (
+                <span className="inline-flex items-center gap-0.5 rounded-full bg-[#ffd60a]/20 px-1.5 py-0.2 font-mono text-[10px] font-bold text-[#ffd60a]">
+                  <Star className="h-2.5 w-2.5 fill-[#ffd60a]" />
+                  {watchlist.length}
+                </span>
+              )}
+              <span className="hidden rounded border border-white/15 bg-black/45 px-1.5 py-0.5 font-mono text-[9px] text-[#8e8e93] md:inline">
+                Ctrl+K
+              </span>
+            </button>
+
+            {/* Gear Menu */}
             <div className="relative" ref={gearRef}>
               <button
                 type="button"
                 id="btn-gear-menu"
                 onClick={() => setGearOpen((v) => !v)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/18 bg-white/5 px-3 py-1.5 text-xs font-semibold text-slate-200 transition hover:border-cyan-400 hover:text-white"
+                aria-label={tr(lang, '更多設定', 'Settings')}
+                className="btn-apple-glass inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-medium"
               >
-                <Settings className="h-3.5 w-3.5" />
-                <span>{tr(lang, '設定', 'Settings')}</span>
+                <Settings className="h-3.5 w-3.5 text-[#d1d1d6]" />
               </button>
               {gearOpen && (
-                <div className="absolute right-0 top-[calc(100%+8px)] z-50 w-56 rounded-2xl border border-cyan-400/30 bg-[#0b0d19]/96 p-2 shadow-2xl backdrop-blur-xl">
-                  <div className="px-2.5 py-1 font-mono text-[10px] font-bold uppercase text-slate-500">
-                    {tr(lang, '工作台設定', 'Workspace Settings')}
+                <div className="apple-glass absolute right-0 top-[calc(100%+10px)] z-50 w-60 rounded-2xl p-2 shadow-2xl">
+                  <div className="px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#8e8e93]">
+                    {tr(lang, '工作台與預覽', 'Workspace & Preview')}
                   </div>
                   <button
                     type="button"
@@ -502,51 +606,64 @@ export default function App() {
                       setGearOpen(false);
                       setSettingsOpen(true);
                     }}
-                    className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs text-slate-200 hover:bg-cyan-400/12 hover:text-white"
+                    className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-xs text-[#f5f5f7] transition hover:bg-white/10"
                   >
-                    <Settings className="h-3.5 w-3.5 text-cyan-300" />
-                    {tr(lang, '帳戶與風控參數', 'Account & Risk Limits')}
+                    <Settings className="h-3.5 w-3.5 text-[#64d2ff]" />
+                    {tr(lang, '帳戶規模設定', 'Account Equity Settings')}
                   </button>
                   <button
                     type="button"
                     onClick={() => {
                       setGearOpen(false);
+                      handleCopyBrief();
+                    }}
+                    className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-xs text-[#f5f5f7] transition hover:bg-white/10"
+                  >
+                    <Copy className="h-3.5 w-3.5 text-[#30d158]" />
+                    {tr(lang, '複製今日精選文字版', 'Copy Text Daily Brief')}
+                  </button>
+                  <button
+                    type="button"
+                    id="btn-preview-orb"
+                    onClick={() => {
+                      setGearOpen(false);
                       setSyncBanner({
                         visible: true,
                         state: 'scanning',
-                        textZh: 'Thinking Orb 掃描狀態預覽中（本地預覽模式，未連線正式站）...',
-                        textEn: 'Thinking Orb scanning preview active (local preview only)...',
+                        textZh: 'Apple Intelligence 動態光球掃描預覽中（本機預覽模式）...',
+                        textEn: 'Apple Intelligence Thinking Orb preview active (local preview)...',
                       });
                     }}
-                    className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs text-slate-200 hover:bg-cyan-400/12 hover:text-white"
+                    className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-xs text-[#f5f5f7] transition hover:bg-white/10"
                   >
-                    <Sparkles className="h-3.5 w-3.5 text-violet-300" />
-                    {tr(lang, '預覽掃描光球橫幅', 'Preview Thinking Orb Banner')}
+                    <Sparkles className="h-3.5 w-3.5 text-[#bf5af2]" />
+                    {tr(lang, '預覽動態島掃描光球', 'Preview Dynamic Island Orb')}
                   </button>
                 </div>
               )}
             </div>
 
+            {/* Refresh Primary CTA */}
             <button
               type="button"
               onClick={() => loadSnapshot(true)}
-              className="btn-neon inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-bold"
+              className="btn-apple-primary inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold"
             >
               <RefreshCw className="h-3.5 w-3.5" />
-              <span>{tr(lang, '重載快照', 'Refresh')}</span>
+              <span>{tr(lang, '同步', 'Sync')}</span>
             </button>
           </div>
         </div>
       </header>
 
-      {/* UNIFIED LIVE KEY STRIP WITH MOTION-PRIMITIVES SLIDING NUMBER */}
+      {/* UNIFIED APPLE GLASS LIVE QUOTE STRIP WITH SLIDING NUMBER */}
       <div
         id="live-key-strip"
-        className="mb-3 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-cyan-400/20 bg-[#0c0e1a]/82 px-3.5 py-2 backdrop-blur-xl"
+        className="apple-glass-soft mb-4 flex flex-wrap items-center justify-between gap-2.5 rounded-[20px] px-3.5 py-2.5"
       >
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-wider text-cyan-300">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" />
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="mr-1 inline-flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-wider text-[#64d2ff]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#30d158] shadow-[0_0_8px_#30d158]" />
             US CORE
           </span>
           {usCoreItems.map((it) => (
@@ -554,9 +671,9 @@ export default function App() {
               key={it.sym}
               type="button"
               onClick={() => setChartSym(it.tvSym)}
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-2.5 py-1 font-mono text-xs transition hover:border-cyan-400/60 hover:bg-cyan-400/10"
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-black/35 px-2.5 py-1 font-mono text-xs transition hover:border-white/25 hover:bg-white/10"
             >
-              <span className="font-bold text-slate-300">{it.sym}</span>
+              <span className="font-semibold text-[#a1a1a6]">{it.sym}</span>
               <span className="font-bold text-white">
                 <SlidingNumber
                   value={it.px}
@@ -565,7 +682,7 @@ export default function App() {
                 />
               </span>
               {it.chg != null && (
-                <span className={it.chg >= 0 ? 'font-bold text-emerald-400' : 'font-bold text-rose-400'}>
+                <span className={it.chg >= 0 ? 'font-semibold text-[#30d158]' : 'font-semibold text-[#ff453a]'}>
                   <SlidingNumber value={it.chg} showSign suffix="%" decimals={2} />
                 </span>
               )}
@@ -573,17 +690,19 @@ export default function App() {
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="font-mono text-[10px] font-bold tracking-wider text-violet-300">CRYPTO 24/7</span>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="mr-1 font-mono text-[10px] font-bold tracking-wider text-[#bf5af2]">
+            CRYPTO 24/7
+          </span>
           {crypto.length > 0 ? (
             crypto.map((c) => (
               <button
                 key={c.symbol}
                 type="button"
                 onClick={() => setChartSym(c.tv_symbol)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-2.5 py-1 font-mono text-xs transition hover:border-cyan-400/60 hover:bg-cyan-400/10"
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-black/35 px-2.5 py-1 font-mono text-xs transition hover:border-white/25 hover:bg-white/10"
               >
-                <span className="font-bold text-slate-300">{c.symbol}</span>
+                <span className="font-semibold text-[#a1a1a6]">{c.symbol}</span>
                 <span className="font-bold text-white">
                   <SlidingNumber
                     value={c.price}
@@ -592,97 +711,99 @@ export default function App() {
                   />
                 </span>
                 {c.change_24h != null && (
-                  <span className={c.change_24h >= 0 ? 'font-bold text-emerald-400' : 'font-bold text-rose-400'}>
+                  <span
+                    className={
+                      c.change_24h >= 0 ? 'font-semibold text-[#30d158]' : 'font-semibold text-[#ff453a]'
+                    }
+                  >
                     <SlidingNumber value={c.change_24h} showSign suffix="%" decimals={2} />
                   </span>
                 )}
               </button>
             ))
           ) : (
-            <span className="text-xs text-slate-500">{tr(lang, '載入加密報價...', 'Loading crypto...')}</span>
+            <span className="text-xs text-[#8e8e93]">
+              {tr(lang, '載入加密報價...', 'Loading crypto...')}
+            </span>
           )}
-          <span className="font-mono text-[10px] text-slate-500">{cryptoMeta}</span>
+          <span className="hidden font-mono text-[10px] text-[#6e6e73] xl:inline">{cryptoMeta}</span>
         </div>
       </div>
 
-      {/* 6-TAB MOTION PILL NAVIGATION */}
-      <nav aria-label="Main Navigation" className="mb-5 flex flex-wrap justify-center gap-1.5">
-        {navTabs.map((t) => {
-          const active = activeTab === t.id;
-          return (
-            <button
-              key={t.id}
-              type="button"
-              data-tab={t.id}
-              onClick={() => setActiveTab(t.id)}
-              className={`relative rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
-                active ? 'text-white' : 'text-slate-400 hover:text-slate-100'
-              }`}
-            >
-              {active && (
-                <motion.span
-                  layoutId="main-nav-pill"
-                  transition={{ type: 'spring', bounce: 0.22, duration: 0.42 }}
-                  className="absolute inset-0 rounded-full border border-cyan-400/55 bg-gradient-to-r from-cyan-500/22 via-sky-500/18 to-violet-500/25 shadow-[0_0_18px_rgba(0,240,255,0.2)]"
-                />
-              )}
-              <span className="relative z-10">{t.label}</span>
-            </button>
-          );
-        })}
+      {/* 4-TAB APPLE LIQUID GLASS SEGMENTED NAVIGATION */}
+      <nav aria-label="Main Navigation" className="mb-6 flex justify-center">
+        <div className="apple-glass-soft inline-flex max-w-full flex-wrap justify-center gap-1 rounded-full p-1">
+          {navTabs.map((t) => {
+            const active = activeTab === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                data-tab={t.id}
+                onClick={() => setActiveTab(t.id)}
+                className={`relative rounded-full px-4 py-1.5 text-xs font-semibold transition-colors sm:px-5 sm:text-[13px] ${
+                  active ? 'text-white' : 'text-[#a1a1a6] hover:text-white'
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="main-nav-pill"
+                    transition={{ type: 'spring', bounce: 0.2, duration: 0.42 }}
+                    className="absolute inset-0 rounded-full border border-white/22 bg-gradient-to-b from-white/[0.18] to-white/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.32),0_4px_14px_rgba(0,0,0,0.35)]"
+                  />
+                )}
+                <span className="relative z-10">{t.label}</span>
+              </button>
+            );
+          })}
+        </div>
       </nav>
 
-      {/* ACTIVE TAB VIEW */}
+      {/* ACTIVE SUBSCRIBER VIEW */}
       <main>
-        {activeTab === 'overview' && (
+        {activeTab === 'brief' && (
           <OverviewTab
             lang={lang}
+            tier={tier}
+            displayMode={displayMode}
+            riskBudgetUsd={riskBudgetUsd}
+            onChangeRiskBudget={setRiskBudgetUsd}
+            onUnlockProPreview={() => {
+              setTier('pro');
+              showToast('已切換至 Pro 訂戶完整視角！', 'Switched to Pro Subscriber view!');
+            }}
             data={data}
-            config={config}
-            riskStatus={riskStatus}
             watchlist={watchlist}
             onToggleWatchlist={toggleWatchlist}
             onOpenChart={setChartSym}
             onSendToCalc={handleSendToCalc}
             onSwitchTab={setActiveTab}
             onCopyBrief={handleCopyBrief}
-            onCopyTvPicks={handleCopyTvPicks}
           />
         )}
-        {activeTab === 'smallcap' && (
-          <SessionsSmallCapTab
+        {activeTab === 'pulse' && (
+          <LivePulseTab
             lang={lang}
             data={data}
             watchlist={watchlist}
             onToggleWatchlist={toggleWatchlist}
             onOpenChart={setChartSym}
-            onSendToCalc={handleSendToCalc}
           />
         )}
-        {activeTab === 'deemer' && (
-          <DeemerEtfTab
+        {activeTab === 'screener' && (
+          <ScreenerTab
             lang={lang}
             data={data}
-            watchlist={watchlist}
-            onToggleWatchlist={toggleWatchlist}
             onOpenChart={setChartSym}
             onSendToCalc={handleSendToCalc}
           />
         )}
-        {activeTab === 'vcp' && (
-          <MinerviniVcpTab
+        {activeTab === 'track' && (
+          <TrackRecordToolsTab
             lang={lang}
             data={data}
-            watchlist={watchlist}
-            onToggleWatchlist={toggleWatchlist}
-            onOpenChart={setChartSym}
-            onSendToCalc={handleSendToCalc}
-          />
-        )}
-        {activeTab === 'journal' && (
-          <JournalSizingTab
-            lang={lang}
-            config={config}
+            riskBudgetUsd={riskBudgetUsd}
+            onChangeRiskBudget={setRiskBudgetUsd}
             trades={trades}
             calcDraft={calcDraft}
             onChangeDraft={setCalcDraft}
@@ -691,12 +812,19 @@ export default function App() {
             onDeleteTrade={handleDeleteTrade}
           />
         )}
-        {activeTab === 'macro' && <MacroAuditTab lang={lang} data={data} />}
       </main>
 
-      <footer className="mt-10 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-4 font-mono text-[11px] text-slate-500">
-        <span>EV Capital · Live Terminal (React + Vite + Tailwind + Motion Branch)</span>
-        <span>Bento Grid · Sliding Number · Direction Aware Tabs · Thinking Orbs</span>
+      <footer className="mt-12 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-4 text-[11px] text-[#6e6e73]">
+        <span>
+          {tr(
+            lang,
+            'EV Capital Research · 量化市場情報工具，僅供研究參考，非個人化投資顧問建議',
+            'EV Capital Research · Quantitative market intelligence for research only — Not Financial Advice'
+          )}
+        </span>
+        <span className="font-mono text-[10px]">
+          Apple Liquid Glass · Bento Grid · Sliding Number · Direction Tabs · Thinking Orb
+        </span>
       </footer>
 
       {/* MODALS */}
@@ -719,11 +847,18 @@ export default function App() {
         onClose={() => setSettingsOpen(false)}
       />
 
-      {toast && (
-        <div className="fixed bottom-5 right-5 z-50 rounded-full border border-cyan-400/50 bg-[#0b0e1e]/95 px-4 py-2 text-xs font-semibold text-white shadow-xl backdrop-blur-xl">
-          {toast}
-        </div>
-      )}
+      <AnimatePresence>
+        {toast && (
+          <motion.div
+            initial={{ opacity: 0, y: 12, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 8, scale: 0.96 }}
+            className="fixed bottom-5 right-5 z-50 rounded-full border border-white/20 bg-[#161822]/94 px-4 py-2 text-xs font-semibold text-white shadow-2xl backdrop-blur-2xl"
+          >
+            {tr(lang, toast.zh, toast.en)}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
