@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { cn } from '../../lib/utils';
 
@@ -14,27 +14,25 @@ export interface DirectionAwareTabsProps {
   activeId: string;
   onChange: (id: string) => void;
   layoutId?: string;
+  ariaLabel?: string;
   rightSlot?: React.ReactNode;
   className?: string;
 }
 
-/**
- * Apple Liquid Glass Segmented Direction-Aware Tabs (Cult UI–inspired).
- * Ref: https://www.cult-ui.com/docs/components/direction-aware-tabs
- */
 export function DirectionAwareTabs({
   tabs,
   activeId,
   onChange,
-  layoutId = 'apple-dir-pill',
+  layoutId = 'ev-dir-tab',
+  ariaLabel = 'Section views',
   rightSlot,
   className,
 }: DirectionAwareTabsProps) {
   const reduced = useReducedMotion();
+  const baseId = useId();
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const prevIdxRef = useRef<number>(Math.max(0, tabs.findIndex((t) => t.id === activeId)));
   const [direction, setDirection] = useState<number>(1);
-  const contentRef = useRef<HTMLDivElement | null>(null);
-  const [height, setHeight] = useState<number | 'auto'>('auto');
 
   const activeIdx = Math.max(0, tabs.findIndex((t) => t.id === activeId));
   const currentTab = tabs[activeIdx] || tabs[0];
@@ -49,106 +47,122 @@ export function DirectionAwareTabs({
     prevIdxRef.current = activeIdx;
   }, [activeIdx]);
 
-  useLayoutEffect(() => {
-    const node = contentRef.current;
-    if (!node || typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        if (entry.contentRect.height > 0) {
-          setHeight(Math.ceil(entry.contentRect.height));
-        }
-      }
-    });
-    ro.observe(node);
-    return () => ro.disconnect();
-  }, [activeId, tabs.length]);
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, idx: number) => {
+    if (tabs.length < 2) return;
+    let nextIdx: number | null = null;
+    if (e.key === 'ArrowRight') nextIdx = (idx + 1) % tabs.length;
+    else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + tabs.length) % tabs.length;
+    else if (e.key === 'Home') nextIdx = 0;
+    else if (e.key === 'End') nextIdx = tabs.length - 1;
+
+    if (nextIdx != null) {
+      e.preventDefault();
+      const target = tabs[nextIdx];
+      handleSelect(target.id, nextIdx);
+      tabRefs.current[nextIdx]?.focus();
+    }
+  };
 
   const variants = {
     enter: (dir: number) =>
-      reduced ? { opacity: 0 } : { x: dir > 0 ? 28 : -28, opacity: 0, filter: 'blur(3px)' },
+      reduced ? { opacity: 0 } : { x: dir > 0 ? 18 : -18, opacity: 0 },
     center: {
       x: 0,
       opacity: 1,
-      filter: 'blur(0px)',
       transition: reduced
         ? { duration: 0.01 }
-        : { type: 'spring' as const, stiffness: 420, damping: 34, mass: 0.65 },
+        : { duration: 0.2, ease: [0.22, 1, 0.36, 1] as const },
     },
     exit: (dir: number) =>
       reduced
         ? { opacity: 0, transition: { duration: 0.01 } }
         : {
-            x: dir > 0 ? -24 : 24,
+            x: dir > 0 ? -14 : 14,
             opacity: 0,
-            filter: 'blur(2px)',
-            transition: { duration: 0.14, ease: [0.32, 0, 0.67, 0] as const },
+            transition: { duration: 0.14, ease: [0.22, 1, 0.36, 1] as const },
           },
   };
 
   return (
-    <div className={cn('w-full', className)}>
-      <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2.5">
+    <div className={cn('w-full min-w-0', className)}>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-0">
         <div
           role="tablist"
-          className="inline-flex flex-wrap items-center gap-1 rounded-full border border-white/10 bg-white/[0.045] p-1 backdrop-blur-xl"
+          aria-label={ariaLabel}
+          className="no-scrollbar flex max-w-full items-center gap-1 overflow-x-auto"
         >
           {tabs.map((tab, idx) => {
             const isActive = currentTab && tab.id === currentTab.id;
+            const tabId = `${baseId}-tab-${tab.id}`;
             return (
               <button
                 key={tab.id}
+                ref={(el) => {
+                  tabRefs.current[idx] = el;
+                }}
+                id={tabId}
                 role="tab"
                 type="button"
                 aria-selected={isActive}
+                tabIndex={isActive ? 0 : -1}
                 data-cat-tab={tab.id}
                 onClick={() => handleSelect(tab.id, idx)}
+                onKeyDown={(e) => handleKeyDown(e, idx)}
                 className={cn(
-                  'relative inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors',
-                  isActive ? 'text-white' : 'text-[#a1a1a6] hover:text-white'
+                  'relative inline-flex shrink-0 items-center gap-2 whitespace-nowrap px-3.5 py-2.5 text-[13px] font-medium transition-colors duration-150',
+                  isActive ? 'text-[#f3f5f8]' : 'text-[#8b95a7] hover:text-[#f3f5f8]'
                 )}
               >
+                <span>{tab.label}</span>
+                {tab.count != null && (
+                  <span
+                    className={cn(
+                      'tabular-nums text-[12px]',
+                      isActive ? 'font-semibold text-[#38bdf8]' : 'text-[#8b95a7]'
+                    )}
+                  >
+                    {tab.count}
+                  </span>
+                )}
                 {isActive && (
                   <motion.span
                     layoutId={layoutId}
-                    transition={{ type: 'spring', bounce: 0.18, duration: 0.4 }}
-                    className="absolute inset-0 rounded-full border border-white/22 bg-white/[0.14] shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_4px_14px_rgba(0,0,0,0.28)]"
+                    transition={
+                      reduced
+                        ? { duration: 0 }
+                        : { type: 'spring', stiffness: 460, damping: 36 }
+                    }
+                    className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] border-b-2 border-[#38bdf8]"
                   />
-                )}
-                <span className="relative z-10">{tab.label}</span>
-                {tab.count != null && (
-                  <span className="relative z-10 rounded-full bg-white/10 px-1.5 py-0.5 font-mono text-[10px] text-[#64d2ff]">
-                    {tab.count}
-                  </span>
                 )}
               </button>
             );
           })}
         </div>
-        {rightSlot && <div className="flex flex-wrap items-center gap-2">{rightSlot}</div>}
+        {rightSlot && <div className="mb-2 flex flex-wrap items-center gap-2">{rightSlot}</div>}
       </div>
 
-      <motion.div
-        animate={{ height }}
-        transition={reduced ? { duration: 0 } : { type: 'spring', bounce: 0.12, duration: 0.34 }}
-        className="relative overflow-hidden"
+      <div
+        role="tabpanel"
+        aria-labelledby={currentTab ? `${baseId}-tab-${currentTab.id}` : undefined}
+        className="min-w-0"
       >
-        <div ref={contentRef}>
-          <AnimatePresence mode="wait" initial={false} custom={direction}>
-            {currentTab && (
-              <motion.div
-                key={currentTab.id}
-                custom={direction}
-                variants={variants}
-                initial="enter"
-                animate="center"
-                exit="exit"
-              >
-                {currentTab.content}
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-      </motion.div>
+        <AnimatePresence mode="wait" initial={false} custom={direction}>
+          {currentTab && (
+            <motion.div
+              key={currentTab.id}
+              custom={direction}
+              variants={variants}
+              initial="enter"
+              animate="center"
+              exit="exit"
+              className="min-w-0"
+            >
+              {currentTab.content}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
     </div>
   );
 }

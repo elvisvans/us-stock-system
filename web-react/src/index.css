@@ -1,183 +1,364 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", "Noto Sans TC", "PingFang TC", "PingFang HK", "Microsoft JhengHei", system-ui, sans-serif;
-  --font-mono: "SF Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+  --font-sans: "IBM Plex Sans", "Noto Sans TC", "PingFang TC", "PingFang HK", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Sans", "Noto Sans TC", system-ui, sans-serif;
 }
 
 :root {
-  --canvas: #050507;
-  --apple-green: #30d158;
-  --apple-red: #ff453a;
-  --apple-amber: #ffd60a;
-  --apple-blue: #0a84ff;
-  --apple-cyan: #64d2ff;
-  --apple-indigo: #5e5ce6;
-  --apple-purple: #bf5af2;
+  color-scheme: dark;
+
+  /* Core Institutional Obsidian Palette */
+  --bg-canvas: #090b0e;
+  --bg-surface: #10141a;
+  --bg-elevated: #161c24;
+  --bg-inset: #0c0f14;
+
+  /* Hairline Borders */
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-default: rgba(255, 255, 255, 0.12);
+  --border-strong: rgba(255, 255, 255, 0.22);
+
+  /* High-Contrast Ink Scale (WCAG AA >= 4.5:1 on --bg-surface) */
+  --text-primary: #f3f5f8;
+  --text-secondary: #b8c1cf;
+  --text-muted: #8b95a7;
+
+  /* Deliberate Financial Semantic Palette */
+  --accent: #38bdf8;
+  --accent-strong: #0ea5e9;
+  --accent-ink: #04131f;
+  --gain: #34d399;
+  --gain-bg: rgba(52, 211, 153, 0.12);
+  --gain-border: rgba(52, 211, 153, 0.34);
+  --loss: #f87171;
+  --loss-bg: rgba(248, 113, 113, 0.12);
+  --loss-border: rgba(248, 113, 113, 0.34);
+  --caution: #fbbf24;
+  --caution-bg: rgba(251, 191, 36, 0.12);
+  --caution-border: rgba(251, 191, 36, 0.36);
+
+  /* Disciplined 3-Step Body Scale */
+  --text-heading: 1.25rem;
+  --text-body: 0.875rem;
+  --text-sm: 0.8125rem;
 }
 
-html, body {
-  background-color: var(--canvas);
-  color: #f5f5f7;
+@media (pointer: fine) {
+  html {
+    overscroll-behavior: none;
+  }
+}
+
+html {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
   font-family: var(--font-sans);
-  min-height: 100vh;
-  overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+  scroll-behavior: smooth;
 }
 
-/* Subtle Apple Intelligence atmospheric midnight glow */
 body {
-  background-image:
-    radial-gradient(ellipse 65% 40% at 15% -5%, rgba(10, 132, 255, 0.14), transparent 62%),
-    radial-gradient(ellipse 58% 42% at 85% 0%, rgba(94, 92, 230, 0.14), transparent 64%),
-    radial-gradient(ellipse 50% 35% at 50% 105%, rgba(48, 209, 88, 0.06), transparent 60%);
-  background-attachment: fixed;
+  background-color: var(--bg-canvas);
+  background-image: radial-gradient(
+    ellipse 72% 32% at 50% 0%,
+    rgba(56, 189, 248, 0.065),
+    transparent 68%
+  );
+  background-repeat: no-repeat;
+  min-height: 100dvh;
+  overflow-x: clip;
+  font-size: var(--text-body);
+  line-height: 1.5;
+  padding-bottom: env(safe-area-inset-bottom);
 }
 
-input, select, textarea {
+/* Keyboard & Touch Discipline */
+button,
+a,
+input,
+select,
+summary,
+[role="tab"] {
+  touch-action: manipulation;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+input,
+select,
+textarea {
   color-scheme: dark;
 }
 
-.tv-chart-shell, .tv-chart-shell iframe {
+select option {
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+}
+
+.tv-chart-shell,
+.tv-chart-shell iframe {
   color-scheme: normal;
 }
 
-/* Apple Liquid Glass Panel (frosted titanium + top-left specular light refraction) */
-.apple-glass {
-  background: linear-gradient(
-    145deg,
-    rgba(30, 32, 42, 0.64) 0%,
-    rgba(16, 18, 24, 0.78) 100%
-  );
-  backdrop-filter: blur(32px) saturate(185%);
-  -webkit-backdrop-filter: blur(32px) saturate(185%);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+/* Skip Link */
+.skip-link {
+  position: fixed;
+  top: -100%;
+  left: 1rem;
+  z-index: 100;
+  border-radius: 0.5rem;
+  background-color: var(--accent);
+  color: var(--accent-ink);
+  padding: 0.625rem 1rem;
+  font-size: var(--text-body);
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  transition: top 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.skip-link:focus {
+  top: 0.75rem;
+}
+
+/* Heading Anchor Offset */
+section[id],
+h1[id],
+h2[id],
+h3[id] {
+  scroll-margin-top: 5.5rem;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+/* Tabular Lining Figures */
+.tabular-nums {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* Core Institutional Surfaces */
+.ev-panel {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
   box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.16),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.03),
-    0 18px 46px rgba(0, 0, 0, 0.48);
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 12px 32px rgba(0, 0, 0, 0.28);
 }
 
-.apple-glass-soft {
-  background: rgba(255, 255, 255, 0.045);
-  backdrop-filter: blur(22px) saturate(170%);
-  -webkit-backdrop-filter: blur(22px) saturate(170%);
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.1);
+.ev-panel-subtle {
+  background-color: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
 }
 
-/* Apple Titanium Metallic Display Text */
-.apple-wordmark {
-  background: linear-gradient(180deg, #ffffff 0%, #e5e5ea 62%, #aeaeb2 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+.ev-topbar {
+  background-color: rgba(9, 11, 14, 0.86);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border-bottom: 1px solid var(--border-subtle);
 }
 
-/* Apple Primary Glass Pill CTA */
-.btn-apple-primary {
-  background: linear-gradient(180deg, #2196ff 0%, #0a84ff 100%);
+/* Deliberate Button Hierarchy (Explicit Transition Properties Only) */
+.ev-btn-primary {
+  background-color: var(--accent);
+  color: var(--accent-ink);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-weight: 600;
+  transition:
+    background-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ev-btn-primary:hover {
+  background-color: #7dd3fc;
+  box-shadow: 0 4px 16px rgba(56, 189, 248, 0.24);
+}
+
+.ev-btn-primary:active {
+  transform: scale(0.98);
+}
+
+.ev-btn-secondary {
+  background-color: var(--bg-elevated);
+  color: var(--text-primary);
+  border: 1px solid var(--border-default);
+  font-weight: 500;
+  transition:
+    background-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ev-btn-secondary:hover {
+  background-color: #1e2631;
+  border-color: var(--border-strong);
   color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.35),
-    0 6px 20px rgba(10, 132, 255, 0.35);
-  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, filter 0.18s ease;
-}
-.btn-apple-primary:hover {
-  filter: brightness(1.08);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.45),
-    0 8px 26px rgba(10, 132, 255, 0.48);
-}
-.btn-apple-primary:active {
-  transform: scale(0.97);
 }
 
-.btn-apple-glass {
-  background: rgba(255, 255, 255, 0.07);
-  color: #f5f5f7;
-  border: 1px solid rgba(255, 255, 255, 0.13);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
-  transition: all 0.18s ease;
-}
-.btn-apple-glass:hover {
-  background: rgba(255, 255, 255, 0.13);
-  border-color: rgba(255, 255, 255, 0.24);
+.ev-btn-ghost {
+  background-color: transparent;
+  color: var(--text-secondary);
+  border: 1px solid transparent;
+  font-weight: 500;
+  transition:
+    background-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Subtle Specular Traveling Beam for Featured #1 Card */
-@keyframes apple-beam-orbit {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
+.ev-btn-ghost:hover {
+  background-color: rgba(255, 255, 255, 0.06);
+  color: var(--text-primary);
 }
-.featured-beam-ring {
-  position: absolute;
-  inset: -1px;
-  border-radius: inherit;
-  padding: 1.5px;
-  pointer-events: none;
-  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
+
+.ev-input {
+  background-color: var(--bg-inset);
+  color: var(--text-primary);
+  border: 1px solid var(--border-default);
+  transition:
+    border-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ev-input::placeholder {
+  color: var(--text-muted);
+}
+
+.ev-input:hover {
+  border-color: var(--border-strong);
+}
+
+.ev-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
+  outline: 2px solid transparent;
+}
+
+main#main-content:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* Native Modal Dialogs (Modern Web Guidance) */
+dialog.ev-dialog {
+  margin: auto;
+  max-width: calc(100dvw - 1.5rem);
+  max-height: calc(100dvh - 2rem);
+  padding: 0;
+  border: 1px solid var(--border-default);
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  box-shadow: 0 28px 64px rgba(0, 0, 0, 0.72);
   overflow: hidden;
 }
-.featured-beam-ring::before {
-  content: "";
-  position: absolute;
-  inset: -120%;
-  background: conic-gradient(
-    from 0deg,
-    transparent 0deg,
-    transparent 240deg,
-    rgba(100, 210, 255, 0.75) 295deg,
-    rgba(255, 255, 255, 0.95) 325deg,
-    rgba(191, 90, 242, 0.65) 350deg,
-    transparent 360deg
-  );
-  animation: apple-beam-orbit 6.5s linear infinite;
+
+dialog.ev-dialog:modal {
+  overscroll-behavior: contain;
 }
 
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
+dialog.ev-dialog::backdrop {
+  background-color: rgba(4, 6, 9, 0.76);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  overflow: hidden;
+  overscroll-behavior: contain;
 }
 
-/* Plain-language ? tooltip */
-.apple-tip {
+/* Plain-language ? tooltip (Viewport-safe alignment) */
+.ev-tip {
   position: relative;
   display: inline-flex;
   align-items: center;
 }
-.apple-tip-box {
+
+.ev-tip-box {
   display: none;
   position: absolute;
-  bottom: calc(100% + 9px);
+  bottom: calc(100% + 8px);
   left: 50%;
   transform: translateX(-50%);
-  width: 230px;
+  width: min(260px, 78vw);
   z-index: 60;
   pointer-events: none;
 }
-.apple-tip:hover .apple-tip-box,
-.apple-tip:focus-within .apple-tip-box {
+
+.ev-tip:hover .ev-tip-box,
+.ev-tip:focus-within .ev-tip-box {
   display: block;
 }
 
-/* iOS-style privacy frosted paywall blur */
-.ios-paywall-blur {
-  filter: blur(7px) saturate(0.8);
-  user-select: none;
-  pointer-events: none;
+/* Hide scrollbars cleanly for horizontal ticker tapes & filter strips */
+.no-scrollbar {
+  scrollbar-width: none;
 }
 
-::-webkit-scrollbar { width: 8px; height: 8px; }
-::-webkit-scrollbar-track { background: rgba(5, 5, 7, 0.65); }
-::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.16); border-radius: 999px; }
-::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.3); }
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Responsive table container */
+.ev-table-scroll {
+  overflow-x: auto;
+  max-inline-size: 100%;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Custom Range Slider */
+input[type="range"].ev-range {
+  accent-color: var(--accent);
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-canvas);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+/* Forced Colors / High Contrast Support */
+@media (forced-colors: active) {
+  .ev-panel,
+  .ev-panel-subtle,
+  .ev-topbar,
+  dialog.ev-dialog {
+    border: 1px solid CanvasText;
+  }
+
+  [aria-current="page"],
+  [aria-selected="true"] {
+    outline: 2px solid Highlight;
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;

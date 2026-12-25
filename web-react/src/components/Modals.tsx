@@ -1,8 +1,64 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { X, Star } from 'lucide-react';
+import React, { useEffect, useId, useRef, useState } from 'react';
+import { ArrowUpRight, Search, Star, X } from 'lucide-react';
 import { loc, tr } from '../lib/i18n';
 import { fmtCompactUsd, fmtPct } from '../lib/risk';
 import type { AccountConfig, ChartInterval, Lang, TerminalData } from '../types/trading';
+
+function useNativeModalDialog(open: boolean, onClose: () => void) {
+  const dialogRef = useRef<HTMLDialogElement | null>(null);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+
+    if (open) {
+      if (!dialog.open) {
+        try {
+          dialog.showModal();
+        } catch {
+          dialog.setAttribute('open', '');
+        }
+      }
+    } else if (dialog.open) {
+      dialog.close();
+    }
+  }, [open]);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+
+    const handleClose = () => onClose();
+    dialog.addEventListener('close', handleClose);
+
+    // Pointer-based light dismiss fallback for browsers without closedby="any"
+    let pressedOutside = false;
+    const isOutside = (e: PointerEvent) => {
+      const r = dialog.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+    const onPointerDown = (e: PointerEvent) => {
+      pressedOutside = isOutside(e);
+    };
+    const onPointerUp = (e: PointerEvent) => {
+      if (pressedOutside && isOutside(e)) {
+        dialog.close();
+      }
+      pressedOutside = false;
+    };
+
+    dialog.addEventListener('pointerdown', onPointerDown);
+    dialog.addEventListener('pointerup', onPointerUp);
+
+    return () => {
+      dialog.removeEventListener('close', handleClose);
+      dialog.removeEventListener('pointerdown', onPointerDown);
+      dialog.removeEventListener('pointerup', onPointerUp);
+    };
+  }, [onClose]);
+
+  return dialogRef;
+}
 
 export function ChartModal({
   symbol,
@@ -16,7 +72,9 @@ export function ChartModal({
   onClose: () => void;
 }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const titleId = useId();
   const [interval, setInterval] = useState<ChartInterval>(initialInterval);
+  const dialogRef = useNativeModalDialog(Boolean(symbol), onClose);
 
   useEffect(() => {
     setInterval(initialInterval);
@@ -60,9 +118,8 @@ export function ChartModal({
     };
   }, [symbol, interval, lang]);
 
-  if (!symbol) return null;
-  const isCrypto = symbol.includes(':');
-  const cleanSym = isCrypto ? symbol.split(':')[1] : symbol;
+  const isCrypto = Boolean(symbol?.includes(':'));
+  const cleanSym = symbol ? (isCrypto ? symbol.split(':')[1] : symbol) : '';
 
   const intervals: Array<{ id: ChartInterval; label: string }> = [
     { id: 'D', label: tr(lang, '日線 D', 'Daily') },
@@ -71,76 +128,85 @@ export function ChartModal({
   ];
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
-      onClick={onClose}
+    <dialog
+      ref={dialogRef}
+      aria-labelledby={titleId}
+      {...({ closedby: 'any' } as any)}
+      className="ev-dialog h-[84dvh] w-[min(1080px,calc(100dvw-1.5rem))] rounded-2xl"
     >
-      <div
-        className="apple-glass flex h-[82vh] w-full max-w-5xl flex-col rounded-[28px] p-5"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <h3 className="font-mono text-lg font-bold text-white">
-              {cleanSym} · {tr(lang, '即時互動 K 線圖', 'Live Interactive Chart')}
-            </h3>
-            {/* Martin Luk Daily / 15m / 60m Quick Timeframe Switcher */}
-            <div
-              id="chart-interval-switch"
-              className="inline-flex items-center rounded-full border border-white/12 bg-black/45 p-0.5 font-mono text-[11px]"
-            >
-              {intervals.map((iv) => (
-                <button
-                  key={iv.id}
-                  type="button"
-                  data-chart-interval={iv.id}
-                  onClick={() => setInterval(iv.id)}
-                  className={`rounded-full px-2.5 py-0.5 font-semibold transition ${
-                    interval === iv.id
-                      ? 'bg-white/18 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]'
-                      : 'text-[#8e8e93] hover:text-white'
-                  }`}
-                >
-                  {iv.label}
-                </button>
-              ))}
+      {symbol && (
+        <div className="flex h-full flex-col p-4 sm:p-5">
+          <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2.5 border-b border-white/[0.08] pb-3">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h2 id={titleId} className="text-[18px] font-bold tracking-tight text-[#f3f5f8]">
+                <span translate="no">{cleanSym}</span> · {tr(lang, '即時互動 K 線圖', 'Live Interactive Chart')}
+              </h2>
+
+              <div
+                id="chart-interval-switch"
+                role="group"
+                aria-label={tr(lang, 'K 線週期', 'Chart timeframe')}
+                className="inline-flex items-center rounded-lg border border-white/[0.1] bg-[#0c0f14] p-0.5 tabular-nums"
+              >
+                {intervals.map((iv) => (
+                  <button
+                    key={iv.id}
+                    type="button"
+                    aria-pressed={interval === iv.id}
+                    data-chart-interval={iv.id}
+                    onClick={() => setInterval(iv.id)}
+                    className={`rounded-md px-2.5 py-1 text-[12px] font-semibold transition-colors duration-150 ${
+                      interval === iv.id
+                        ? 'bg-[#161c24] text-[#f3f5f8]'
+                        : 'text-[#8b95a7] hover:text-[#f3f5f8]'
+                    }`}
+                  >
+                    {iv.label}
+                  </button>
+                ))}
+              </div>
+
+              {!isCrypto && (
+                <div className="flex items-center gap-1.5">
+                  <a
+                    href={`https://finviz.com/quote.ashx?t=${encodeURIComponent(symbol)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="ev-btn-secondary inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[12px] text-[#38bdf8]"
+                  >
+                    <span>FINVIZ</span>
+                    <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+                  </a>
+                  <a
+                    href={`https://www.sec.gov/edgar/browse/?CIK=${encodeURIComponent(symbol)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="ev-btn-secondary inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[12px] text-[#38bdf8]"
+                  >
+                    <span>SEC</span>
+                    <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+                  </a>
+                </div>
+              )}
             </div>
-            {!isCrypto && (
-              <>
-                <a
-                  href={`https://finviz.com/quote.ashx?t=${encodeURIComponent(symbol)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn-apple-glass rounded-full px-2.5 py-0.5 text-[11px] font-semibold text-[#64d2ff]"
-                >
-                  FINVIZ ↗
-                </a>
-                <a
-                  href={`https://www.sec.gov/edgar/browse/?CIK=${encodeURIComponent(symbol)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn-apple-glass rounded-full px-2.5 py-0.5 text-[11px] font-semibold text-[#64d2ff]"
-                >
-                  SEC ↗
-                </a>
-              </>
-            )}
+
+            <button
+              type="button"
+              onClick={onClose}
+              className="ev-btn-secondary inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px]"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+              {tr(lang, '關閉', 'Close')}
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="btn-apple-glass inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold"
-          >
-            <X className="h-3.5 w-3.5" />
-            {tr(lang, '關閉', 'Close')}
-          </button>
+
+          <div
+            ref={containerRef}
+            className="tv-chart-shell min-h-0 flex-1 overflow-hidden rounded-xl border border-white/[0.08]"
+          />
         </div>
-        <div
-          ref={containerRef}
-          className="tv-chart-shell min-h-0 flex-1 overflow-hidden rounded-2xl border border-white/10"
-        />
-      </div>
-    </div>
+      )}
+    </dialog>
   );
 }
 
@@ -164,8 +230,16 @@ export function XrayModal({
   onClose: () => void;
 }) {
   const [query, setQuery] = useState('');
+  const titleId = useId();
+  const inputId = useId();
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const dialogRef = useNativeModalDialog(open, onClose);
 
-  if (!open) return null;
+  useEffect(() => {
+    if (open && window.matchMedia('(pointer: fine)').matches) {
+      window.setTimeout(() => inputRef.current?.focus(), 20);
+    }
+  }, [open]);
 
   const bo = data.buy_opportunities || {};
   const allPicks: any[] = [
@@ -194,146 +268,176 @@ export function XrayModal({
   ).slice(0, 10);
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
-      onClick={onClose}
+    <dialog
+      ref={dialogRef}
+      aria-labelledby={titleId}
+      {...({ closedby: 'any' } as any)}
+      className="ev-dialog w-[min(640px,calc(100dvw-1.5rem))] rounded-2xl"
     >
-      <div
-        className="apple-glass w-full max-w-2xl rounded-[28px] p-5 sm:p-6"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="mb-3 flex items-center justify-between">
-          <div>
-            <span className="rounded-full border border-white/15 bg-white/[0.08] px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#64d2ff]">
-              SPOTLIGHT SEARCH · CTRL+K
-            </span>
-            <h3 className="mt-1.5 text-lg font-bold tracking-tight text-white">
-              {tr(lang, '全域代號快搜與透視', 'Spotlight Ticker Search')}
-            </h3>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="btn-apple-glass rounded-full px-3 py-1 text-xs font-semibold"
-          >
-            ESC ✕
-          </button>
-        </div>
-
-        <input
-          autoFocus
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={tr(
-            lang,
-            '輸入美股代號 (例: XLC, SYNA, IBB, SPY)...',
-            'Enter US ticker (e.g. XLC, SYNA, IBB, SPY)...'
-          )}
-          className="mb-3 w-full rounded-2xl border border-white/15 bg-black/50 px-4 py-2.5 font-mono text-sm font-semibold text-white outline-none focus:border-[#0a84ff]"
-        />
-
-        <div className="mb-4 flex flex-wrap gap-1.5">
-          {suggestions.map((s) => (
-            <button
-              key={s}
-              type="button"
-              onClick={() => setQuery(s)}
-              className={`rounded-full border px-2.5 py-1 font-mono text-xs font-semibold transition ${
-                sym === s
-                  ? 'border-white/30 bg-white/18 text-white'
-                  : 'border-white/10 bg-white/[0.04] text-[#a1a1a6] hover:border-white/25 hover:text-white'
-              }`}
-            >
-              {s}
-            </button>
-          ))}
-        </div>
-
-        <div className="rounded-2xl border border-white/10 bg-black/40 p-4">
-          <div className="flex flex-wrap items-start justify-between gap-2 border-b border-white/10 pb-3">
+      {open && (
+        <div className="p-5 sm:p-6">
+          <div className="mb-4 flex items-center justify-between gap-3">
             <div>
-              <div className="flex items-center gap-2 font-mono text-2xl font-bold text-white">
-                <span>{sym}</span>
-                <button
-                  type="button"
-                  onClick={() => onToggleWatchlist(sym)}
-                  className="text-[#ffd60a]"
-                >
-                  <Star className={`h-4 w-4 ${starred ? 'fill-[#ffd60a]' : ''}`} />
-                </button>
-              </div>
-              <p className="mt-0.5 text-xs text-[#a1a1a6]">
-                {loc(lang, pick?.name || etf?.name || tr(lang, '美股標的', 'US Equity'))}
+              <h2 id={titleId} className="text-[18px] font-bold tracking-tight text-[#f3f5f8]">
+                {tr(lang, '全域代號快搜與透視', 'Spotlight Ticker Search')}
+              </h2>
+              <p className="mt-0.5 text-[13px] text-[#8b95a7]">
+                {tr(lang, '快速檢視即時報價、主力流向與交易計畫', 'Inspect live quotes, order flow & trade plan')}
               </p>
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {pick?.futu_main_flow_usd != null && (
-                  <span
-                    className={`rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold ${
-                      pick.futu_main_flow_usd >= 0
-                        ? 'border-[#30d158]/40 bg-[#30d158]/15 text-[#30d158]'
-                        : 'border-[#ff453a]/40 bg-[#ff453a]/15 text-[#ff453a]'
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={tr(lang, '關閉快搜視窗', 'Close search dialog')}
+              className="ev-btn-secondary inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[13px]"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+              <span className="hidden sm:inline">Esc</span>
+            </button>
+          </div>
+
+          <div className="relative mb-3.5">
+            <label htmlFor={inputId} className="sr-only">
+              {tr(lang, '搜尋美股代號', 'Search US ticker symbol')}
+            </label>
+            <Search
+              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8b95a7]"
+              aria-hidden="true"
+            />
+            <input
+              ref={inputRef}
+              id={inputId}
+              name="tickerSearch"
+              type="search"
+              autoComplete="off"
+              spellCheck={false}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={tr(
+                lang,
+                '輸入美股代號（例如 XLC, DUOL, SPY）…',
+                'Enter US ticker (e.g. XLC, DUOL, SPY)…'
+              )}
+              className="ev-input w-full rounded-xl py-2.5 pl-10 pr-4 text-[14px] font-semibold uppercase"
+            />
+          </div>
+
+          <div className="mb-4 flex flex-wrap gap-1.5">
+            {suggestions.map((s) => (
+              <button
+                key={s}
+                type="button"
+                onClick={() => setQuery(s)}
+                className={`rounded-lg border px-2.5 py-1 text-[13px] font-semibold transition-colors duration-150 ${
+                  sym === s
+                    ? 'border-[#38bdf8]/55 bg-[#38bdf8]/15 text-[#f3f5f8]'
+                    : 'border-white/[0.08] bg-[#0c0f14] text-[#b8c1cf] hover:border-white/20 hover:text-[#f3f5f8]'
+                }`}
+              >
+                <span translate="no">{s}</span>
+              </button>
+            ))}
+          </div>
+
+          <div className="rounded-xl border border-white/[0.08] bg-[#0c0f14] p-4">
+            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/[0.08] pb-3.5">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <span translate="no" className="text-[22px] font-bold tracking-tight text-[#f3f5f8]">
+                    {sym}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => onToggleWatchlist(sym)}
+                    aria-label={
+                      starred
+                        ? tr(lang, `從自選移除 ${sym}`, `Remove ${sym} from watchlist`)
+                        : tr(lang, `加入自選 ${sym}`, `Add ${sym} to watchlist`)
+                    }
+                    aria-pressed={starred}
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-white/[0.1] bg-[#10141a] text-[#fbbf24] transition-colors duration-150 hover:border-[#fbbf24]/50"
+                  >
+                    <Star className={`h-4 w-4 ${starred ? 'fill-[#fbbf24]' : ''}`} aria-hidden="true" />
+                  </button>
+                </div>
+                <p className="mt-1 text-[13px] text-[#8b95a7]">
+                  {loc(lang, pick?.name || etf?.name || tr(lang, '美股標的', 'US Equity'))}
+                </p>
+                {(pick?.futu_main_flow_usd != null ||
+                  pick?.futu_spread_pct != null ||
+                  (pick?.futu_turnover_usd != null && pick.futu_turnover_usd > 0)) && (
+                  <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-[13px] tabular-nums">
+                    {pick?.futu_main_flow_usd != null && (
+                      <span
+                        className={
+                          pick.futu_main_flow_usd >= 0
+                            ? 'font-medium text-[#34d399]'
+                            : 'font-medium text-[#f87171]'
+                        }
+                      >
+                        {pick.futu_main_flow_usd >= 0
+                          ? `${tr(lang, '大單吸籌', 'Inst. buying')} +${fmtCompactUsd(Math.abs(pick.futu_main_flow_usd))}`
+                          : `${tr(lang, '大單流出', 'Inst. outflow')} -${fmtCompactUsd(Math.abs(pick.futu_main_flow_usd))}`}
+                      </span>
+                    )}
+                    {pick?.futu_spread_pct != null && (
+                      <span className="font-medium text-[#fbbf24]">
+                        {tr(lang, '買賣價差', 'Spread')} {Number(pick.futu_spread_pct).toFixed(2)}%
+                      </span>
+                    )}
+                    {pick?.futu_turnover_usd != null && pick.futu_turnover_usd > 0 && (
+                      <span className="font-medium text-[#38bdf8]">
+                        {tr(lang, '成交額', 'Turnover')} {fmtCompactUsd(pick.futu_turnover_usd)}
+                      </span>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              <div className="shrink-0 text-right tabular-nums">
+                <div className="text-[22px] font-bold text-[#f3f5f8]">
+                  {price != null ? `$${Number(price).toFixed(2)}` : '--'}
+                </div>
+                {chg != null && (
+                  <div
+                    className={`mt-0.5 text-[13px] font-semibold ${
+                      Number(chg) >= 0 ? 'text-[#34d399]' : 'text-[#f87171]'
                     }`}
                   >
-                    {pick.futu_main_flow_usd >= 0
-                      ? `${tr(lang, '大單吸籌', 'Inst. Buying')} +${fmtCompactUsd(Math.abs(pick.futu_main_flow_usd))}`
-                      : `${tr(lang, '大單流出', 'Inst. Outflow')} -${fmtCompactUsd(Math.abs(pick.futu_main_flow_usd))}`}
-                  </span>
-                )}
-                {pick?.futu_spread_pct != null && (
-                  <span className="rounded-full border border-[#ffd60a]/40 bg-[#ffd60a]/15 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#ffd60a]">
-                    {tr(lang, '買賣價差', 'Spread')} {Number(pick.futu_spread_pct).toFixed(2)}%
-                  </span>
-                )}
-                {pick?.futu_turnover_usd != null && pick.futu_turnover_usd > 0 && (
-                  <span className="rounded-full border border-[#64d2ff]/35 bg-[#64d2ff]/12 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#64d2ff]">
-                    {tr(lang, '成交額', 'Turnover')} {fmtCompactUsd(pick.futu_turnover_usd)}
-                  </span>
+                    {fmtPct(Number(chg))}
+                  </div>
                 )}
               </div>
             </div>
-            <div className="text-right font-mono">
-              <div className="text-xl font-bold text-white">
-                {price != null ? `$${Number(price).toFixed(2)}` : '--'}
-              </div>
-              {chg != null && (
-                <div
-                  className={`text-xs font-bold ${
-                    Number(chg) >= 0 ? 'text-[#30d158]' : 'text-[#ff453a]'
-                  }`}
-                >
-                  {fmtPct(Number(chg))}
-                </div>
-              )}
-            </div>
-          </div>
 
-          <div className="mt-3.5 flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                onClose();
-                onOpenChart(sym);
-              }}
-              className="btn-apple-primary rounded-full px-4 py-1.5 text-xs font-semibold"
-            >
-              {tr(lang, '開啟即時 K 線', 'Open Live Chart')}
-            </button>
-            {pick && (
+            <div className="mt-4 flex flex-wrap gap-2">
               <button
                 type="button"
                 onClick={() => {
                   onClose();
-                  onSendToCalc(sym, pick.engine_type, pick.entry_price, pick.stop_price);
+                  onOpenChart(sym);
                 }}
-                className="btn-apple-glass rounded-full px-4 py-1.5 text-xs font-semibold"
+                className="ev-btn-primary rounded-lg px-4 py-2 text-[13px]"
               >
-                {tr(lang, '送入風險算倉器', 'Open in Risk Sizer')}
+                {tr(lang, '開啟即時 K 線', 'Open Live Chart')}
               </button>
-            )}
+              {pick && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onSendToCalc(sym, pick.engine_type, pick.entry_price, pick.stop_price);
+                  }}
+                  className="ev-btn-secondary rounded-lg px-4 py-2 text-[13px]"
+                >
+                  {tr(lang, '送入風險算倉器', 'Open in Risk Sizer')}
+                </button>
+              )}
+            </div>
           </div>
         </div>
-      </div>
-    </div>
+      )}
+    </dialog>
   );
 }
 
@@ -350,6 +454,9 @@ export function SettingsModal({
   onSave: (next: AccountConfig) => void;
   onClose: () => void;
 }) {
+  const titleId = useId();
+  const baseId = useId();
+  const dialogRef = useNativeModalDialog(open, onClose);
   const [totalEq, setTotalEq] = useState(String(config.account.total_equity_usd));
   const [corePct, setCorePct] = useState(String(config.account.core_swing_allocation_pct));
   const [coreBroker, setCoreBroker] = useState(config.account.core_swing_broker);
@@ -364,9 +471,8 @@ export function SettingsModal({
     }
   }, [open, config]);
 
-  if (!open) return null;
-
-  const submit = () => {
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
     const eq = Math.max(1000, Number(totalEq) || 100000);
     const cp = Math.min(95, Math.max(50, Number(corePct) || 85));
     const sp = Math.round((100 - cp) * 100) / 100;
@@ -387,75 +493,111 @@ export function SettingsModal({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
-      onClick={onClose}
+    <dialog
+      ref={dialogRef}
+      aria-labelledby={titleId}
+      {...({ closedby: 'any' } as any)}
+      className="ev-dialog w-[min(520px,calc(100dvw-1.5rem))] rounded-2xl"
     >
-      <div
-        className="apple-glass w-full max-w-lg rounded-[28px] p-6"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="mb-4 flex items-center justify-between">
-          <h3 className="text-lg font-bold tracking-tight text-white">
-            {tr(lang, '帳戶規模與偏好設定', 'Account & Preferences')}
-          </h3>
-          <button type="button" onClick={onClose} className="text-[#8e8e93] hover:text-white">
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-        <div className="grid grid-cols-2 gap-3 text-xs">
-          <label className="space-y-1">
-            <span className="text-[#a1a1a6]">{tr(lang, '總操作資金 (USD)', 'Total Equity (USD)')}</span>
-            <input
-              type="number"
-              value={totalEq}
-              onChange={(e) => setTotalEq(e.target.value)}
-              className="w-full rounded-xl border border-white/12 bg-black/45 px-3 py-2 font-mono text-white outline-none focus:border-[#0a84ff]"
-            />
-          </label>
-          <label className="space-y-1">
-            <span className="text-[#a1a1a6]">{tr(lang, '主帳戶配比 (%)', 'Core Allocation (%)')}</span>
-            <input
-              type="number"
-              value={corePct}
-              onChange={(e) => setCorePct(e.target.value)}
-              className="w-full rounded-xl border border-white/12 bg-black/45 px-3 py-2 font-mono text-white outline-none focus:border-[#0a84ff]"
-            />
-          </label>
-          <label className="space-y-1">
-            <span className="text-[#a1a1a6]">{tr(lang, '常用券商 A', 'Primary Broker')}</span>
-            <input
-              value={coreBroker}
-              onChange={(e) => setCoreBroker(e.target.value)}
-              className="w-full rounded-xl border border-white/12 bg-black/45 px-3 py-2 text-white outline-none focus:border-[#0a84ff]"
-            />
-          </label>
-          <label className="space-y-1">
-            <span className="text-[#a1a1a6]">{tr(lang, '常用券商 B', 'Secondary Broker')}</span>
-            <input
-              value={scBroker}
-              onChange={(e) => setScBroker(e.target.value)}
-              className="w-full rounded-xl border border-white/12 bg-black/45 px-3 py-2 text-white outline-none focus:border-[#0a84ff]"
-            />
-          </label>
-        </div>
-        <div className="mt-5 flex justify-end gap-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className="btn-apple-glass rounded-full px-4 py-1.5 text-xs font-semibold"
-          >
-            {tr(lang, '取消', 'Cancel')}
-          </button>
-          <button
-            type="button"
-            onClick={submit}
-            className="btn-apple-primary rounded-full px-4 py-1.5 text-xs font-semibold"
-          >
-            {tr(lang, '儲存設定', 'Save Changes')}
-          </button>
-        </div>
-      </div>
-    </div>
+      {open && (
+        <form onSubmit={submit} className="p-5 sm:p-6">
+          <div className="mb-5 flex items-center justify-between gap-3">
+            <h2 id={titleId} className="text-[18px] font-bold tracking-tight text-[#f3f5f8]">
+              {tr(lang, '帳戶規模與偏好設定', 'Account & Preferences')}
+            </h2>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={tr(lang, '關閉設定視窗', 'Close settings')}
+              className="ev-btn-ghost inline-flex h-8 w-8 items-center justify-center rounded-lg"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 text-[13px] sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <label htmlFor={`${baseId}-eq`} className="block font-medium text-[#b8c1cf]">
+                {tr(lang, '總操作資金 (USD)', 'Total Equity (USD)')}
+              </label>
+              <input
+                id={`${baseId}-eq`}
+                name="totalEquityUsd"
+                type="number"
+                inputMode="decimal"
+                autoComplete="off"
+                value={totalEq}
+                onChange={(e) => setTotalEq(e.target.value)}
+                className="ev-input w-full rounded-lg px-3 py-2 text-[14px] tabular-nums"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label htmlFor={`${baseId}-core`} className="block font-medium text-[#b8c1cf]">
+                {tr(lang, '主帳戶配比 (%)', 'Core Allocation (%)')}
+              </label>
+              <input
+                id={`${baseId}-core`}
+                name="coreAllocationPct"
+                type="number"
+                inputMode="decimal"
+                autoComplete="off"
+                value={corePct}
+                onChange={(e) => setCorePct(e.target.value)}
+                className="ev-input w-full rounded-lg px-3 py-2 text-[14px] tabular-nums"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label htmlFor={`${baseId}-b1`} className="block font-medium text-[#b8c1cf]">
+                {tr(lang, '常用券商 A', 'Primary Broker')}
+              </label>
+              <input
+                id={`${baseId}-b1`}
+                name="primaryBroker"
+                type="text"
+                autoComplete="off"
+                spellCheck={false}
+                value={coreBroker}
+                onChange={(e) => setCoreBroker(e.target.value)}
+                className="ev-input w-full rounded-lg px-3 py-2 text-[14px]"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label htmlFor={`${baseId}-b2`} className="block font-medium text-[#b8c1cf]">
+                {tr(lang, '常用券商 B', 'Secondary Broker')}
+              </label>
+              <input
+                id={`${baseId}-b2`}
+                name="secondaryBroker"
+                type="text"
+                autoComplete="off"
+                spellCheck={false}
+                value={scBroker}
+                onChange={(e) => setScBroker(e.target.value)}
+                className="ev-input w-full rounded-lg px-3 py-2 text-[14px]"
+              />
+            </div>
+          </div>
+
+          <div className="mt-6 flex justify-end gap-2.5 border-t border-white/[0.08] pt-4">
+            <button
+              type="button"
+              onClick={onClose}
+              className="ev-btn-secondary rounded-lg px-4 py-2 text-[13px]"
+            >
+              {tr(lang, '取消', 'Cancel')}
+            </button>
+            <button
+              type="submit"
+              className="ev-btn-primary rounded-lg px-4 py-2 text-[13px]"
+            >
+              {tr(lang, '儲存設定', 'Save Changes')}
+            </button>
+          </div>
+        </form>
+      )}
+    </dialog>
   );
 }

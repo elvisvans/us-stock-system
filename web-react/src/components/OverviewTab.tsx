@@ -1,6 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { motion } from 'motion/react';
-import { LineChart, ShieldAlert, Sparkles, Star } from 'lucide-react';
+import React, { useMemo, useRef, useState } from 'react';
+import { LineChart, ShieldAlert, SlidersHorizontal, Star } from 'lucide-react';
 import { BentoGridItem } from './ui/BentoGrid';
 import { MarketWeatherHero } from './ui/MarketWeatherHero';
 import { MarketWidthPanel } from './ui/MarketWidthPanel';
@@ -33,17 +32,20 @@ export interface OverviewTabProps {
 
 type StyleFilter = 'ALL' | 'PULLBACK' | 'ETF' | 'SWING' | 'FAST' | 'AVOID';
 
-function HelpTip({ text }: { text: string }) {
+function HelpTip({ text, label }: { text: string; label: string }) {
   return (
-    <span className="apple-tip ml-1">
+    <span className="ev-tip ml-1">
       <button
         type="button"
-        aria-label="Info"
-        className="inline-flex h-4 w-4 items-center justify-center rounded-full border border-white/18 bg-white/5 text-[10px] font-semibold text-[#a1a1a6] transition hover:border-white/40 hover:text-white"
+        aria-label={label}
+        className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-white/15 bg-white/[0.04] text-[13px] font-semibold leading-none text-[#8b95a7] transition-[border-color,color,background-color] duration-150 hover:border-white/35 hover:bg-white/[0.08] hover:text-[#f3f5f8]"
       >
         ?
       </button>
-      <span className="apple-tip-box rounded-xl border border-white/15 bg-[#12131a]/96 p-2.5 text-left text-xs font-normal leading-relaxed text-[#f5f5f7] shadow-2xl backdrop-blur-xl">
+      <span
+        role="tooltip"
+        className="ev-tip-box rounded-xl border border-white/15 bg-[#161c24] p-3 text-left text-[13px] font-normal leading-relaxed text-[#f3f5f8] shadow-2xl"
+      >
         {text}
       </span>
     </span>
@@ -54,37 +56,37 @@ function mapStyleMeta(lang: Lang, engineType: string, reclaimMa?: string) {
   if (engineType === 'PULLBACK_RECLAIM') {
     return {
       key: 'PULLBACK' as const,
-      badge: reclaimMa
+      label: reclaimMa
         ? tr(lang, `回調收回 ${reclaimMa}`, `Pullback ${reclaimMa}`)
         : tr(lang, '強勢回調低吸', 'Pullback Reclaim'),
-      horizon: tr(lang, '窄止損波段 · 建議切 15m 圖確認', 'Tight-Stop Swing · Verify on 15m'),
-      badgeCls: 'border-[#64d2ff]/45 bg-[#5e5ce6]/20 text-[#64d2ff]',
+      horizon: tr(lang, '窄止損波段 · 建議切 15m 圖確認', 'Tight-stop swing · verify on 15m'),
+      textCls: 'text-[#38bdf8]',
     };
   }
   if (engineType === 'ETF_DEEMER') {
     return {
       key: 'ETF' as const,
-      badge: tr(lang, '穩健板塊 ETF', 'Steady Sector ETF'),
-      horizon: tr(lang, '建議持有 1 週 – 1 個月', 'Horizon: 1W – 1M'),
-      badgeCls: 'border-[#0a84ff]/40 bg-[#0a84ff]/15 text-[#64d2ff]',
+      label: tr(lang, '穩健板塊 ETF', 'Steady Sector ETF'),
+      horizon: tr(lang, '建議持有 1 週至 1 個月', 'Horizon: 1W to 1M'),
+      textCls: 'text-[#38bdf8]',
     };
   }
   if (engineType === 'VCP_SWING') {
     return {
       key: 'SWING' as const,
-      badge: tr(lang, '波段突破股', 'Swing Breakout'),
-      horizon: tr(lang, '建議持有 3 天 – 4 週', 'Horizon: 3D – 4W'),
-      badgeCls: 'border-[#30d158]/40 bg-[#30d158]/15 text-[#30d158]',
+      label: tr(lang, '波段突破股', 'Swing Breakout'),
+      horizon: tr(lang, '建議持有 3 天至 4 週', 'Horizon: 3D to 4W'),
+      textCls: 'text-[#34d399]',
     };
   }
   return {
     key: 'FAST' as const,
-    badge:
+    label:
       engineType === 'EP_GAP'
         ? tr(lang, '業績跳空催化', 'Earnings Gap')
         : tr(lang, '短線爆發股', 'Fast Momentum'),
-    horizon: tr(lang, '僅開盤首 2 小時 · 不留過夜', 'First 2h Intraday · No Overnight'),
-    badgeCls: 'border-[#ffd60a]/45 bg-[#ffd60a]/15 text-[#ffd60a]',
+    horizon: tr(lang, '開盤首 2 小時 · 不留過夜', 'First 2h intraday · no overnight'),
+    textCls: 'text-[#fbbf24]',
   };
 }
 
@@ -93,27 +95,27 @@ function buildPlainThesis(lang: Lang, p: BuyPick): string {
     return tr(
       lang,
       `強勢領頭股回踩並重新收回 ${p.reclaim_ma || '短期均線'}，止損距離僅 ${Number(p.stop_dist_pct).toFixed(1)}%，較追突破具備更窄風控優勢；進場前可切至 15m 圖確認收回低點。`,
-      `Leading stock pulled back and reclaimed ${p.reclaim_ma || 'short MA'} with only ${Number(p.stop_dist_pct).toFixed(1)}% stop distance — check the 15m chart to fine-tune the swing low stop.`
+      `Leading stock pulled back and reclaimed ${p.reclaim_ma || 'short MA'} with only ${Number(p.stop_dist_pct).toFixed(1)}% stop distance. Check the 15m chart to fine-tune the swing low stop.`
     );
   }
   if (p.engine_type === 'ETF_DEEMER') {
     return tr(
       lang,
       '該產業板塊資金動能居全市場前列，大盤下跌日表現抗跌，適合穩健型訂戶回踩均線分批佈局。',
-      'Sector ranks among top market leaders with strong down-day resilience — suited for steady pullback entries.'
+      'Sector ranks among top market leaders with strong down-day resilience, suited for steady pullback entries.'
     );
   }
   if (p.engine_type === 'VCP_SWING') {
     return tr(
       lang,
       `股價已完成多段量縮整理、止損空間僅 ${Number(p.stop_dist_pct).toFixed(1)}%，一旦放量站上 $${Number(p.entry_price).toFixed(2)} 即具備小風險換大波段優勢。`,
-      `Tightening low-volume consolidation with only ${Number(p.stop_dist_pct).toFixed(1)}% stop risk — favorable asymmetric swing above $${Number(p.entry_price).toFixed(2)}.`
+      `Tightening low-volume consolidation with only ${Number(p.stop_dist_pct).toFixed(1)}% stop risk, offering favorable asymmetric upside above $${Number(p.entry_price).toFixed(2)}.`
     );
   }
   return tr(
     lang,
     `受當日消息與放量推動（${fmtPct(p.ret_1d)}），屬高波動短線題材；建議等開盤回踩均價線進場、達目標 1 先落袋一半。`,
-    `Catalyst-driven momentum (${fmtPct(p.ret_1d)}) — high volatility intraday setup; wait for pullback to VWAP and trim 50% at Target 1.`
+    `Catalyst-driven momentum (${fmtPct(p.ret_1d)}) with elevated intraday volatility. Wait for a VWAP pullback and trim 50% at Target 1.`
   );
 }
 
@@ -132,6 +134,7 @@ export function OverviewTab({
 }: OverviewTabProps) {
   const [styleFilter, setStyleFilter] = useState<StyleFilter>('ALL');
   const [showAll, setShowAll] = useState(false);
+  const filterTabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const bo = data.buy_opportunities || {};
   const traps: any[] = bo.avoid_traps || [];
@@ -180,9 +183,32 @@ export function OverviewTab({
   const visibleIdeas = showAll ? filteredIdeas : filteredIdeas.slice(0, 4);
   const visibleTraps = showAll ? traps : traps.slice(0, 4);
 
+  const filterItems = [
+    ['ALL', tr(lang, '全部精選', 'Featured'), counts.ALL],
+    ['PULLBACK', tr(lang, '回調低吸', 'Pullbacks'), counts.PULLBACK],
+    ['ETF', tr(lang, '穩健板塊', 'Steady ETFs'), counts.ETF],
+    ['SWING', tr(lang, '波段突破', 'Breakouts'), counts.SWING],
+    ['FAST', tr(lang, '短線爆發', 'Fast Movers'), counts.FAST],
+    ['AVOID', tr(lang, '高風險避雷', 'Avoid List'), counts.AVOID],
+  ] as const;
+
+  const handleFilterKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, idx: number) => {
+    let nextIdx: number | null = null;
+    if (e.key === 'ArrowRight') nextIdx = (idx + 1) % filterItems.length;
+    else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + filterItems.length) % filterItems.length;
+    else if (e.key === 'Home') nextIdx = 0;
+    else if (e.key === 'End') nextIdx = filterItems.length - 1;
+    if (nextIdx != null) {
+      e.preventDefault();
+      setStyleFilter(filterItems[nextIdx][0]);
+      setShowAll(false);
+      filterTabRefs.current[nextIdx]?.focus();
+    }
+  };
+
   return (
-    <div className="space-y-7">
-      {/* SECTION 1: APPLE LIQUID GLASS MARKET WEATHER INSTRUMENT CLUSTER */}
+    <div className="space-y-8">
+      {/* SECTION 1: MARKET WEATHER COMMAND DECK */}
       <MarketWeatherHero
         lang={lang}
         data={data}
@@ -199,85 +225,104 @@ export function OverviewTab({
         onOpenChart={onOpenChart}
       />
 
-      {/* SECTION 3: PERSONAL RISK BUDGET SLIDER + STYLE FILTERS + VISUAL TRADE PLAN CARDS */}
-      <section className="space-y-4">
+      {/* SECTION 3: CURATED TRADE PLANS + LIVE RISK SIZING */}
+      <section id="curated-trade-plans" className="space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-bold tracking-tight text-white">
+          <div className="min-w-0">
+            <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[#f3f5f8]">
               {tr(lang, '今日精選機會與交易計畫', "Today's Curated Trade Plans")}
             </h2>
-            <p className="text-xs text-[#8e8e93]">
+            <p className="mt-0.5 text-[13px] text-[#8b95a7]">
               {tr(
                 lang,
-                '按投資風格一鍵篩選；拖動下方風險滑桿，全頁股數即時同步滾動換算',
-                'Filter by trading style; slide your max risk per trade to live-size every card'
+                '按策略風格切換；調整下方單筆風險金額，全頁建議股數立即同步重算',
+                'Filter by trading style and adjust max risk per trade to live-size every plan'
               )}
             </p>
           </div>
-
-          {/* 4 Subscriber-Friendly Style Filter Pills (Apple Liquid Glass Segmented) */}
-          <div className="inline-flex flex-wrap items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] p-1 backdrop-blur-xl">
-            {(
-              [
-                ['ALL', tr(lang, '全部精選', 'Featured'), counts.ALL],
-                ['PULLBACK', tr(lang, '回調低吸', 'Pullbacks'), counts.PULLBACK],
-                ['ETF', tr(lang, '穩健板塊', 'Steady ETFs'), counts.ETF],
-                ['SWING', tr(lang, '波段突破', 'Breakouts'), counts.SWING],
-                ['FAST', tr(lang, '短線爆發', 'Fast Movers'), counts.FAST],
-                ['AVOID', tr(lang, '高風險避雷', 'Avoid List'), counts.AVOID],
-              ] as const
-            ).map(([k, lbl, cnt]) => {
-              const active = styleFilter === k;
-              return (
-                <button
-                  key={k}
-                  type="button"
-                  data-style-filter={k}
-                  onClick={() => {
-                    setStyleFilter(k);
-                    setShowAll(false);
-                  }}
-                  className={`relative rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
-                    active ? 'text-white' : 'text-[#a1a1a6] hover:text-white'
-                  }`}
-                >
-                  {active && (
-                    <motion.span
-                      layoutId="style-filter-pill"
-                      transition={{ type: 'spring', bounce: 0.18, duration: 0.38 }}
-                      className={`absolute inset-0 rounded-full border shadow-[inset_0_1px_0_rgba(255,255,255,0.28)] ${
-                        k === 'AVOID'
-                          ? 'border-[#ff453a]/60 bg-[#ff453a]/25'
-                          : 'border-white/22 bg-white/[0.15]'
-                      }`}
-                    />
-                  )}
-                  <span className="relative z-10">
-                    {lbl} <span className="font-mono text-[10px] opacity-75">({cnt})</span>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
         </div>
 
-        {/* Interactive Personal Risk Budget Glass Bar (Replaces Hardcoded IBKR/FUTU) */}
-        <div className="apple-glass-soft flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3 text-xs">
-          <div className="flex items-center gap-1.5">
-            <Sparkles className="h-3.5 w-3.5 text-[#64d2ff]" />
-            <span className="font-semibold text-white">
-              {tr(lang, '我的單筆風險上限（觸及止損最多願虧）', 'My Max Risk Per Trade')}
-            </span>
+        {/* Connected Segmented Filter Strip (Horizontally Scrollable on Mobile) */}
+        <div
+          role="tablist"
+          aria-label={tr(lang, '交易風格篩選', 'Trading style filter')}
+          className="no-scrollbar flex max-w-full items-center gap-1 overflow-x-auto border-b border-white/[0.08]"
+        >
+          {filterItems.map(([k, lbl, cnt], idx) => {
+            const active = styleFilter === k;
+            const isAvoid = k === 'AVOID';
+            return (
+              <button
+                key={k}
+                ref={(el) => {
+                  filterTabRefs.current[idx] = el;
+                }}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                tabIndex={active ? 0 : -1}
+                data-style-filter={k}
+                onClick={() => {
+                  setStyleFilter(k);
+                  setShowAll(false);
+                }}
+                onKeyDown={(e) => handleFilterKeyDown(e, idx)}
+                className={`relative inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap px-3.5 py-2.5 text-[13px] font-medium transition-colors duration-150 ${
+                  active
+                    ? isAvoid
+                      ? 'text-[#f87171]'
+                      : 'text-[#f3f5f8]'
+                    : 'text-[#8b95a7] hover:text-[#f3f5f8]'
+                }`}
+              >
+                <span>{lbl}</span>
+                <span
+                  className={`tabular-nums text-[12px] ${
+                    active
+                      ? isAvoid
+                        ? 'font-semibold text-[#f87171]'
+                        : 'font-semibold text-[#38bdf8]'
+                      : 'text-[#8b95a7]'
+                  }`}
+                >
+                  {cnt}
+                </span>
+                {active && (
+                  <span
+                    aria-hidden="true"
+                    className={`absolute inset-x-0 bottom-0 h-[2px] ${
+                      isAvoid ? 'bg-[#f87171]' : 'bg-[#38bdf8]'
+                    }`}
+                  />
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Interactive Personal Risk Budget Bar */}
+        <div className="ev-panel flex flex-col gap-3 rounded-xl px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 items-center gap-2 text-[13px]">
+            <SlidersHorizontal className="h-4 w-4 shrink-0 text-[#38bdf8]" aria-hidden="true" />
+            <label htmlFor="risk-budget-slider" className="font-semibold text-[#f3f5f8]">
+              {tr(lang, '單筆最大風險上限', 'Max risk per trade')}
+            </label>
             <HelpTip
+              label={tr(lang, '單筆風險上限說明', 'About max risk per trade')}
               text={tr(
                 lang,
-                '不論你用哪一家券商，只要決定「這筆單看錯最多願虧幾美元」，每張卡都會用 (風險上限 ÷ 止損價差) 自動幫你算好精準股數。',
-                'Broker-agnostic sizing: set the maximum dollars you are willing to risk if stopped out, and every card auto-sizes shares instantly.'
+                '不論使用哪家券商，只要決定「看錯觸及止損最多願虧幾美元」，每張卡片都會用 (風險上限 ÷ 止損價差) 自動換算精準股數，並受單股 25% 倉位上限保護。',
+                'Broker-agnostic sizing: choose the maximum dollars you are willing to risk if stopped out, and every card auto-sizes shares subject to the 25% single-stock cap.'
               )}
             />
           </div>
-          <div className="flex flex-1 flex-wrap items-center justify-end gap-2.5 min-w-[230px]">
-            <div className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-black/35 p-0.5 font-mono text-[10px]">
+
+          <div className="flex min-w-0 flex-wrap items-center gap-3 sm:justify-end">
+            <div
+              role="group"
+              aria-label={tr(lang, '帳戶比例快捷風險', 'Risk percentage presets')}
+              className="inline-flex items-center rounded-lg border border-white/[0.1] bg-[#0c0f14] p-0.5 tabular-nums"
+            >
               {[0.3, 0.5, 1.0].map((pct) => {
                 const targetUsd = Math.max(50, Math.round((accountEquityUsd * (pct / 100)) / 50) * 50);
                 const isAct = Math.abs(riskBudgetUsd - targetUsd) <= 25;
@@ -285,9 +330,12 @@ export function OverviewTab({
                   <button
                     key={pct}
                     type="button"
+                    aria-pressed={isAct}
                     onClick={() => onChangeRiskBudget(targetUsd)}
-                    className={`rounded-full px-2 py-0.5 font-semibold transition ${
-                      isAct ? 'bg-[#0a84ff]/30 text-white' : 'text-[#8e8e93] hover:text-white'
+                    className={`rounded-md px-2.5 py-1 text-[12px] font-semibold transition-colors duration-150 ${
+                      isAct
+                        ? 'bg-[#38bdf8]/20 text-[#38bdf8]'
+                        : 'text-[#8b95a7] hover:text-[#f3f5f8]'
                     }`}
                   >
                     {pct}%
@@ -295,64 +343,84 @@ export function OverviewTab({
                 );
               })}
             </div>
-            <input
-              id="risk-budget-slider"
-              type="range"
-              min={100}
-              max={2000}
-              step={50}
-              value={riskBudgetUsd}
-              onChange={(e) => onChangeRiskBudget(Number(e.target.value))}
-              className="w-36 cursor-pointer accent-[#0a84ff] sm:w-48"
-            />
-            <div className="min-w-[92px] rounded-xl border border-white/15 bg-black/45 px-3 py-1 text-center font-mono font-bold text-[#64d2ff]">
-              <SlidingNumber value={riskBudgetUsd} prefix="$" decimals={0} />
+
+            <div className="flex w-full items-center gap-3 sm:w-auto">
+              <input
+                id="risk-budget-slider"
+                name="riskBudgetUsd"
+                type="range"
+                min={100}
+                max={2000}
+                step={50}
+                value={riskBudgetUsd}
+                onChange={(e) => onChangeRiskBudget(Number(e.target.value))}
+                className="ev-range min-w-0 flex-1 cursor-pointer sm:w-44 sm:flex-none"
+              />
+
+              <div className="min-w-[80px] shrink-0 rounded-lg border border-white/[0.12] bg-[#0c0f14] px-3 py-1 text-right text-[14px] font-bold tabular-nums text-[#38bdf8]">
+                <SlidingNumber value={riskBudgetUsd} prefix="$" decimals={0} />
+              </div>
             </div>
           </div>
         </div>
 
-        {/* Cards Grid: High-Risk Avoid List OR Visual Trade Plan Cards */}
+        {/* Cards Grid: High-Risk Avoid List OR Curated Trade Plan Cards */}
         {styleFilter === 'AVOID' ? (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            {visibleTraps.map((t, idx) => (
-              <BentoGridItem key={`${t.symbol}-${idx}`} tone="alert">
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-xl font-bold text-white">{t.symbol}</span>
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[#ff453a] px-2.5 py-0.5 text-[11px] font-bold text-white">
-                        <ShieldAlert className="h-3 w-3" />
-                        {loc(lang, t.trap_type)}
-                      </span>
+          visibleTraps.length === 0 ? (
+            <div className="ev-panel rounded-2xl p-8 text-center text-[14px] text-[#8b95a7]">
+              {tr(lang, '目前沒有需要特別警示的高風險地雷標的。', 'No high-risk traps flagged in the current scan.')}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              {visibleTraps.map((t, idx) => (
+                <BentoGridItem key={`${t.symbol}-${idx}`} tone="alert">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-baseline gap-2.5">
+                        <span translate="no" className="text-[20px] font-bold tracking-tight text-[#f3f5f8]">
+                          {t.symbol}
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-[13px] font-semibold text-[#f87171]">
+                          <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
+                          {loc(lang, t.trap_type)}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 text-[13px] text-[#8b95a7]">
+                        {tr(lang, '自動風險黑名單 · 避開高機率虧損陷阱', 'Automated risk shield · high-risk trap')}
+                      </p>
                     </div>
-                    <p className="mt-1 text-xs text-[#a1a1a6]">
-                      {tr(lang, '自動風險黑名單 · 幫訂戶避開高機率虧損陷阱', 'Automated risk shield — helping subscribers avoid high-risk traps')}
-                    </p>
+                    <div className="shrink-0 text-[16px] font-bold tabular-nums text-[#f3f5f8]">
+                      ${Number(t.price || 0).toFixed(2)}
+                    </div>
                   </div>
-                  <div className="font-mono text-sm font-bold text-[#f5f5f7]">
-                    ${Number(t.price || 0).toFixed(2)}
+
+                  <p className="mt-3.5 border-y border-white/[0.08] py-3.5 text-[14px] leading-relaxed text-[#d5dce6]">
+                    {loc(lang, t.reason)}
+                  </p>
+
+                  <div className="mt-auto flex items-center justify-between gap-3 pt-3.5 text-[13px]">
+                    <span className="font-semibold text-[#f87171]">
+                      {tr(lang, '建議動作：跳過觀察、切勿追高', 'Action: Pass and avoid chasing')}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => onOpenChart(t.symbol)}
+                      className="ev-btn-secondary inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px]"
+                    >
+                      <LineChart className="h-3.5 w-3.5 text-[#38bdf8]" aria-hidden="true" />
+                      {tr(lang, '看 K 線', 'Chart')}
+                    </button>
                   </div>
-                </div>
-                <div className="mt-3 rounded-xl border border-[#ff453a]/25 bg-black/35 p-3 text-xs leading-relaxed text-[#f5f5f7]/90">
-                  {loc(lang, t.reason)}
-                </div>
-                <div className="mt-auto flex items-center justify-between pt-3.5 text-xs">
-                  <span className="font-semibold text-[#ff453a]">
-                    {tr(lang, '建議動作：直接跳過、切勿追高', 'Action: Pass — do not chase')}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => onOpenChart(t.symbol)}
-                    className="btn-apple-glass rounded-full px-3 py-1 text-xs font-semibold"
-                  >
-                    {tr(lang, '看走勢', 'Chart')}
-                  </button>
-                </div>
-              </BentoGridItem>
-            ))}
+                </BentoGridItem>
+              ))}
+            </div>
+          )
+        ) : visibleIdeas.length === 0 ? (
+          <div className="ev-panel rounded-2xl p-8 text-center text-[14px] text-[#8b95a7]">
+            {tr(lang, '此分類目前沒有符合條件的標的，可切換其他風格查看。', 'No qualifying setups in this style right now. Switch filters to inspect other opportunities.')}
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
             {visibleIdeas.map((p: BuyPick, idx: number) => {
               const meta = mapStyleMeta(lang, p.engine_type, p.reclaim_ma);
               const starred = watchlist.includes(p.symbol);
@@ -362,46 +430,55 @@ export function OverviewTab({
                 <BentoGridItem
                   key={`${p.symbol}-${idx}`}
                   featuredBeam={idx === 0}
-                  className="justify-between"
+                  className="justify-between p-5 sm:p-6"
                 >
-                  <div className="space-y-3.5">
-                    {/* Top Row: Symbol + Style Badge + Score + Price */}
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-mono text-2xl font-bold tracking-tight text-white">
+                  <div className="space-y-4">
+                    {/* Top Row: Ticker + Star + Style/Score + Price */}
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <h3
+                            translate="no"
+                            className="text-[22px] font-bold leading-none tracking-[-0.02em] text-[#f3f5f8]"
+                          >
                             {p.symbol}
-                          </span>
+                          </h3>
                           <button
                             type="button"
                             onClick={() => onToggleWatchlist(p.symbol)}
-                            className={`inline-flex h-6 w-6 items-center justify-center rounded-full border transition ${
+                            aria-label={
                               starred
-                                ? 'border-[#ffd60a]/60 bg-[#ffd60a]/20 text-[#ffd60a]'
-                                : 'border-white/15 bg-white/5 text-[#8e8e93] hover:text-[#ffd60a]'
+                                ? tr(lang, `從自選移除 ${p.symbol}`, `Remove ${p.symbol} from watchlist`)
+                                : tr(lang, `加入自選 ${p.symbol}`, `Add ${p.symbol} to watchlist`)
+                            }
+                            aria-pressed={starred}
+                            className={`inline-flex h-7 w-7 items-center justify-center rounded-lg border transition-[border-color,background-color,color] duration-150 ${
+                              starred
+                                ? 'border-[#fbbf24]/50 bg-[#fbbf24]/15 text-[#fbbf24]'
+                                : 'border-white/[0.1] bg-[#0c0f14] text-[#8b95a7] hover:border-white/25 hover:text-[#fbbf24]'
                             }`}
                           >
-                            <Star className={`h-3 w-3 ${starred ? 'fill-[#ffd60a]' : ''}`} />
+                            <Star className={`h-3.5 w-3.5 ${starred ? 'fill-[#fbbf24]' : ''}`} aria-hidden="true" />
                           </button>
-                          <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${meta.badgeCls}`}>
-                            {meta.badge}
-                          </span>
-                          <span className="rounded-full border border-white/12 bg-white/6 px-2 py-0.5 font-mono text-[11px] font-semibold text-[#d1d1d6]">
-                            {p.confidence} {tr(lang, '分', 'pts')}
+                          <span className="inline-flex items-baseline gap-1.5 text-[13px]">
+                            <span className={`font-semibold ${meta.textCls}`}>{meta.label}</span>
+                            <span className="font-semibold tabular-nums text-[#b8c1cf]">
+                              {p.confidence} {tr(lang, '分', 'pts')}
+                            </span>
                           </span>
                         </div>
-                        <p className="mt-1 text-xs text-[#8e8e93]">
+                        <p className="mt-1.5 truncate text-[13px] text-[#8b95a7]">
                           {loc(lang, p.name)} · {meta.horizon}
                         </p>
                       </div>
 
-                      <div className="text-right font-mono tabular-nums">
-                        <div className="text-xl font-bold text-white">
+                      <div className="shrink-0 text-right tabular-nums">
+                        <div className="text-[22px] font-bold leading-none tracking-[-0.02em] text-[#f3f5f8]">
                           <SlidingNumber value={Number(p.price)} prefix="$" decimals={2} />
                         </div>
                         <div
-                          className={`text-xs font-bold ${
-                            Number(p.ret_1d) >= 0 ? 'text-[#30d158]' : 'text-[#ff453a]'
+                          className={`mt-1 text-[13px] font-semibold ${
+                            Number(p.ret_1d) >= 0 ? 'text-[#34d399]' : 'text-[#f87171]'
                           }`}
                         >
                           {fmtPct(p.ret_1d)}
@@ -409,45 +486,51 @@ export function OverviewTab({
                       </div>
                     </div>
 
-                    {/* Plain-Language Futu Live Signals (Only when real data exists) */}
+                    {/* Inline Futu Orderflow & Spread Telemetry (Plain High-Contrast Typography) */}
                     {(p.futu_main_flow_usd != null || p.futu_spread_pct != null) && (
-                      <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] tabular-nums">
                         {p.futu_main_flow_usd != null && Math.abs(p.futu_main_flow_usd) >= 10000 && (
                           <span
-                            className={`inline-flex items-center rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-semibold ${
-                              p.futu_main_flow_usd >= 0
-                                ? 'border-[#30d158]/40 bg-[#30d158]/12 text-[#30d158]'
-                                : 'border-[#ff453a]/40 bg-[#ff453a]/12 text-[#ff453a]'
+                            className={`inline-flex items-center font-medium ${
+                              p.futu_main_flow_usd >= 0 ? 'text-[#34d399]' : 'text-[#f87171]'
                             }`}
                           >
                             {p.futu_main_flow_usd >= 0
-                              ? `${tr(lang, '大單吸籌', 'Inst. Inflow')} +${fmtCompactUsd(Math.abs(p.futu_main_flow_usd))}`
-                              : `${tr(lang, '大單流出', 'Inst. Outflow')} -${fmtCompactUsd(Math.abs(p.futu_main_flow_usd))}`}
+                              ? `${tr(lang, '大單吸籌', 'Inst. inflow')} +${fmtCompactUsd(Math.abs(p.futu_main_flow_usd))}`
+                              : `${tr(lang, '大單流出', 'Inst. outflow')} -${fmtCompactUsd(Math.abs(p.futu_main_flow_usd))}`}
                             <HelpTip
+                              label={tr(lang, '大單流向說明', 'About institutional order flow')}
                               text={tr(
                                 lang,
                                 '來自富途實盤盤口的特大單與大單淨流向，用來輔助確認是否有機構資金同步進出。',
-                                'Live institutional super + large order net flow from Futu OpenAPI.'
+                                'Live institutional super and large order net flow from Futu OpenAPI.'
                               )}
                             />
                           </span>
                         )}
                         {p.futu_spread_pct != null && (
                           <span
-                            className={`inline-flex items-center rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-semibold ${
-                              p.futu_spread_pct >= 1.5
-                                ? 'border-[#ffd60a]/45 bg-[#ffd60a]/15 text-[#ffd60a]'
-                                : 'border-white/12 bg-white/5 text-[#a1a1a6]'
+                            className={`inline-flex items-center font-medium ${
+                              p.futu_spread_pct >= 1.5 ? 'text-[#fbbf24]' : 'text-[#b8c1cf]'
                             }`}
                           >
                             {p.futu_spread_pct >= 1.5
-                              ? tr(lang, `價差偏寬 ${Number(p.futu_spread_pct).toFixed(2)}% · 用限價單`, `Wide Spread ${Number(p.futu_spread_pct).toFixed(2)}% · Use Limit`)
-                              : tr(lang, `盤口流動性佳 (${Number(p.futu_spread_pct).toFixed(2)}%)`, `Tight Spread (${Number(p.futu_spread_pct).toFixed(2)}%)`)}
+                              ? tr(
+                                  lang,
+                                  `價差偏寬 ${Number(p.futu_spread_pct).toFixed(2)}% · 用限價單`,
+                                  `Wide spread ${Number(p.futu_spread_pct).toFixed(2)}% · use limit`
+                                )
+                              : tr(
+                                  lang,
+                                  `買賣價差 ${Number(p.futu_spread_pct).toFixed(2)}%`,
+                                  `Spread ${Number(p.futu_spread_pct).toFixed(2)}%`
+                                )}
                             <HelpTip
+                              label={tr(lang, '買賣價差說明', 'About bid-ask spread')}
                               text={tr(
                                 lang,
                                 '即時買一與賣一掛單價差百分比；超過 1.5% 時切勿用市價單追買，請改掛限價單保護成本。',
-                                'Live bid-ask spread %. Above 1.5%, always use Limit orders to avoid slippage.'
+                                'Live bid-ask spread percentage. Above 1.5%, always use limit orders to avoid slippage.'
                               )}
                             />
                           </span>
@@ -455,7 +538,7 @@ export function OverviewTab({
                       </div>
                     )}
 
-                    {/* CORE VISUAL TRADE PLAN BAR (with 25% single-position cap) */}
+                    {/* VISUAL TRADE PLAN BAR */}
                     <VisualTradePlanBar
                       lang={lang}
                       price={p.price}
@@ -469,13 +552,15 @@ export function OverviewTab({
                       maxPosPct={25}
                     />
 
-                    {/* 1-Sentence Plain Conclusion + Collapsible Quant Drawer */}
-                    <p className="text-xs leading-relaxed text-[#e5e5ea]">{buildPlainThesis(lang, p)}</p>
-                    <details className="border-t border-white/10 pt-2.5 text-xs">
-                      <summary className="cursor-pointer font-semibold text-[#a1a1a6] transition hover:text-white">
-                        {tr(lang, '查看背後量化依據與詳細掛單提示', 'Inspect quantitative rationale & order guide')}
+                    {/* Thesis + Collapsible Quant Rationale */}
+                    <p className="text-[14px] leading-relaxed text-[#d5dce6]">
+                      {buildPlainThesis(lang, p)}
+                    </p>
+                    <details className="text-[13px]">
+                      <summary className="cursor-pointer font-medium text-[#8b95a7] transition-colors duration-150 hover:text-[#f3f5f8]">
+                        {tr(lang, '查看量化依據與掛單提示', 'Inspect quantitative rationale & order guide')}
                       </summary>
-                      <ul className="mt-2 list-disc space-y-1 pl-4 text-[#a1a1a6]">
+                      <ul className="mt-2.5 list-disc space-y-1.5 pl-5 text-[14px] leading-relaxed text-[#b8c1cf]">
                         {(p.reasons || []).map((r: string, ri: number) => (
                           <li key={ri}>{loc(lang, r)}</li>
                         ))}
@@ -483,20 +568,22 @@ export function OverviewTab({
                     </details>
                   </div>
 
-                  {/* Action Footer */}
-                  <div className="mt-4 flex items-center justify-between gap-2 border-t border-white/10 pt-3">
-                    <span className="font-mono text-[11px] text-[#8e8e93]">
+                  {/* Card Footer */}
+                  <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-4">
+                    <span className="text-[13px] tabular-nums text-[#8b95a7]">
                       {loc(lang, p.sector_tag || '')}
                       {p.avg_dollar_vol_m != null && p.avg_dollar_vol_m > 0
                         ? ` · $${Math.round(p.avg_dollar_vol_m)}M/d`
                         : ''}
                     </span>
-                    <div className="flex items-center gap-2">
+
+                    <div className="flex flex-wrap items-center gap-2">
                       {p.engine_type === 'PULLBACK_RECLAIM' && (
                         <button
                           type="button"
                           onClick={() => onOpenChart(p.symbol, '15')}
-                          className="btn-apple-glass rounded-full px-3 py-1.5 font-mono text-[11px] font-semibold text-[#64d2ff]"
+                          aria-label={tr(lang, `開啟 ${p.symbol} 15 分鐘 K 線`, `Open 15m chart for ${p.symbol}`)}
+                          className="ev-btn-ghost rounded-lg border border-white/[0.1] px-2.5 py-1.5 text-[13px] font-semibold tabular-nums text-[#38bdf8]"
                         >
                           15m
                         </button>
@@ -504,15 +591,15 @@ export function OverviewTab({
                       <button
                         type="button"
                         onClick={() => onOpenChart(p.symbol, 'D')}
-                        className="btn-apple-glass inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold"
+                        className="ev-btn-secondary inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px]"
                       >
-                        <LineChart className="h-3.5 w-3.5 text-[#64d2ff]" />
+                        <LineChart className="h-3.5 w-3.5 text-[#38bdf8]" aria-hidden="true" />
                         {tr(lang, '看 K 線', 'Chart')}
                       </button>
                       <button
                         type="button"
                         onClick={() => onSendToCalc(p.symbol, p.engine_type, p.entry_price, p.stop_price)}
-                        className="btn-apple-primary rounded-full px-3.5 py-1.5 text-xs font-bold"
+                        className="ev-btn-primary rounded-lg px-3.5 py-1.5 text-[13px]"
                       >
                         {tr(lang, '細算倉位 →', 'Full Sizer →')}
                       </button>
@@ -525,11 +612,11 @@ export function OverviewTab({
         )}
 
         {(styleFilter === 'AVOID' ? traps.length > 4 : filteredIdeas.length > 4) && (
-          <div className="flex justify-center pt-1">
+          <div className="flex justify-center pt-2">
             <button
               type="button"
               onClick={() => setShowAll((v) => !v)}
-              className="btn-apple-glass rounded-full px-5 py-2 text-xs font-semibold"
+              className="ev-btn-secondary rounded-lg px-5 py-2 text-[13px] font-semibold"
             >
               {showAll
                 ? tr(lang, '收合列表 ↑', 'Collapse ↑')

@@ -35,7 +35,7 @@ function RollingDigit({ digit }: { digit: number }) {
   }, [digit, spring]);
 
   return (
-    <span className="relative inline-block h-[1.15em] w-[0.64em] overflow-hidden align-baseline">
+    <span className="relative inline-block h-[1.15em] w-[0.62em] overflow-hidden align-baseline">
       <span className="invisible select-none">0</span>
       {Array.from({ length: 10 }, (_, n) => (
         <DigitPlace key={n} mv={spring} number={n} />
@@ -54,10 +54,6 @@ export interface SlidingNumberProps {
   useGrouping?: boolean;
 }
 
-/**
- * Motion-Primitives Sliding Number–inspired spring odometer roller.
- * Ref: https://motion-primitives.com/docs/sliding-number
- */
 export function SlidingNumber({
   value,
   decimals = 2,
@@ -70,7 +66,7 @@ export function SlidingNumber({
   const reduced = useReducedMotion();
 
   if (value == null || !Number.isFinite(value)) {
-    return <span className={cn('font-mono tabular-nums', className)}>--</span>;
+    return <span className={cn('tabular-nums', className)}>--</span>;
   }
 
   const sign = value < 0 ? '-' : showSign && value > 0 ? '+' : '';
@@ -84,7 +80,7 @@ export function SlidingNumber({
 
   if (reduced) {
     return (
-      <span className={cn('inline-flex items-baseline font-mono tabular-nums', className)}>
+      <span className={cn('inline-flex items-baseline tabular-nums', className)}>
         {sign}
         {prefix}
         {formatted}
@@ -97,7 +93,7 @@ export function SlidingNumber({
 
   return (
     <span
-      className={cn('inline-flex items-baseline font-mono tabular-nums leading-none', className)}
+      className={cn('inline-flex items-baseline tabular-nums leading-none', className)}
       aria-label={`${sign}${prefix}${formatted}${suffix}`}
     >
       {sign && <span>{sign}</span>}
