@@ -1,0 +1,107 @@
+{
+  "system_name": "US Equity 3-Engine Speculation System",
+  "timezone": "Asia/Hong_Kong",
+  "account": {
+    "total_equity_usd": 100000,
+    "core_swing_broker": "IBKR",
+    "core_swing_allocation_pct": 85.0,
+    "core_swing_equity_usd": 85000,
+    "smallcap_broker": "FUTU",
+    "smallcap_allocation_pct": 15.0,
+    "smallcap_equity_usd": 15000
+  },
+  "risk_rules": {
+    "core_swing": {
+      "default_risk_per_trade_pct_of_bucket": 1.0,
+      "max_risk_per_trade_pct_of_bucket": 2.0,
+      "max_stop_distance_pct": 8.0,
+      "ideal_stop_distance_pct": 5.0,
+      "max_single_position_pct_of_bucket": 25.0,
+      "max_etf_position_pct_of_bucket": 30.0,
+      "max_concurrent_positions": 6,
+      "elder_monthly_max_drawdown_pct": 6.0,
+      "consecutive_loss_halve_threshold": 3
+    },
+    "smallcap": {
+      "default_risk_per_trade_pct_of_bucket": 2.0,
+      "max_risk_per_trade_pct_of_total_equity": 0.5,
+      "max_stop_distance_pct": 10.0,
+      "max_single_position_pct_of_bucket": 35.0,
+      "max_concurrent_positions": 2,
+      "daily_max_loss_r": 2.0,
+      "weekly_max_loss_r": 5.0,
+      "monthly_max_drawdown_pct": 10.0,
+      "no_averaging_down": true
+    }
+  },
+  "progressive_exposure": {
+    "levels": [
+      {
+        "level": 0,
+        "name": "DEFENSE (防守現金)",
+        "max_invested_pct": 15,
+        "risk_multiplier": 0.5,
+        "condition": "大盤紅燈 (SPY < 50MA 且廣度惡化) 或 觸發 Elder 6% 月度熔斷"
+      },
+      {
+        "level": 1,
+        "name": "PILOT (試探倉)",
+        "max_invested_pct": 35,
+        "risk_multiplier": 0.5,
+        "condition": "黃燈震盪市 或 剛結束連虧 / 新系統磨合期"
+      },
+      {
+        "level": 2,
+        "name": "STANDARD (標準進攻)",
+        "max_invested_pct": 75,
+        "risk_multiplier": 1.0,
+        "condition": "綠燈上升趨勢 且 試探倉已出現獲利緩衝 (Open Profit Cushion)"
+      },
+      {
+        "level": 3,
+        "name": "FULL_THROTTLE (全速複利)",
+        "max_invested_pct": 100,
+        "risk_multiplier": 1.25,
+        "condition": "強勢綠燈（廣度爆發 + 領頭羊突破成功率高）且 現有持倉止損已上移至成本以上"
+      }
+    ]
+  },
+  "scanners": {
+    "deemer_etf": {
+      "benchmark": "SPY",
+      "roc_windows_days": [
+        20,
+        40,
+        80,
+        120
+      ],
+      "roc_weights": [
+        0.25,
+        0.3,
+        0.25,
+        0.2
+      ],
+      "top_n_sectors": 5,
+      "min_avg_dollar_volume": 10000000
+    },
+    "minervini_vcp": {
+      "min_price": 10.0,
+      "min_avg_volume_50d": 300000,
+      "min_avg_dollar_volume": 10000000,
+      "min_above_52w_low_pct": 25.0,
+      "max_below_52w_high_pct": 25.0,
+      "min_rs_rank": 70.0,
+      "vcp_max_right_range_pct": 12.0,
+      "vcp_dryup_vol_ratio": 0.75
+    },
+    "smallcap_radar": {
+      "min_price": 1.0,
+      "max_price": 25.0,
+      "min_gap_or_change_pct": 8.0,
+      "min_rvol": 3.0,
+      "max_float_millions": 50.0,
+      "check_sec_dilution": true,
+      "sec_user_agent": "USStockSpecSystem/1.0 (personal-research@example.com)"
+    }
+  }
+}

@@ -1,0 +1,321 @@
+{
+  "status": "ok",
+  "mode": "live",
+  "generated_at": "2026-12-26T07:56:21.963532+00:00",
+  "data_as_of": "2026-12-24",
+  "calendar": {
+    "risk_flag": "CLEAR",
+    "flag_zh": "近 72 小時無重大宏觀數據",
+    "advice": "無即將公布之 FOMC / CPI / NFP / PCE，可依正常燈號與倉位規則操作。",
+    "next_high_event": {
+      "code": "NFP",
+      "title": "美國非農就業報告 (NFP)",
+      "impact": "HIGH",
+      "date_et": "2027-01-08",
+      "time_et": "08:30 ET",
+      "datetime_hkt": "01/08 21:30 HKT",
+      "weekday_hkt": "週五",
+      "iso_utc": "2027-01-08T13:30:00+00:00",
+      "hours_away": 317.6,
+      "days_away": 13.2,
+      "overnight_hkt": false,
+      "estimated": false,
+      "note": "盤前重磅就業數據，波動劇烈"
+    },
+    "upcoming": [
+      {
+        "code": "NFP",
+        "title": "美國非農就業報告 (NFP)",
+        "impact": "HIGH",
+        "date_et": "2027-01-08",
+        "time_et": "08:30 ET",
+        "datetime_hkt": "01/08 21:30 HKT",
+        "weekday_hkt": "週五",
+        "iso_utc": "2027-01-08T13:30:00+00:00",
+        "hours_away": 317.6,
+        "days_away": 13.2,
+        "overnight_hkt": false,
+        "estimated": false,
+        "note": "盤前重磅就業數據，波動劇烈"
+      },
+      {
+        "code": "CPI",
+        "title": "美國 CPI 消費者物價指數",
+        "impact": "HIGH",
+        "date_et": "2027-01-13",
+        "time_et": "08:30 ET",
+        "datetime_hkt": "01/13 21:30 HKT",
+        "weekday_hkt": "週三",
+        "iso_utc": "2027-01-13T13:30:00+00:00",
+        "hours_away": 437.6,
+        "days_away": 18.2,
+        "overnight_hkt": false,
+        "estimated": false,
+        "note": "盤前 1 小時公布，易引發大幅跳空"
+      },
+      {
+        "code": "PPI",
+        "title": "美國 PPI 生產者物價指數",
+        "impact": "MEDIUM",
+        "date_et": "2027-01-14",
+        "time_et": "08:30 ET",
+        "datetime_hkt": "01/14 21:30 HKT",
+        "weekday_hkt": "週四",
+        "iso_utc": "2027-01-14T13:30:00+00:00",
+        "hours_away": 461.6,
+        "days_away": 19.2,
+        "overnight_hkt": false,
+        "estimated": false,
+        "note": "盤前通膨先行指標"
+      },
+      {
+        "code": "FOMC",
+        "title": "FOMC 利率決議",
+        "impact": "HIGH",
+        "date_et": "2027-01-27",
+        "time_et": "14:00 ET",
+        "datetime_hkt": "01/28 03:00 HKT",
+        "weekday_hkt": "週四",
+        "iso_utc": "2027-01-27T19:00:00+00:00",
+        "hours_away": 779.1,
+        "days_away": 32.5,
+        "overnight_hkt": true,
+        "estimated": false,
+        "note": "睡夢中公布 · 利率決議與記者會"
+      },
+      {
+        "code": "PCE",
+        "title": "美國核心 PCE 物價指數",
+        "impact": "HIGH",
+        "date_et": "2027-01-29",
+        "time_et": "08:30 ET",
+        "datetime_hkt": "01/29 21:30 HKT",
+        "weekday_hkt": "週五",
+        "iso_utc": "2027-01-29T13:30:00+00:00",
+        "hours_away": 821.6,
+        "days_away": 34.2,
+        "overnight_hkt": false,
+        "estimated": true,
+        "note": "聯準會最重視之通膨指標"
+      },
+      {
+        "code": "NFP",
+        "title": "美國非農就業報告 (NFP)",
+        "impact": "HIGH",
+        "date_et": "2027-02-05",
+        "time_et": "08:30 ET",
+        "datetime_hkt": "02/05 21:30 HKT",
+        "weekday_hkt": "週五",
+        "iso_utc": "2027-02-05T13:30:00+00:00",
+        "hours_away": 989.6,
+        "days_away": 41.2,
+        "overnight_hkt": false,
+        "estimated": false,
+        "note": "盤前重磅就業數據，波動劇烈"
+      },
+      {
+        "code": "CPI",
+        "title": "美國 CPI 消費者物價指數",
+        "impact": "HIGH",
+        "date_et": "2027-02-11",
+        "time_et": "08:30 ET",
+        "datetime_hkt": "02/11 21:30 HKT",
+        "weekday_hkt": "週四",
+        "iso_utc": "2027-02-11T13:30:00+00:00",
+        "hours_away": 1133.6,
+        "days_away": 47.2,
+        "overnight_hkt": false,
+        "estimated": false,
+        "note": "盤前 1 小時公布，易引發大幅跳空"
+      },
+      {
+        "code": "PPI",
+        "title": "美國 PPI 生產者物價指數",
+        "impact": "MEDIUM",
+        "date_et": "2027-02-12",
+        "time_et": "08:30 ET",
+        "datetime_hkt": "02/12 21:30 HKT",
+        "weekday_hkt": "週五",
+        "iso_utc": "2027-02-12T13:30:00+00:00",
+        "hours_away": 1157.6,
+        "days_away": 48.2,
+        "overnight_hkt": false,
+        "estimated": false,
+        "note": "盤前通膨先行指標"
+      }
+    ]
+  },
+  "distribution_ftd": {
+    "SPY": {
+      "symbol": "SPY",
+      "last_close": 740.23,
+      "off_60d_high_pct": -5.3,
+      "distribution_count": 3,
+      "expired_by_5pct_rally": 3,
+      "dd_status": "PRESSURE",
+      "dd_label": "3 日（上升承壓）",
+      "active_ddays": [
+        {
+          "date": "2026-12-04",
+          "pct": -1.5,
+          "vol_ratio": 1.47,
+          "close": 728.08,
+          "days_ago": 14
+        },
+        {
+          "date": "2026-11-25",
+          "pct": -0.29,
+          "vol_ratio": 1.14,
+          "close": 716.7,
+          "days_ago": 20
+        },
+        {
+          "date": "2026-11-19",
+          "pct": -1.96,
+          "vol_ratio": 1.48,
+          "close": 715.87,
+          "days_ago": 24
+        }
+      ],
+      "swing_low": 686.75,
+      "swing_low_date": "2026-11-20",
+      "ftd_state": "FTD_CONFIRMED",
+      "ftd_label": "FTD 確認（12-17 +3.30% 放量）",
+      "rally_day_count": 23,
+      "ftd_event": {
+        "date": "2026-12-17",
+        "rally_day": 18,
+        "gain_pct": 3.3,
+        "vol_ratio": 1.18
+      }
+    },
+    "QQQ": {
+      "symbol": "QQQ",
+      "last_close": 680.84,
+      "off_60d_high_pct": -10.75,
+      "distribution_count": 1,
+      "expired_by_5pct_rally": 5,
+      "dd_status": "HEALTHY",
+      "dd_label": "1 日（籌碼健康）",
+      "active_ddays": [
+        {
+          "date": "2026-12-04",
+          "pct": -2.64,
+          "vol_ratio": 1.35,
+          "close": 654.41,
+          "days_ago": 14
+        }
+      ],
+      "swing_low": 606.23,
+      "swing_low_date": "2026-11-20",
+      "ftd_state": "FTD_CONFIRMED",
+      "ftd_label": "FTD 確認（12-16 +1.98% 放量）",
+      "rally_day_count": 23,
+      "ftd_event": {
+        "date": "2026-12-16",
+        "rally_day": 17,
+        "gain_pct": 1.98,
+        "vol_ratio": 1.16
+      }
+    }
+  },
+  "cross_asset": [
+    {
+      "key": "vix_term",
+      "label": "VIX / VIX3M",
+      "value": "14.82",
+      "sub": "比值 0.79x",
+      "note": "正價差 · 波動平穩",
+      "tone": "green"
+    },
+    {
+      "key": "us10y",
+      "label": "US 10Y 殖利率",
+      "value": "5.03%",
+      "sub": "1D +0.0 bps",
+      "note": "長債殖利率溫和",
+      "tone": "neutral"
+    },
+    {
+      "key": "dxy",
+      "label": "DXY 美元指數",
+      "value": "106.06",
+      "sub": "1D -0.29% · 5D +0.01%",
+      "note": "匯率區間中性",
+      "tone": "neutral"
+    },
+    {
+      "key": "credit",
+      "label": "HYG / IEF 信用",
+      "value": "0.842",
+      "sub": "20D +1.27%",
+      "note": "信用擴張 · Risk-On",
+      "tone": "green"
+    },
+    {
+      "key": "gld",
+      "label": "GLD 黃金避險",
+      "value": "$332.44",
+      "sub": "1D +0.34% · 5D -1.99%",
+      "note": "黃金常態波動",
+      "tone": "neutral"
+    },
+    {
+      "key": "btc",
+      "label": "BTC 流動性代理",
+      "value": "$49,118",
+      "sub": "1D -1.48% · 5D +9.19%",
+      "note": "投機風險偏好轉強",
+      "tone": "green"
+    }
+  ],
+  "crypto_snapshot": [
+    {
+      "symbol": "BTC",
+      "name": "Bitcoin",
+      "tv_symbol": "BINANCE:BTCUSDT",
+      "price": 49118.5,
+      "change_24h": -1.48,
+      "change_5d": 9.19
+    },
+    {
+      "symbol": "ETH",
+      "name": "Ethereum",
+      "tv_symbol": "BINANCE:ETHUSDT",
+      "price": 1563.73,
+      "change_24h": -1.52,
+      "change_5d": 5.25
+    },
+    {
+      "symbol": "SOL",
+      "name": "Solana",
+      "tv_symbol": "BINANCE:SOLUSDT",
+      "price": 59.79,
+      "change_24h": -2.56,
+      "change_5d": 3.07
+    },
+    {
+      "symbol": "BNB",
+      "name": "BNB",
+      "tv_symbol": "BINANCE:BNBUSDT",
+      "price": 463.89,
+      "change_24h": -0.8,
+      "change_5d": 5.14
+    },
+    {
+      "symbol": "XRP",
+      "name": "XRP",
+      "tv_symbol": "BINANCE:XRPUSDT",
+      "price": 0.8043,
+      "change_24h": -1.78,
+      "change_5d": 6.7
+    }
+  ],
+  "raw": {
+    "vix": 14.82,
+    "vix3m": 18.71,
+    "vix_ratio": 0.792,
+    "us10y": 5.028,
+    "us10y_1d_bps": 0.0
+  }
+}
