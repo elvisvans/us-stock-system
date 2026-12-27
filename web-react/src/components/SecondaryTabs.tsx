@@ -12,10 +12,11 @@ import {
   isCandidatePullback,
 } from '../lib/martinLuk';
 import { fmtCompactUsd, fmtHktShort, fmtPct, fmtUsd } from '../lib/risk';
+import { parseRsRank, sortScreenerByRsDesc } from '../lib/screenerSort';
 import type { ChartInterval, FreshScanItem, Lang, TerminalData, TradeRecord } from '../types/trading';
 
 /* =========================================================================
-   TAB 2: LIVE PULSE (Direction-Aware Sessions + Macro Calendar)
+   TAB 3: LIVE PULSE (Direction-Aware Sessions + Macro Calendar)
    ========================================================================= */
 export function LivePulseTab({
   lang,
@@ -292,7 +293,7 @@ export function LivePulseTab({
 }
 
 /* =========================================================================
-   TAB 3: SCREENER (Sectors & ETFs / Breakouts / Fast Movers)
+   TAB 2: SCREENER (Sectors & ETFs / Breakouts / Fast Movers)
    ========================================================================= */
 const HEATMAP_SYMS = [
   'XLK', 'XLC', 'XLF', 'XLV', 'XLI', 'XLY', 'XLP', 'XLE', 'XLU', 'XLB', 'XLRE',
@@ -379,14 +380,14 @@ export function ScreenerTab({
 
   const vcpList: any[] = useMemo(
     () =>
-      enrichedVcp
-        .filter((c) => {
+      sortScreenerByRsDesc(
+        enrichedVcp.filter((c) => {
           if (liquidOnly && c._advM < 50) return false;
           if (tierFilter === 'PULLBACK') return c._isPullback;
           if (tierFilter !== 'ALL') return c._tier === tierFilter;
           return true;
         })
-        .slice(0, 35),
+      ).slice(0, 35),
     [enrichedVcp, liquidOnly, tierFilter]
   );
   const scList: any[] = data.smallcap_scan?.movers || [];
@@ -582,20 +583,28 @@ export function ScreenerTab({
               ))}
             </div>
 
-            <button
-              type="button"
-              id="btn-liquid-50m"
-              aria-pressed={liquidOnly}
-              onClick={() => setLiquidOnly((v) => !v)}
-              className={`rounded-lg border px-3 py-1.5 text-[12px] font-semibold tabular-nums transition-colors duration-150 ${
-                liquidOnly
-                  ? 'border-[#34d399]/55 bg-[#34d399]/15 text-[#34d399]'
-                  : 'border-white/[0.1] bg-[#0c0f14] text-[#b8c1cf] hover:text-[#f3f5f8]'
-              }`}
-            >
-              {liquidOnly ? '✓ ' : ''}
-              {tr(lang, '活躍成交額 ≥ $50M/日', 'Liquid ≥ $50M/day')}
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                className="rounded-lg border border-[#38bdf8]/35 bg-[#38bdf8]/10 px-2.5 py-1.5 text-[12px] font-semibold text-[#7dd3fc]"
+                data-screener-sort="rs-desc"
+              >
+                {tr(lang, '預設排序：RS 由高至低', 'Default sort: RS high to low')}
+              </span>
+              <button
+                type="button"
+                id="btn-liquid-50m"
+                aria-pressed={liquidOnly}
+                onClick={() => setLiquidOnly((v) => !v)}
+                className={`rounded-lg border px-3 py-1.5 text-[12px] font-semibold tabular-nums transition-colors duration-150 ${
+                  liquidOnly
+                    ? 'border-[#34d399]/55 bg-[#34d399]/15 text-[#34d399]'
+                    : 'border-white/[0.1] bg-[#0c0f14] text-[#b8c1cf] hover:text-[#f3f5f8]'
+                }`}
+              >
+                {liquidOnly ? '✓ ' : ''}
+                {tr(lang, '活躍成交額 ≥ $50M/日', 'Liquid ≥ $50M/day')}
+              </button>
+            </div>
           </div>
 
           <div
@@ -609,9 +618,9 @@ export function ScreenerTab({
                 {tr(lang, '目前篩選條件下無符合個股，可放寬分層或成交額條件。', 'No stocks match this tier or liquidity filter.')}
               </p>
             ) : (
-              <table className="w-full border-collapse text-[13px] tabular-nums">
+              <table className="w-full border-collapse text-[13px] tabular-nums" data-screener-sort="rs-desc">
                 <caption className="sr-only">
-                  {tr(lang, '波段突破與領頭股價位表', 'Breakouts and 3-tier leader levels')}
+                  {tr(lang, '波段突破與領頭股價位表，預設按 RS 由高至低', 'Breakouts and 3-tier leader levels, default RS descending')}
                 </caption>
                 <thead>
                   <tr className="border-b border-white/[0.1] text-left text-[12px] font-semibold text-[#8b95a7]">
@@ -619,6 +628,13 @@ export function ScreenerTab({
                       {tr(lang, '代號', 'Ticker')}
                     </th>
                     <th scope="col" className="py-2.5 pr-4">{tr(lang, '50/150 分層', 'Tier')}</th>
+                    <th
+                      scope="col"
+                      aria-sort="descending"
+                      className="py-2.5 pr-4 text-right text-[#7dd3fc]"
+                    >
+                      {tr(lang, 'RS ↓', 'RS ↓')}
+                    </th>
                     <th scope="col" className="hidden py-2.5 pr-4 text-right md:table-cell">
                       {tr(lang, '日成交額', 'ADV')}
                     </th>
@@ -689,9 +705,10 @@ export function ScreenerTab({
                           </span>
                         </th>
                         <td className="whitespace-nowrap py-2.5 pr-4">
-                          <span className={`font-semibold ${tierTextCls}`}>
-                            {tierTxt} · RS {Math.round(Number(c.rs_rank || 0))}
-                          </span>
+                          <span className={`font-semibold ${tierTextCls}`}>{tierTxt}</span>
+                        </td>
+                        <td className="whitespace-nowrap py-2.5 pr-4 text-right font-semibold tabular-nums text-[#7dd3fc]">
+                          {parseRsRank(c.rs_rank) == null ? '--' : Number(c.rs_rank).toFixed(1)}
                         </td>
                         <td className="hidden whitespace-nowrap py-2.5 pr-4 text-right text-[#8b95a7] md:table-cell">
                           ${Math.round(c._advM)}M

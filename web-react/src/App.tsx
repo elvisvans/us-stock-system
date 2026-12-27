@@ -17,6 +17,7 @@ import { OverviewTab } from './components/OverviewTab';
 import { LivePulseTab, ScreenerTab, TrackRecordToolsTab } from './components/SecondaryTabs';
 import { ChartModal, SettingsModal, XrayModal } from './components/Modals';
 import { tr } from './lib/i18n';
+import { MAIN_TAB_ORDER, resolveMainNavTabs } from './lib/navTabs';
 import { applyLiveQuotesToData } from './lib/liveQuotes';
 import { computeUsMarketSession, defaultAccountConfig, fmtHktTime } from './lib/risk';
 import { useLiveQuoteEngine } from './hooks/useLiveQuoteEngine';
@@ -39,7 +40,7 @@ const CRYPTO_DEFS = [
   { symbol: 'XRP', name: 'XRP', binance: 'XRPUSDT', tv_symbol: 'BINANCE:XRPUSDT' },
 ];
 
-const VALID_TABS: MainTabId[] = ['brief', 'pulse', 'screener', 'track'];
+const VALID_TABS: MainTabId[] = [...MAIN_TAB_ORDER];
 const LIVE_DATA_BASE = 'https://raw.githubusercontent.com/elvisvans/us-stock-system/live-data';
 
 async function fetchJsonWithFallback(fileName: string, bust: string) {
@@ -444,12 +445,7 @@ export default function App() {
     showToast('已複製今日訂戶簡報', 'Copied subscriber daily brief');
   };
 
-  const navTabs: Array<{ id: MainTabId; label: string; shortLabel: string }> = [
-    { id: 'brief', label: tr(lang, '今日簡報', 'Daily Brief'), shortLabel: tr(lang, '簡報', 'Brief') },
-    { id: 'pulse', label: tr(lang, '盤中雷達', 'Live Pulse'), shortLabel: tr(lang, '雷達', 'Pulse') },
-    { id: 'screener', label: tr(lang, '深度選股池', 'Screener'), shortLabel: tr(lang, '選股池', 'Screen') },
-    { id: 'track', label: tr(lang, '戰績與工具', 'Track & Tools'), shortLabel: tr(lang, '工具', 'Tools') },
-  ];
+  const navTabs = resolveMainNavTabs(lang);
 
   const latestTs =
     data.manifest?.deployed_at || data.buy_opportunities?.generated_at || data.etf_scan?.generated_at;
