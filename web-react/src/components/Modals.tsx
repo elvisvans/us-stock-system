@@ -467,7 +467,7 @@ export function SettingsModal({
   const [corePct, setCorePct] = useState(String(config.account.core_swing_allocation_pct));
   const [coreBroker, setCoreBroker] = useState(config.account.core_swing_broker);
   const [scBroker, setScBroker] = useState(config.account.smallcap_broker);
-  const [finnhubKey, setFinnhubKey] = useState(quoteSettings.finnhubKey);
+  const [finnhubKey, setFinnhubKey] = useState(quoteSettings.customFinnhubKey);
   const [workerUrl, setWorkerUrl] = useState(quoteSettings.workerUrl);
 
   useEffect(() => {
@@ -476,7 +476,7 @@ export function SettingsModal({
       setCorePct(String(config.account.core_swing_allocation_pct));
       setCoreBroker(config.account.core_swing_broker);
       setScBroker(config.account.smallcap_broker);
-      setFinnhubKey(quoteSettings.finnhubKey);
+      setFinnhubKey(quoteSettings.customFinnhubKey);
       setWorkerUrl(quoteSettings.workerUrl);
     }
   }, [open, config, quoteSettings]);
@@ -499,7 +499,12 @@ export function SettingsModal({
         smallcap_broker: scBroker.trim() || 'FUTU',
       },
     });
-    onSaveQuoteSettings({ finnhubKey, workerUrl });
+    onSaveQuoteSettings({
+      ...quoteSettings,
+      finnhubKey,
+      customFinnhubKey: finnhubKey,
+      workerUrl,
+    });
     onClose();
   };
 
@@ -600,10 +605,19 @@ export function SettingsModal({
               <p className="mt-1 text-[12px] leading-relaxed text-[#8b95a7]">
                 {tr(
                   lang,
-                  'Finnhub Key 與 Worker URL 只存在此瀏覽器的 localStorage，不會寫入倉庫或公開網站。盤中以 Finnhub WebSocket 跳動；盤前／盤後與斷線時改由 Worker 每 10 秒補抓。',
-                  'The Finnhub key and Worker URL stay in this browser only. Regular hours use the Finnhub WebSocket; pre/after-hours and disconnects poll the Worker every 10 seconds.'
+                  '盤中以 Finnhub WebSocket 跳動；盤前／盤後與斷線時改由 Worker 每 10 秒補抓。自訂 Key 與 Worker URL 只存在此瀏覽器。',
+                  'Regular hours use the Finnhub WebSocket; pre/after-hours and disconnects poll the Worker every 10 seconds. A custom key and Worker URL stay in this browser only.'
                 )}
               </p>
+              {(quoteSettings.usingDefaultFinnhubKey || !finnhubKey.trim()) && (
+                <p className="mt-1.5 text-[12px] leading-relaxed text-[#7dd3fc]">
+                  {tr(
+                    lang,
+                    '目前使用內建免費 Finnhub Key。若要改用自己的額度，可在下方輸入並儲存。',
+                    'The built-in free Finnhub key is active. Enter your own key below to override it.'
+                  )}
+                </p>
+              )}
             </div>
             <div className="space-y-1.5">
               <label htmlFor={`${baseId}-finnhub`} className="block font-medium text-[#b8c1cf]">
@@ -617,7 +631,7 @@ export function SettingsModal({
                 spellCheck={false}
                 value={finnhubKey}
                 onChange={(e) => setFinnhubKey(e.target.value)}
-                placeholder={tr(lang, '貼上免費 Finnhub Key', 'Paste a free Finnhub key')}
+                placeholder={tr(lang, '留空則使用內建免費 Key', 'Leave blank to use the built-in free key')}
                 className="ev-input w-full rounded-lg px-3 py-2 text-[14px]"
               />
               <a

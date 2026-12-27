@@ -4,6 +4,7 @@ import { mergeQuote, mergeQuoteMap, shouldAcceptQuote, type LiveQuoteEntry } fro
 import { nextBackoffMs } from './reconnectBackoff';
 import {
   FINNHUB_KEY_STORAGE,
+  DEFAULT_FINNHUB_KEY,
   loadQuoteSettings,
   sanitizeFinnhubKey,
   sanitizeWorkerUrl,
@@ -205,8 +206,40 @@ describe('safe localStorage key handling', () => {
     expect(saved.finnhubKey).toBe('abcd1234');
     expect(memory.getItem(FINNHUB_KEY_STORAGE)).toBe('abcd1234');
     saveQuoteSettings({ finnhubKey: 'not a key', workerUrl: 'javascript:alert(1)' });
-    expect(loadQuoteSettings()).toEqual({ finnhubKey: '', workerUrl: '' });
+    expect(loadQuoteSettings()).toEqual({
+      finnhubKey: DEFAULT_FINNHUB_KEY,
+      customFinnhubKey: '',
+      usingDefaultFinnhubKey: true,
+      workerUrl: '',
+    });
     expect(memory.getItem(FINNHUB_KEY_STORAGE)).toBeNull();
+  });
+
+  it('uses the built-in default key when localStorage is empty', () => {
+    expect(loadQuoteSettings()).toEqual({
+      finnhubKey: DEFAULT_FINNHUB_KEY,
+      customFinnhubKey: '',
+      usingDefaultFinnhubKey: true,
+      workerUrl: '',
+    });
+  });
+
+  it('lets a custom localStorage key override the default', () => {
+    saveQuoteSettings({ finnhubKey: 'customkey99', workerUrl: '' });
+    expect(loadQuoteSettings()).toEqual({
+      finnhubKey: 'customkey99',
+      customFinnhubKey: 'customkey99',
+      usingDefaultFinnhubKey: false,
+      workerUrl: '',
+    });
+  });
+
+  it('reverts to the built-in default after the custom key is cleared', () => {
+    saveQuoteSettings({ finnhubKey: 'customkey99', workerUrl: '' });
+    saveQuoteSettings({ finnhubKey: '', workerUrl: '' });
+    expect(memory.getItem(FINNHUB_KEY_STORAGE)).toBeNull();
+    expect(loadQuoteSettings().finnhubKey).toBe(DEFAULT_FINNHUB_KEY);
+    expect(loadQuoteSettings().usingDefaultFinnhubKey).toBe(true);
   });
 });
 
