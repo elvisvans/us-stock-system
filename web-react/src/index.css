@@ -146,6 +146,24 @@ h3 {
   font-variant-numeric: tabular-nums lining-nums;
 }
 
+@keyframes tick-flash-up {
+  0% { background-color: rgba(52, 211, 153, 0.38); }
+  100% { background-color: transparent; }
+}
+
+@keyframes tick-flash-down {
+  0% { background-color: rgba(248, 113, 113, 0.38); }
+  100% { background-color: transparent; }
+}
+
+.tick-flash-up {
+  animation: tick-flash-up 420ms ease-out;
+}
+
+.tick-flash-down {
+  animation: tick-flash-down 420ms ease-out;
+}
+
 /* Core Institutional Surfaces */
 .ev-panel {
   background-color: var(--bg-surface);

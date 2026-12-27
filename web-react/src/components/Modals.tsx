@@ -2,6 +2,8 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import { ArrowUpRight, Search, Star, X } from 'lucide-react';
 import { loc, tr } from '../lib/i18n';
 import { fmtCompactUsd, fmtPct } from '../lib/risk';
+import type { QuoteSettings } from '../lib/quoteSettings';
+import { TickPrice } from './ui/TickPrice';
 import type { AccountConfig, ChartInterval, Lang, TerminalData } from '../types/trading';
 
 function useNativeModalDialog(open: boolean, onClose: () => void) {
@@ -396,7 +398,7 @@ export function XrayModal({
 
               <div className="shrink-0 text-right tabular-nums">
                 <div className="text-[22px] font-bold text-[#f3f5f8]">
-                  {price != null ? `$${Number(price).toFixed(2)}` : '--'}
+                  {price != null ? <TickPrice symbol={sym} value={Number(price)} prefix="$" decimals={2} /> : '--'}
                 </div>
                 {chg != null && (
                   <div
@@ -445,13 +447,17 @@ export function SettingsModal({
   open,
   lang,
   config,
+  quoteSettings,
   onSave,
+  onSaveQuoteSettings,
   onClose,
 }: {
   open: boolean;
   lang: Lang;
   config: AccountConfig;
+  quoteSettings: QuoteSettings;
   onSave: (next: AccountConfig) => void;
+  onSaveQuoteSettings: (next: QuoteSettings) => void;
   onClose: () => void;
 }) {
   const titleId = useId();
@@ -461,6 +467,8 @@ export function SettingsModal({
   const [corePct, setCorePct] = useState(String(config.account.core_swing_allocation_pct));
   const [coreBroker, setCoreBroker] = useState(config.account.core_swing_broker);
   const [scBroker, setScBroker] = useState(config.account.smallcap_broker);
+  const [finnhubKey, setFinnhubKey] = useState(quoteSettings.customFinnhubKey);
+  const [workerUrl, setWorkerUrl] = useState(quoteSettings.workerUrl);
 
   useEffect(() => {
     if (open) {
@@ -468,8 +476,10 @@ export function SettingsModal({
       setCorePct(String(config.account.core_swing_allocation_pct));
       setCoreBroker(config.account.core_swing_broker);
       setScBroker(config.account.smallcap_broker);
+      setFinnhubKey(quoteSettings.customFinnhubKey);
+      setWorkerUrl(quoteSettings.workerUrl);
     }
-  }, [open, config]);
+  }, [open, config, quoteSettings]);
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -489,6 +499,12 @@ export function SettingsModal({
         smallcap_broker: scBroker.trim() || 'FUTU',
       },
     });
+    onSaveQuoteSettings({
+      ...quoteSettings,
+      finnhubKey,
+      customFinnhubKey: finnhubKey,
+      workerUrl,
+    });
     onClose();
   };
 
@@ -503,7 +519,7 @@ export function SettingsModal({
         <form onSubmit={submit} className="p-5 sm:p-6">
           <div className="mb-5 flex items-center justify-between gap-3">
             <h2 id={titleId} className="text-[18px] font-bold tracking-tight text-[#f3f5f8]">
-              {tr(lang, '帳戶規模與偏好設定', 'Account & Preferences')}
+              {tr(lang, '帳戶與即時報價設定', 'Account & Live Quote Settings')}
             </h2>
             <button
               type="button"
@@ -576,6 +592,70 @@ export function SettingsModal({
                 spellCheck={false}
                 value={scBroker}
                 onChange={(e) => setScBroker(e.target.value)}
+                className="ev-input w-full rounded-lg px-3 py-2 text-[14px]"
+              />
+            </div>
+          </div>
+
+          <div className="mt-5 space-y-3 rounded-xl border border-white/[0.08] bg-[#0c0f14] p-3.5">
+            <div>
+              <div className="text-[13px] font-semibold text-[#f3f5f8]">
+                {tr(lang, '即時報價來源', 'Live quote sources')}
+              </div>
+              <p className="mt-1 text-[12px] leading-relaxed text-[#8b95a7]">
+                {tr(
+                  lang,
+                  '盤中以 Finnhub WebSocket 跳動；盤前／盤後與斷線時改由 Worker 每 10 秒補抓。自訂 Key 與 Worker URL 只存在此瀏覽器。',
+                  'Regular hours use the Finnhub WebSocket; pre/after-hours and disconnects poll the Worker every 10 seconds. A custom key and Worker URL stay in this browser only.'
+                )}
+              </p>
+              {(quoteSettings.usingDefaultFinnhubKey || !finnhubKey.trim()) && (
+                <p className="mt-1.5 text-[12px] leading-relaxed text-[#7dd3fc]">
+                  {tr(
+                    lang,
+                    '目前使用內建免費 Finnhub Key。若要改用自己的額度，可在下方輸入並儲存。',
+                    'The built-in free Finnhub key is active. Enter your own key below to override it.'
+                  )}
+                </p>
+              )}
+            </div>
+            <div className="space-y-1.5">
+              <label htmlFor={`${baseId}-finnhub`} className="block font-medium text-[#b8c1cf]">
+                {tr(lang, 'Finnhub API Key', 'Finnhub API Key')}
+              </label>
+              <input
+                id={`${baseId}-finnhub`}
+                name="finnhubApiKey"
+                type="password"
+                autoComplete="off"
+                spellCheck={false}
+                value={finnhubKey}
+                onChange={(e) => setFinnhubKey(e.target.value)}
+                placeholder={tr(lang, '留空則使用內建免費 Key', 'Leave blank to use the built-in free key')}
+                className="ev-input w-full rounded-lg px-3 py-2 text-[14px]"
+              />
+              <a
+                href="https://finnhub.io/register"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-block text-[12px] text-[#38bdf8] hover:underline"
+              >
+                {tr(lang, '免費申請 Finnhub Key', 'Get a free Finnhub key')}
+              </a>
+            </div>
+            <div className="space-y-1.5">
+              <label htmlFor={`${baseId}-worker`} className="block font-medium text-[#b8c1cf]">
+                {tr(lang, 'Cloudflare Worker URL（選填）', 'Cloudflare Worker URL (optional)')}
+              </label>
+              <input
+                id={`${baseId}-worker`}
+                name="cloudflareWorkerUrl"
+                type="url"
+                autoComplete="off"
+                spellCheck={false}
+                value={workerUrl}
+                onChange={(e) => setWorkerUrl(e.target.value)}
+                placeholder="https://your-worker.workers.dev"
                 className="ev-input w-full rounded-lg px-3 py-2 text-[14px]"
               />
             </div>

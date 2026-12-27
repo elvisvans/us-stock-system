@@ -11,17 +11,16 @@ import {
   X,
 } from 'lucide-react';
 import { SlidingNumber } from './components/ui/SlidingNumber';
+import { TickFlashContext, TickPrice } from './components/ui/TickPrice';
 import { ThinkingOrb, type ThinkingOrbState } from './components/ui/ThinkingOrb';
 import { OverviewTab } from './components/OverviewTab';
 import { LivePulseTab, ScreenerTab, TrackRecordToolsTab } from './components/SecondaryTabs';
 import { ChartModal, SettingsModal, XrayModal } from './components/Modals';
 import { tr } from './lib/i18n';
-import {
-  applyLiveQuotesToData,
-  fetchPublishedLiveQuotes,
-  type LiveQuoteEntry,
-} from './lib/liveQuotes';
+import { applyLiveQuotesToData } from './lib/liveQuotes';
 import { computeUsMarketSession, defaultAccountConfig, fmtHktTime } from './lib/risk';
+import { useLiveQuoteEngine } from './hooks/useLiveQuoteEngine';
+import { saveQuoteSettings } from './lib/quoteSettings';
 import type {
   AccountConfig,
   ChartInterval,
@@ -116,8 +115,6 @@ export default function App() {
   });
   const [crypto, setCrypto] = useState<CryptoQuote[]>([]);
   const [cryptoMeta, setCryptoMeta] = useState('LIVE');
-  const [liveQuotes, setLiveQuotes] = useState<Record<string, LiveQuoteEntry>>({});
-  const [liveQuoteStamp, setLiveQuoteStamp] = useState<string>('');
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncBanner, setSyncBanner] = useState<{
     visible: boolean;
@@ -248,47 +245,18 @@ export default function App() {
     } catch {}
   }, []);
 
-  const refreshLiveQuotes = useCallback(async () => {
-    const payload = await fetchPublishedLiveQuotes();
-    if (!payload?.quotes) return;
-    const valid: Record<string, LiveQuoteEntry> = {};
-    for (const [sym, q] of Object.entries(payload.quotes)) {
-      if (q && Number(q.price) > 0) {
-        valid[sym.toUpperCase()] = q;
-      }
-    }
-    if (Object.keys(valid).length > 0) {
-      setLiveQuotes((prev) => ({ ...prev, ...valid }));
-      const dt = payload.quoted_at ? new Date(payload.quoted_at) : new Date();
-      setLiveQuoteStamp(
-        dt.toLocaleTimeString('en-GB', {
-          timeZone: 'Asia/Hong_Kong',
-          hour: '2-digit',
-          minute: '2-digit',
-          second: '2-digit',
-          hour12: false,
-        })
-      );
-    }
-  }, []);
-
   useEffect(() => {
     loadSnapshot(false);
     fetchLiveCrypto();
-    refreshLiveQuotes();
     const cryptoTimer = window.setInterval(fetchLiveCrypto, 10000);
-    const quoteTimer = window.setInterval(() => {
-      if (!document.hidden) refreshLiveQuotes();
-    }, 20000);
     const snapTimer = window.setInterval(() => {
       if (!document.hidden) loadSnapshot(false);
     }, 120000);
     return () => {
       window.clearInterval(cryptoTimer);
-      window.clearInterval(quoteTimer);
       window.clearInterval(snapTimer);
     };
-  }, [loadSnapshot, fetchLiveCrypto, refreshLiveQuotes]);
+  }, [loadSnapshot, fetchLiveCrypto]);
 
   useEffect(() => {
     document.documentElement.lang = lang === 'en' ? 'en' : 'zh-Hant';
@@ -326,11 +294,33 @@ export default function App() {
     };
   }, []);
 
+  const quoteEngine = useLiveQuoteEngine({
+    data,
+    watchlist,
+    trades,
+    activeTab,
+  });
+  const liveQuotes = quoteEngine.quotes;
+  const liveQuoteStamp = quoteEngine.stamp;
+  const tickDirs = useMemo(() => {
+    const out: Record<string, 'up' | 'down' | ''> = {};
+    for (const [sym, q] of Object.entries(liveQuotes)) {
+      if (q.tickDir) out[sym] = q.tickDir;
+    }
+    return out;
+  }, [liveQuotes]);
+
   const effectiveData = useMemo(
     () => applyLiveQuotesToData(data, liveQuotes),
     [data, liveQuotes]
   );
-  const session = useMemo(() => computeUsMarketSession(), []);
+  const [session, setSession] = useState(() => computeUsMarketSession());
+  useEffect(() => {
+    const tick = () => setSession(computeUsMarketSession());
+    tick();
+    const id = window.setInterval(tick, 15000);
+    return () => window.clearInterval(id);
+  }, []);
   const reg = effectiveData.etf_scan?.regime;
 
   const usCoreItems = useMemo(() => {
@@ -487,6 +477,7 @@ export default function App() {
         : 'bg-[#8b95a7]';
 
   return (
+    <TickFlashContext.Provider value={tickDirs}>
     <div className="min-h-dvh w-full">
       <a href="#main-content" className="skip-link">
         {tr(lang, '跳至主要內容', 'Skip to main content')}
@@ -669,7 +660,7 @@ export default function App() {
                     className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[13px] text-[#f3f5f8] transition-colors duration-150 hover:bg-white/[0.06]"
                   >
                     <Settings className="h-4 w-4 text-[#38bdf8]" aria-hidden="true" />
-                    {tr(lang, '帳戶規模設定', 'Account Equity Settings')}
+                    {tr(lang, '帳戶與即時報價設定', 'Account & Live Quote Settings')}
                   </button>
                   <button
                     type="button"
@@ -711,7 +702,7 @@ export default function App() {
               disabled={isSyncing}
               onClick={() => {
                 loadSnapshot(true);
-                refreshLiveQuotes();
+                quoteEngine.refreshNow();
               }}
               className="ev-btn-primary inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[13px] sm:h-9 sm:px-3.5 disabled:opacity-70"
             >
@@ -766,8 +757,21 @@ export default function App() {
           <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-2.5 overflow-x-auto whitespace-nowrap text-[13px] tabular-nums">
             {/* US Core Group */}
             <div className="flex shrink-0 items-center gap-1.5 text-[13px] font-semibold text-[#38bdf8]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#34d399]" aria-hidden="true" />
-              <span>{liveQuoteStamp ? `US ${liveQuoteStamp.slice(0, 5)}` : 'US'}</span>
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  quoteEngine.status.mode === 'finnhub_live' ? 'bg-[#34d399]' : 'bg-[#38bdf8]'
+                }`}
+                aria-hidden="true"
+              />
+              <span
+                className="quote-status-badge rounded-md border border-white/[0.1] bg-[#10141a] px-1.5 py-0.5 text-[12px] font-semibold text-[#d5dce6]"
+                title={tr(lang, quoteEngine.status.labelZh, quoteEngine.status.labelEn)}
+              >
+                {tr(lang, quoteEngine.status.labelZh, quoteEngine.status.labelEn)}
+              </span>
+              {liveQuoteStamp ? (
+                <span className="text-[12px] font-medium text-[#8b95a7]">{liveQuoteStamp}</span>
+              ) : null}
             </div>
 
             <div className="flex shrink-0 items-center divide-x divide-white/[0.08]">
@@ -783,7 +787,8 @@ export default function App() {
                     {it.sym}
                   </span>
                   <span className="font-semibold text-[#f3f5f8]">
-                    <SlidingNumber
+                    <TickPrice
+                      symbol={it.sym}
                       value={it.px}
                       prefix={it.isVix ? '' : '$'}
                       decimals={it.isVix ? 1 : 2}
@@ -969,7 +974,12 @@ export default function App() {
         open={settingsOpen}
         lang={lang}
         config={config}
+        quoteSettings={quoteEngine.settings}
         onSave={handleSaveConfig}
+        onSaveQuoteSettings={(next) => {
+          const saved = saveQuoteSettings(next);
+          quoteEngine.setSettings(saved);
+        }}
         onClose={() => setSettingsOpen(false)}
       />
 
@@ -1001,5 +1011,6 @@ export default function App() {
         </AnimatePresence>
       </div>
     </div>
+    </TickFlashContext.Provider>
   );
 }

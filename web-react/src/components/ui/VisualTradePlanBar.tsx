@@ -1,7 +1,5 @@
 import { motion, useReducedMotion } from 'motion/react';
-import { SlidingNumber } from './SlidingNumber';
 import { tr } from '../../lib/i18n';
-import { computeCappedPositionSize } from '../../lib/martinLuk';
 import type { Lang } from '../../types/trading';
 
 export interface VisualTradePlanBarProps {
@@ -12,9 +10,6 @@ export interface VisualTradePlanBarProps {
   target1: number;
   target2: number;
   isSmallCapTrim?: boolean;
-  riskBudgetUsd: number;
-  accountEquityUsd?: number;
-  maxPosPct?: number;
 }
 
 export function VisualTradePlanBar({
@@ -25,9 +20,6 @@ export function VisualTradePlanBar({
   target1,
   target2,
   isSmallCapTrim = false,
-  riskBudgetUsd,
-  accountEquityUsd = 100000,
-  maxPosPct = 25,
 }: VisualTradePlanBarProps) {
   const reduced = useReducedMotion();
   const safeEntry = Math.max(0.01, Number(entry) || Number(price) || 1);
@@ -41,16 +33,6 @@ export function VisualTradePlanBar({
   const t1Pct = ((safeT1 - safeEntry) / safeEntry) * 100;
   const t2Pct = ((safeT2 - safeEntry) / safeEntry) * 100;
   const rr = (safeT1 - safeEntry) / riskPerShare;
-
-  const sizing = computeCappedPositionSize({
-    riskBudgetUsd,
-    accountEquityUsd,
-    maxPosPct,
-    entry: safeEntry,
-    stop: safeStop,
-  });
-  const shares = sizing.shares;
-  const investedUsd = sizing.investedUsd;
 
   const span = Math.max(0.01, safeT2 - safeStop);
   const entryPos = Math.max(15, Math.min(38, ((safeEntry - safeStop) / span) * 100));
@@ -72,9 +54,8 @@ export function VisualTradePlanBar({
   }
 
   return (
-    <div className="border-y border-white/[0.08] py-4">
-      {/* Header: Zone Status + Risk/Reward Ratio */}
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-[13px]">
+    <div className="border-y border-white/[0.08] py-2.5">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[13px]">
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-medium text-[#b8c1cf]">
             {tr(lang, '交易計畫', 'Trade plan')}
@@ -90,8 +71,7 @@ export function VisualTradePlanBar({
         </span>
       </div>
 
-      {/* Proportional Risk-to-Reward Bar */}
-      <div className="relative py-2">
+      <div className="relative py-1.5">
         <div className="relative flex h-2.5 w-full overflow-hidden rounded-full bg-[#0c0f14] ring-1 ring-white/[0.08]">
           <div
             style={{ width: `${entryPos.toFixed(1)}%` }}
@@ -127,9 +107,8 @@ export function VisualTradePlanBar({
         />
       </div>
 
-      {/* Clean 4-Column Hairline Price Grid (No Nested Boxes, Single-Line Labels) */}
-      <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-3 tabular-nums sm:grid-cols-4">
-        <div className="border-t border-[#f87171]/40 pt-2">
+      <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2 tabular-nums sm:grid-cols-4">
+        <div className="border-t border-[#f87171]/40 pt-1.5">
           <div className="whitespace-nowrap text-[12px] font-medium text-[#f87171]">
             {tr(lang, '止損', 'Stop')} -{stopPct.toFixed(1)}%
           </div>
@@ -139,7 +118,7 @@ export function VisualTradePlanBar({
           <div className="text-[12px] text-[#8b95a7]">-1R</div>
         </div>
 
-        <div className="border-t-2 border-[#38bdf8] pt-2">
+        <div className="border-t-2 border-[#38bdf8] pt-1.5">
           <div className="whitespace-nowrap text-[12px] font-semibold text-[#38bdf8]">
             {tr(lang, '建議進場', 'Entry')}
           </div>
@@ -149,7 +128,7 @@ export function VisualTradePlanBar({
           <div className="text-[12px] text-[#8b95a7]">{tr(lang, '觸發價', 'Trigger')}</div>
         </div>
 
-        <div className="border-t border-[#34d399]/40 pt-2">
+        <div className="border-t border-[#34d399]/40 pt-1.5">
           <div className="whitespace-nowrap text-[12px] font-medium text-[#34d399]">
             {tr(lang, '目標 1', 'Target 1')} +{t1Pct.toFixed(1)}%
           </div>
@@ -159,7 +138,7 @@ export function VisualTradePlanBar({
           <div className="text-[12px] text-[#8b95a7]">{isSmallCapTrim ? '+1.5R' : '+2R'}</div>
         </div>
 
-        <div className="border-t border-white/[0.14] pt-2">
+        <div className="border-t border-white/[0.14] pt-1.5">
           <div className="whitespace-nowrap text-[12px] font-medium text-[#b8c1cf]">
             {tr(lang, '目標 2', 'Target 2')} +{t2Pct.toFixed(1)}%
           </div>
@@ -167,35 +146,6 @@ export function VisualTradePlanBar({
             ${safeT2.toFixed(2)}
           </div>
           <div className="text-[12px] text-[#8b95a7]">+3R</div>
-        </div>
-      </div>
-
-      {/* Live Position Sizing Summary Strip */}
-      <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#0c0f14] px-3 py-2 text-[13px] tabular-nums">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[#8b95a7]">
-            {tr(lang, '單筆風險', 'Risk')}{' '}
-            <strong className="font-semibold text-[#f3f5f8]">
-              ${(sizing.capped ? sizing.actualRiskUsd : riskBudgetUsd).toLocaleString('en-US')}
-            </strong>
-          </span>
-          {sizing.capped && (
-            <span className="text-[12px] font-semibold text-[#fbbf24]">
-              · {tr(lang, `限倉 ${maxPosPct}% 封頂`, `${maxPosPct}% cap`)}
-            </span>
-          )}
-        </div>
-        <div className="inline-flex flex-wrap items-baseline gap-1 font-semibold text-[#f3f5f8]">
-          <span className="font-normal text-[#8b95a7]">{tr(lang, '建議買', 'Buy')}</span>
-          <span className="text-[#38bdf8]">
-            <SlidingNumber value={shares} decimals={0} />
-          </span>
-          <span className="text-[#38bdf8]">{tr(lang, '股', 'sh')}</span>
-          <span className="ml-1 font-normal text-[#8b95a7]">
-            ({tr(lang, '約 ', '~')}
-            <SlidingNumber value={investedUsd} prefix="$" decimals={0} className="text-[#b8c1cf]" /> ·{' '}
-            {sizing.posPctOfEquity}%)
-          </span>
         </div>
       </div>
     </div>
