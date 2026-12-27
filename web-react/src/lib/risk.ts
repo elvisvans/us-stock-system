@@ -1,4 +1,7 @@
 import type { AccountConfig, Lang, TradeRecord } from '../types/trading';
+import { computeUsMarketSession } from './marketSession';
+
+export { computeUsMarketSession };
 
 export const ENGINE_BUCKET_MAP: Record<string, 'core_swing' | 'smallcap'> = {
   VCP_SWING: 'core_swing',
@@ -108,57 +111,6 @@ export function fmtHktShort(isoStr: string | null | undefined): string {
   }
 }
 
-export function computeUsMarketSession() {
-  try {
-    const now = new Date();
-    const parts: Record<string, string> = {};
-    new Intl.DateTimeFormat('en-US', {
-      timeZone: 'America/New_York',
-      weekday: 'short',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-    })
-      .formatToParts(now)
-      .forEach((p) => {
-        parts[p.type] = p.value;
-      });
-    const wd = parts.weekday;
-    const h = parseInt(parts.hour, 10) % 24;
-    const m = parseInt(parts.minute, 10);
-    const mins = h * 60 + m;
-    const etClock = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')} ET`;
-    const nyDate = now.toLocaleDateString('en-US', {
-      timeZone: 'America/New_York',
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-    });
-
-    if (wd === 'Sat' || wd === 'Sun') {
-      return { code: 'CLOSED', label: `WEEKEND CLOSED · ${etClock}`, cls: 'neutral', nyDate, etClock };
-    }
-    if (mins >= 570 && mins < 960) {
-      return { code: 'REGULAR', label: `MARKET LIVE · ${etClock}`, cls: 'live', nyDate, etClock };
-    }
-    if (mins >= 240 && mins < 570) {
-      const rem = 570 - mins;
-      return {
-        code: 'PRE',
-        label: `PRE-MARKET · OPEN IN ${Math.floor(rem / 60)}H${rem % 60}M`,
-        cls: 'pre',
-        nyDate,
-        etClock,
-      };
-    }
-    if (mins >= 960 && mins < 1200) {
-      return { code: 'POST', label: `AFTER-HOURS · ${etClock}`, cls: 'post', nyDate, etClock };
-    }
-    return { code: 'OVERNIGHT', label: `OVERNIGHT · ${etClock}`, cls: 'post', nyDate, etClock };
-  } catch {
-    return { code: 'UNKNOWN', label: 'NEW YORK', cls: 'neutral', nyDate: '--', etClock: '--:-- ET' };
-  }
-}
 
 export function calcPositionClientSide(
   payload: {

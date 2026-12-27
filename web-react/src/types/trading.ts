@@ -112,6 +112,7 @@ export interface BuyPick {
   luk_tier?: LukTier;
   reclaim_ma?: string;
   avg_dollar_vol_m?: number | null;
+  rs_rank?: number | null;
 }
 
 export interface FreshScanItem {

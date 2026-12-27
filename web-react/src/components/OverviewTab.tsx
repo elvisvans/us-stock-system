@@ -4,6 +4,7 @@ import { BentoGridItem } from './ui/BentoGrid';
 import { MarketWeatherHero } from './ui/MarketWeatherHero';
 import { MarketWidthPanel } from './ui/MarketWidthPanel';
 import { SlidingNumber } from './ui/SlidingNumber';
+import { TickPrice } from './ui/TickPrice';
 import { VisualTradePlanBar } from './ui/VisualTradePlanBar';
 import { loc, tr } from '../lib/i18n';
 import { resolvePullbackBuys } from '../lib/martinLuk';
@@ -59,7 +60,7 @@ function mapStyleMeta(lang: Lang, engineType: string, reclaimMa?: string) {
       label: reclaimMa
         ? tr(lang, `回調收回 ${reclaimMa}`, `Pullback ${reclaimMa}`)
         : tr(lang, '強勢回調低吸', 'Pullback Reclaim'),
-      horizon: tr(lang, '窄止損波段 · 建議切 15m 圖確認', 'Tight-stop swing · verify on 15m'),
+      horizon: tr(lang, '窄止損波段', 'Tight-stop swing'),
       textCls: 'text-[#38bdf8]',
     };
   }
@@ -90,33 +91,21 @@ function mapStyleMeta(lang: Lang, engineType: string, reclaimMa?: string) {
   };
 }
 
-function buildPlainThesis(lang: Lang, p: BuyPick): string {
-  if (p.engine_type === 'PULLBACK_RECLAIM') {
-    return tr(
-      lang,
-      `強勢領頭股回踩並重新收回 ${p.reclaim_ma || '短期均線'}，止損距離僅 ${Number(p.stop_dist_pct).toFixed(1)}%，較追突破具備更窄風控優勢；進場前可切至 15m 圖確認收回低點。`,
-      `Leading stock pulled back and reclaimed ${p.reclaim_ma || 'short MA'} with only ${Number(p.stop_dist_pct).toFixed(1)}% stop distance. Check the 15m chart to fine-tune the swing low stop.`
-    );
+function pickRsRank(p: BuyPick): number | null {
+  if (p.rs_rank != null && Number(p.rs_rank) > 0) return Math.round(Number(p.rs_rank));
+  const fromMetrics = String(p.metrics_summary || '').match(/\bRS\s+(\d+(?:\.\d+)?)/i);
+  if (fromMetrics) return Math.round(Number(fromMetrics[1]));
+  return null;
+}
+
+function pickDollarVolM(p: BuyPick): number | null {
+  if (p.avg_dollar_vol_m != null && Number(p.avg_dollar_vol_m) > 0) return Number(p.avg_dollar_vol_m);
+  const fromMetrics = String(p.metrics_summary || '').match(/日成交額\s*\$?\s*(\d+(?:\.\d+)?)\s*M/i);
+  if (fromMetrics) return Number(fromMetrics[1]);
+  if (p.futu_turnover_usd != null && Number(p.futu_turnover_usd) > 0) {
+    return Number(p.futu_turnover_usd) / 1_000_000;
   }
-  if (p.engine_type === 'ETF_DEEMER') {
-    return tr(
-      lang,
-      '該產業板塊資金動能居全市場前列，大盤下跌日表現抗跌，適合穩健型訂戶回踩均線分批佈局。',
-      'Sector ranks among top market leaders with strong down-day resilience, suited for steady pullback entries.'
-    );
-  }
-  if (p.engine_type === 'VCP_SWING') {
-    return tr(
-      lang,
-      `股價已完成多段量縮整理、止損空間僅 ${Number(p.stop_dist_pct).toFixed(1)}%，一旦放量站上 $${Number(p.entry_price).toFixed(2)} 即具備小風險換大波段優勢。`,
-      `Tightening low-volume consolidation with only ${Number(p.stop_dist_pct).toFixed(1)}% stop risk, offering favorable asymmetric upside above $${Number(p.entry_price).toFixed(2)}.`
-    );
-  }
-  return tr(
-    lang,
-    `受當日消息與放量推動（${fmtPct(p.ret_1d)}），屬高波動短線題材；建議等開盤回踩均價線進場、達目標 1 先落袋一半。`,
-    `Catalyst-driven momentum (${fmtPct(p.ret_1d)}) with elevated intraday volatility. Wait for a VWAP pullback and trim 50% at Target 1.`
-  );
+  return null;
 }
 
 export function OverviewTab({
@@ -390,7 +379,7 @@ export function OverviewTab({
                       </p>
                     </div>
                     <div className="shrink-0 text-[16px] font-bold tabular-nums text-[#f3f5f8]">
-                      ${Number(t.price || 0).toFixed(2)}
+                      <TickPrice symbol={t.symbol} value={Number(t.price || 0)} prefix="$" decimals={2} />
                     </div>
                   </div>
 
@@ -420,19 +409,21 @@ export function OverviewTab({
             {tr(lang, '此分類目前沒有符合條件的標的，可切換其他風格查看。', 'No qualifying setups in this style right now. Switch filters to inspect other opportunities.')}
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-2">
             {visibleIdeas.map((p: BuyPick, idx: number) => {
               const meta = mapStyleMeta(lang, p.engine_type, p.reclaim_ma);
               const starred = watchlist.includes(p.symbol);
               const target1 = p.target_1_5r != null ? p.target_1_5r : p.target_2r;
+              const rsRank = pickRsRank(p);
+              const dollarVolM = pickDollarVolM(p);
 
               return (
                 <BentoGridItem
                   key={`${p.symbol}-${idx}`}
                   featuredBeam={idx === 0}
-                  className="justify-between p-5 sm:p-6"
+                  className="justify-between p-4"
                 >
-                  <div className="space-y-4">
+                  <div className="space-y-2.5">
                     {/* Top Row: Ticker + Star + Style/Score + Price */}
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
@@ -467,14 +458,28 @@ export function OverviewTab({
                             </span>
                           </span>
                         </div>
-                        <p className="mt-1.5 truncate text-[13px] text-[#8b95a7]">
+                        <p className="mt-1 truncate text-[13px] text-[#8b95a7]">
                           {loc(lang, p.name)} · {meta.horizon}
                         </p>
+                        {(rsRank != null || dollarVolM != null) && (
+                          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                            {rsRank != null && (
+                              <span className="inline-flex items-center rounded-md border border-[#38bdf8]/35 bg-[#38bdf8]/12 px-2 py-0.5 text-[13px] font-bold tabular-nums text-[#7dd3fc]">
+                                RS {rsRank}
+                              </span>
+                            )}
+                            {dollarVolM != null && (
+                              <span className="inline-flex items-center rounded-md border border-[#34d399]/30 bg-[#34d399]/10 px-2 py-0.5 text-[13px] font-bold tabular-nums text-[#6ee7b7]">
+                                {tr(lang, '日成交額', 'ADV')} ${Math.round(dollarVolM)}M
+                              </span>
+                            )}
+                          </div>
+                        )}
                       </div>
 
                       <div className="shrink-0 text-right tabular-nums">
                         <div className="text-[22px] font-bold leading-none tracking-[-0.02em] text-[#f3f5f8]">
-                          <SlidingNumber value={Number(p.price)} prefix="$" decimals={2} />
+                          <TickPrice symbol={p.symbol} value={Number(p.price)} prefix="$" decimals={2} />
                         </div>
                         <div
                           className={`mt-1 text-[13px] font-semibold ${
@@ -547,47 +552,16 @@ export function OverviewTab({
                       target1={target1}
                       target2={p.target_3r}
                       isSmallCapTrim={p.target_1_5r != null}
-                      riskBudgetUsd={riskBudgetUsd}
-                      accountEquityUsd={accountEquityUsd}
-                      maxPosPct={25}
                     />
-
-                    {/* Thesis + Collapsible Quant Rationale */}
-                    <p className="text-[14px] leading-relaxed text-[#d5dce6]">
-                      {buildPlainThesis(lang, p)}
-                    </p>
-                    <details className="text-[13px]">
-                      <summary className="cursor-pointer font-medium text-[#8b95a7] transition-colors duration-150 hover:text-[#f3f5f8]">
-                        {tr(lang, '查看量化依據與掛單提示', 'Inspect quantitative rationale & order guide')}
-                      </summary>
-                      <ul className="mt-2.5 list-disc space-y-1.5 pl-5 text-[14px] leading-relaxed text-[#b8c1cf]">
-                        {(p.reasons || []).map((r: string, ri: number) => (
-                          <li key={ri}>{loc(lang, r)}</li>
-                        ))}
-                      </ul>
-                    </details>
                   </div>
 
                   {/* Card Footer */}
-                  <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-4">
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.08] pt-3">
                     <span className="text-[13px] tabular-nums text-[#8b95a7]">
                       {loc(lang, p.sector_tag || '')}
-                      {p.avg_dollar_vol_m != null && p.avg_dollar_vol_m > 0
-                        ? ` · $${Math.round(p.avg_dollar_vol_m)}M/d`
-                        : ''}
                     </span>
 
                     <div className="flex flex-wrap items-center gap-2">
-                      {p.engine_type === 'PULLBACK_RECLAIM' && (
-                        <button
-                          type="button"
-                          onClick={() => onOpenChart(p.symbol, '15')}
-                          aria-label={tr(lang, `開啟 ${p.symbol} 15 分鐘 K 線`, `Open 15m chart for ${p.symbol}`)}
-                          className="ev-btn-ghost rounded-lg border border-white/[0.1] px-2.5 py-1.5 text-[13px] font-semibold tabular-nums text-[#38bdf8]"
-                        >
-                          15m
-                        </button>
-                      )}
                       <button
                         type="button"
                         onClick={() => onOpenChart(p.symbol, 'D')}

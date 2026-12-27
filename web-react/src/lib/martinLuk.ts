@@ -169,6 +169,7 @@ export function resolvePullbackBuys(data: TerminalData): BuyPick[] {
       luk_tier: tier,
       reclaim_ma: reclaimMa,
       avg_dollar_vol_m: advM,
+      rs_rank: Number(c.rs_rank || 0) || null,
       ext_21ema_atr: c.ext_21ema_atr,
       beta_spy: c.beta_spy,
       entry_price: Number(entry.toFixed(2)),

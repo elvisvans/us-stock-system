@@ -3,6 +3,7 @@ import { ArrowUpRight, LineChart, Search, Star, Trash2 } from 'lucide-react';
 import { BentoGrid, BentoGridItem } from './ui/BentoGrid';
 import { DirectionAwareTabs, type DirectionTabItem } from './ui/DirectionAwareTabs';
 import { SlidingNumber } from './ui/SlidingNumber';
+import { TickPrice } from './ui/TickPrice';
 import { loc, tr } from '../lib/i18n';
 import {
   computeCappedPositionSize,
@@ -151,7 +152,7 @@ export function LivePulseTab({
                           {chg != null && (
                             <span className="mr-2.5 inline-flex items-baseline gap-1">
                               <strong className="font-semibold text-[#f3f5f8]">
-                                ${Number(px || 0).toFixed(2)}
+                                <TickPrice symbol={sym} value={Number(px || 0)} prefix="$" decimals={2} />
                               </strong>
                               <span
                                 className={
@@ -516,7 +517,7 @@ export function ScreenerTab({
                     </th>
                     <td className="whitespace-nowrap py-2.5 pr-4 text-[#d5dce6]">{loc(lang, r.name)}</td>
                     <td className="whitespace-nowrap py-2.5 pr-4 text-right font-medium text-[#f3f5f8]">
-                      ${Number(r.price).toFixed(2)}
+                      <TickPrice symbol={r.symbol} value={Number(r.price)} prefix="$" decimals={2} />
                     </td>
                     <td className="whitespace-nowrap py-2.5 pr-4 text-right font-semibold text-[#38bdf8]">
                       {r.deemer_score}
@@ -696,7 +697,7 @@ export function ScreenerTab({
                           ${Math.round(c._advM)}M
                         </td>
                         <td className="whitespace-nowrap py-2.5 pr-4 text-right text-[#f3f5f8]">
-                          ${Number(c.price).toFixed(2)}
+                          <TickPrice symbol={c.symbol} value={Number(c.price)} prefix="$" decimals={2} />
                         </td>
                         <td className="whitespace-nowrap py-2.5 pr-4 text-right font-bold text-[#ffffff]">
                           ${entry.toFixed(2)}
@@ -786,7 +787,9 @@ export function ScreenerTab({
 
                     <div className="flex items-baseline justify-between tabular-nums">
                       <span className="inline-flex items-baseline gap-2">
-                        <strong className="text-[18px] font-bold text-[#f3f5f8]">${px.toFixed(2)}</strong>
+                        <strong className="text-[18px] font-bold text-[#f3f5f8]">
+                          <TickPrice symbol={m.symbol} value={px} prefix="$" decimals={2} />
+                        </strong>
                         <span className={`text-[13px] font-semibold ${m.change_pct >= 0 ? 'text-[#34d399]' : 'text-[#f87171]'}`}>
                           {fmtPct(m.change_pct)}
                         </span>

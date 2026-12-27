@@ -1,93 +1,7 @@
 import type { TerminalData } from '../types/trading';
+import type { LiveQuoteEntry } from './quoteMerge';
 
-const REPO = 'elvisvans/us-stock-system';
-const SLOT_SEC = 20;
-
-export interface LiveQuoteEntry {
-  price: number;
-  change_pct: number | null;
-  pre_price?: number | null;
-  pre_change_pct?: number | null;
-  after_price?: number | null;
-  after_change_pct?: number | null;
-  overnight_price?: number | null;
-  overnight_change_pct?: number | null;
-}
-
-export interface LiveQuotesPayload {
-  quoted_at?: string;
-  session?: string;
-  quote_count?: number;
-  quotes: Record<string, LiveQuoteEntry>;
-}
-
-let cachedSha: string | null = null;
-let cachedShaAt = 0;
-
-async function fetchJsonQuiet(url: string): Promise<any | null> {
-  try {
-    const r = await fetch(url, { cache: 'no-store' });
-    return r.ok ? await r.json() : null;
-  } catch {
-    return null;
-  }
-}
-
-function pickNewest(payloads: Array<any | null>): LiveQuotesPayload | null {
-  let best: LiveQuotesPayload | null = null;
-  let bestMs = 0;
-  for (const p of payloads) {
-    if (!p || !p.quotes || typeof p.quotes !== 'object') continue;
-    const ms = p.quoted_at ? new Date(p.quoted_at).getTime() : 0;
-    if (!best || ms >= bestMs) {
-      best = p as LiveQuotesPayload;
-      bestMs = ms;
-    }
-  }
-  return best;
-}
-
-/**
- * Reads secret-free immutable public quote slots published by `.github/workflows/live_quotes.yml`
- * on branch `live-quotes`.
- */
-export async function fetchPublishedLiveQuotes(): Promise<LiveQuotesPayload | null> {
-  const slotNow = Math.floor(Date.now() / 1000 / SLOT_SEC) * SLOT_SEC;
-  const slotIds = Array.from({ length: 6 }, (_, i) => slotNow - i * SLOT_SEC);
-  const slotPayloads = await Promise.all(
-    slotIds.map((slot) =>
-      fetchJsonQuiet(`https://cdn.jsdelivr.net/gh/${REPO}@live-quotes/slots/${slot}.json`)
-    )
-  );
-  const slotBest = pickNewest(slotPayloads);
-  if (slotBest) {
-    const ms = slotBest.quoted_at ? new Date(slotBest.quoted_at).getTime() : 0;
-    if (!ms || Date.now() - ms < 90000) return slotBest;
-  }
-
-  const now = Date.now();
-  if (!cachedSha || now - cachedShaAt >= 20000) {
-    const ref = await fetchJsonQuiet(
-      `https://api.github.com/repos/${REPO}/git/ref/heads/live-quotes?_=${now}`
-    );
-    const sha = ref?.object?.sha;
-    if (sha && /^[0-9a-f]{40}$/i.test(sha)) {
-      cachedSha = sha;
-      cachedShaAt = now;
-    }
-  }
-  if (cachedSha) {
-    const byCdn = await fetchJsonQuiet(
-      `https://cdn.jsdelivr.net/gh/${REPO}@${cachedSha}/quotes.json`
-    );
-    if (byCdn?.quotes && typeof byCdn.quotes === 'object') return byCdn;
-    const byRaw = await fetchJsonQuiet(
-      `https://raw.githubusercontent.com/${REPO}/${cachedSha}/quotes.json`
-    );
-    if (byRaw?.quotes && typeof byRaw.quotes === 'object') return byRaw;
-  }
-  return slotBest;
-}
+export type { LiveQuoteEntry };
 
 function patchPriceItem<T extends Record<string, any>>(
   item: T,
@@ -105,8 +19,8 @@ function patchPriceItem<T extends Record<string, any>>(
 }
 
 /**
- * Pure immutable overlay of 20s live Futu quote slots onto the latest scan snapshot,
- * so every SlidingNumber price, VisualTradePlanBar needle, and Market Width card ticks live.
+ * Overlay live quotes onto the latest scan snapshot so every displayed stock
+ * price, trade-plan needle, and market-width card uses the freshest tick.
  */
 export function applyLiveQuotesToData(
   data: TerminalData,
