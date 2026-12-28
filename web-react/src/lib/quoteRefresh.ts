@@ -1,7 +1,8 @@
 /**
  * Finnhub's free plan allows 60 REST calls per minute.
- * 48/min leaves headroom for a manual refresh and the occasional retry.
- * At a 10s poll that is 8 quote calls per pass.
+ * The public Futu snapshot covers the displayed lists about every 20 seconds.
+ * These 8 calls per 10 seconds are only for names that snapshot missed, plus the
+ * fallback when the snapshot itself is unavailable.
  */
 export const FINNHUB_FREE_REST_PER_MIN = 60;
 export const FINNHUB_REST_BUDGET_PER_MIN = 48;

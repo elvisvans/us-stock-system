@@ -8,10 +8,10 @@ import {
 } from '../lib/quoteMerge';
 import { loadQuoteSettings, type QuoteSettings } from '../lib/quoteSettings';
 import { resolveQuoteStatus, type QuoteStatusView } from '../lib/quoteStatus';
+import { fetchPublishedQuoteSnapshot, planDisplayedRefresh, type CachedPublicSnapshot } from '../lib/publicQuotes';
 import {
   EMPTY_CADENCE_CURSOR,
   LIVE_POLL_MS,
-  resolvePollTarget,
   symbolsFreshFromFinnhubWs,
   WS_FRESH_MS,
   type CadenceCursor,
@@ -74,6 +74,8 @@ export function useLiveQuoteEngine(opts: {
   const pollBusyRef = useRef(false);
   const pollRunRef = useRef(0);
   const cursorRef = useRef<CadenceCursor>({ ...EMPTY_CADENCE_CURSOR });
+  const gapCursorRef = useRef(0);
+  const snapshotCacheRef = useRef<CachedPublicSnapshot | null>(null);
   const wsCursorRef = useRef(0);
   const displayedKeyRef = useRef('');
   const sessionRef = useRef(sessionCode);
@@ -116,27 +118,41 @@ export function useLiveQuoteEngine(opts: {
     const regular = isRegularSession(computeUsMarketSession());
     const wsLive = regular && Boolean(finnhubKey) && managerRef.current?.getState() === 'open';
     const fresh = wsLive ? symbolsFreshFromFinnhubWs(quotesRef.current, Date.now(), WS_FRESH_MS) : [];
-    const target = resolvePollTarget({
-      groups,
-      fresh,
-      cursor: cursorRef.current,
-      hasWorker: Boolean(workerUrl),
-      hasFinnhubKey: Boolean(finnhubKey),
-      wsLive,
-    });
-    if (!target.symbols.length || target.transport === 'none') return;
 
     const run = ++pollRunRef.current;
     const ac = new AbortController();
     pollAbortRef.current = ac;
     pollBusyRef.current = true;
     try {
-      const incoming =
-        target.transport === 'worker'
-          ? await fetchWorkerQuotes(workerUrl, target.symbols, ac.signal)
-          : await fetchFinnhubRestQuotes(finnhubKey, target.symbols, ac.signal);
+      const snapshot = await fetchPublishedQuoteSnapshot({
+        cached: snapshotCacheRef.current,
+        signal: ac.signal,
+      });
       if (ac.signal.aborted || run !== pollRunRef.current) return;
-      cursorRef.current = target.cursor;
+      if (snapshot) snapshotCacheRef.current = snapshot;
+      const refresh = planDisplayedRefresh({
+        groups,
+        payload: snapshotCacheRef.current?.payload ?? null,
+        freshWs: fresh,
+        hasWorker: Boolean(workerUrl),
+        hasFinnhubKey: Boolean(finnhubKey),
+        wsLive,
+        nowMs: Date.now(),
+        cursor: cursorRef.current,
+        gapCursor: gapCursorRef.current,
+      });
+      let incoming = refresh.snapshotQuotes;
+      if (refresh.gapSymbols.length && refresh.gapTransport === 'worker') {
+        incoming = { ...incoming, ...(await fetchWorkerQuotes(workerUrl, refresh.gapSymbols, ac.signal)) };
+      } else if (refresh.gapSymbols.length && refresh.gapTransport === 'finnhub_rest') {
+        incoming = {
+          ...incoming,
+          ...(await fetchFinnhubRestQuotes(finnhubKey, refresh.gapSymbols, ac.signal)),
+        };
+      }
+      if (ac.signal.aborted || run !== pollRunRef.current) return;
+      cursorRef.current = refresh.cursor;
+      gapCursorRef.current = refresh.gapCursor;
       if (Object.keys(incoming).length) commitQuotes(incoming, wsLive);
     } finally {
       if (run === pollRunRef.current) pollBusyRef.current = false;
@@ -222,6 +238,7 @@ export function useLiveQuoteEngine(opts: {
 
   useEffect(() => {
     cursorRef.current = { ...EMPTY_CADENCE_CURSOR };
+    gapCursorRef.current = 0;
     void pollOnce();
     const pollTimer = window.setInterval(() => {
       if (!document.hidden && navigator.onLine) void pollOnce();
