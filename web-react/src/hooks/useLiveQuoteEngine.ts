@@ -3,16 +3,28 @@ import { FinnhubSocketManager, type FinnhubSocketState } from '../lib/finnhubSoc
 import {
   filterPollAgainstLiveWs,
   mergeQuoteMap,
+  type IncomingQuote,
   type LiveQuoteEntry,
 } from '../lib/quoteMerge';
 import { loadQuoteSettings, type QuoteSettings } from '../lib/quoteSettings';
 import { resolveQuoteStatus, type QuoteStatusView } from '../lib/quoteStatus';
-import { collectDisplayedSymbols, splitWsAndPollSymbols } from '../lib/symbolPriority';
+import {
+  EMPTY_CADENCE_CURSOR,
+  LIVE_POLL_MS,
+  resolvePollTarget,
+  symbolsFreshFromFinnhubWs,
+  WS_FRESH_MS,
+  type CadenceCursor,
+} from '../lib/quoteRefresh';
+import {
+  planDisplayedSymbols,
+  selectWsSymbols,
+  WS_POOL_ROTATE_MS,
+} from '../lib/symbolPriority';
 import { fetchFinnhubRestQuotes, fetchWorkerQuotes } from '../lib/workerQuotes';
 import { computeUsMarketSession, isRegularSession } from '../lib/marketSession';
 import type { MainTabId, TerminalData, TradeRecord } from '../types/trading';
 
-const POLL_MS = 10000;
 const SESSION_TICK_MS = 15000;
 
 export interface LiveQuoteEngineState {
@@ -59,10 +71,17 @@ export function useLiveQuoteEngine(opts: {
   const wsSymbolsRef = useRef<string[]>([]);
   const managerRef = useRef<FinnhubSocketManager | null>(null);
   const pollAbortRef = useRef<AbortController | null>(null);
+  const pollBusyRef = useRef(false);
+  const pollRunRef = useRef(0);
+  const cursorRef = useRef<CadenceCursor>({ ...EMPTY_CADENCE_CURSOR });
+  const wsCursorRef = useRef(0);
+  const displayedKeyRef = useRef('');
+  const sessionRef = useRef(sessionCode);
+  sessionRef.current = sessionCode;
 
-  const displayed = useMemo(
+  const plan = useMemo(
     () =>
-      collectDisplayedSymbols({
+      planDisplayedSymbols({
         data: opts.data,
         watchlist: opts.watchlist,
         openTradeSymbols: opts.trades.filter((t) => t.status === 'OPEN').map((t) => t.symbol),
@@ -70,12 +89,18 @@ export function useLiveQuoteEngine(opts: {
       }),
     [opts.data, opts.watchlist, opts.trades, opts.activeTab]
   );
-  const displayedRef = useRef(displayed);
-  displayedRef.current = displayed;
+  const displayed = plan.all;
+  const planRef = useRef(plan);
+  planRef.current = plan;
+  const displayedKey = displayed.join('|');
 
-  const applyIncoming = useCallback((incoming: Record<string, any>) => {
+  const commitQuotes = useCallback((incoming: Record<string, IncomingQuote>, wsLive = false) => {
     setQuotes((prev) => {
-      const next = mergeQuoteMap(prev, incoming);
+      const filtered = wsLive
+        ? filterPollAgainstLiveWs(incoming, wsSymbolsRef.current, true, prev)
+        : incoming;
+      const next = mergeQuoteMap(prev, filtered);
+      quotesRef.current = next;
       if (next !== prev) setStamp(hktStamp());
       return next;
     });
@@ -84,35 +109,44 @@ export function useLiveQuoteEngine(opts: {
   const pollOnce = useCallback(async () => {
     if (typeof document !== 'undefined' && document.hidden) return;
     if (typeof navigator !== 'undefined' && !navigator.onLine) return;
-    const session = computeUsMarketSession();
+    if (pollBusyRef.current) return;
+    const groups = planRef.current;
+    if (!groups.all.length) return;
     const { finnhubKey, workerUrl } = settingsRef.current;
-    const symbols = displayedRef.current;
-    if (!symbols.length) return;
-
-    const regular = isRegularSession(session);
+    const regular = isRegularSession(computeUsMarketSession());
     const wsLive = regular && Boolean(finnhubKey) && managerRef.current?.getState() === 'open';
-    const { overflow } = splitWsAndPollSymbols(symbols);
-    const pollSymbols = regular && wsLive ? overflow : symbols;
+    const fresh = wsLive ? symbolsFreshFromFinnhubWs(quotesRef.current, Date.now(), WS_FRESH_MS) : [];
+    const target = resolvePollTarget({
+      groups,
+      fresh,
+      cursor: cursorRef.current,
+      hasWorker: Boolean(workerUrl),
+      hasFinnhubKey: Boolean(finnhubKey),
+      wsLive,
+    });
+    if (!target.symbols.length || target.transport === 'none') return;
 
-    pollAbortRef.current?.abort();
+    const run = ++pollRunRef.current;
     const ac = new AbortController();
     pollAbortRef.current = ac;
-
-    let incoming: Record<string, any> = {};
-    if (workerUrl && pollSymbols.length) {
-      incoming = await fetchWorkerQuotes(workerUrl, pollSymbols, ac.signal);
-    } else if (finnhubKey && pollSymbols.length && !wsLive) {
-      incoming = await fetchFinnhubRestQuotes(finnhubKey, pollSymbols, ac.signal);
+    pollBusyRef.current = true;
+    try {
+      const incoming =
+        target.transport === 'worker'
+          ? await fetchWorkerQuotes(workerUrl, target.symbols, ac.signal)
+          : await fetchFinnhubRestQuotes(finnhubKey, target.symbols, ac.signal);
+      if (ac.signal.aborted || run !== pollRunRef.current) return;
+      cursorRef.current = target.cursor;
+      if (Object.keys(incoming).length) commitQuotes(incoming, wsLive);
+    } finally {
+      if (run === pollRunRef.current) pollBusyRef.current = false;
     }
-    if (ac.signal.aborted) return;
-    incoming = filterPollAgainstLiveWs(incoming, wsSymbolsRef.current, wsLive);
-    if (Object.keys(incoming).length) applyIncoming(incoming);
-  }, [applyIncoming]);
+  }, [commitQuotes]);
 
   useEffect(() => {
     const manager = new FinnhubSocketManager({
       onTick: (tick) => {
-        applyIncoming({
+        commitQuotes({
           [tick.symbol]: {
             price: tick.price,
             asOfMs: tick.asOfMs,
@@ -129,18 +163,36 @@ export function useLiveQuoteEngine(opts: {
       managerRef.current = null;
       pollAbortRef.current?.abort();
     };
-  }, [applyIncoming]);
+  }, [commitQuotes]);
 
   useEffect(() => {
     managerRef.current?.setApiKey(settings.finnhubKey);
   }, [settings.finnhubKey]);
 
   useEffect(() => {
-    const regular = isRegularSession(sessionCode);
-    const { ws } = splitWsAndPollSymbols(displayed);
-    wsSymbolsRef.current = regular && settings.finnhubKey ? ws : [];
-    managerRef.current?.setSymbols(wsSymbolsRef.current);
-  }, [displayed, sessionCode, settings.finnhubKey]);
+    if (displayedKeyRef.current !== displayedKey) {
+      displayedKeyRef.current = displayedKey;
+      wsCursorRef.current = 0;
+    }
+    const publish = (advance: boolean) => {
+      const current = planRef.current;
+      const selected = selectWsSymbols({
+        anchors: current.anchors,
+        picks: current.picks,
+        pool: current.pool,
+        tail: current.tail,
+        cursor: wsCursorRef.current,
+      });
+      if (advance) wsCursorRef.current = selected.nextCursor;
+      const ws =
+        isRegularSession(sessionRef.current) && settingsRef.current.finnhubKey ? selected.symbols : [];
+      wsSymbolsRef.current = ws;
+      managerRef.current?.setSymbols(ws);
+    };
+    publish(false);
+    const id = window.setInterval(() => publish(true), WS_POOL_ROTATE_MS);
+    return () => window.clearInterval(id);
+  }, [displayedKey, sessionCode, settings.finnhubKey]);
 
   useEffect(() => {
     const syncVisibility = () => {
@@ -169,18 +221,22 @@ export function useLiveQuoteEngine(opts: {
   }, [pollOnce]);
 
   useEffect(() => {
+    cursorRef.current = { ...EMPTY_CADENCE_CURSOR };
     void pollOnce();
     const pollTimer = window.setInterval(() => {
       if (!document.hidden && navigator.onLine) void pollOnce();
-    }, POLL_MS);
+    }, LIVE_POLL_MS);
     const sessionTimer = window.setInterval(() => {
       setSessionCode(computeUsMarketSession().code);
     }, SESSION_TICK_MS);
     return () => {
       window.clearInterval(pollTimer);
       window.clearInterval(sessionTimer);
+      pollRunRef.current += 1;
+      pollBusyRef.current = false;
+      pollAbortRef.current?.abort();
     };
-  }, [pollOnce, settings.finnhubKey, settings.workerUrl, displayed.join('|')]);
+  }, [pollOnce, settings.finnhubKey, settings.workerUrl, displayedKey]);
 
   const setSettings = useCallback((next: QuoteSettings) => {
     setSettingsState(next);

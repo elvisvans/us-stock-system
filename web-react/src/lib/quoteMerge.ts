@@ -120,17 +120,36 @@ export function mergeQuoteMap(
   return changed ? next : current;
 }
 
-/** During a live Finnhub socket, WS-covered symbols ignore slower poll/snapshot updates. */
+export interface QuoteStamp {
+  asOfMs: number;
+  source?: QuoteSource | string;
+}
+
+/**
+ * A live Finnhub trade tick wins over a poll for that symbol when the poll
+ * timestamp is older or equal. A newer poll still passes through, so a name
+ * that is subscribed but has not printed a trade can leave the scan price.
+ */
 export function filterPollAgainstLiveWs(
   incoming: Record<string, IncomingQuote>,
   wsSymbols: Iterable<string>,
-  wsLive: boolean
+  wsLive: boolean,
+  existing?: Record<string, QuoteStamp | undefined>
 ): Record<string, IncomingQuote> {
   if (!wsLive) return incoming;
   const blocked = new Set(Array.from(wsSymbols, (s) => String(s).toUpperCase()));
+  if (blocked.size === 0) return incoming;
   const out: Record<string, IncomingQuote> = {};
-  for (const [sym, q] of Object.entries(incoming)) {
-    if (!blocked.has(sym.toUpperCase())) out[sym] = q;
+  for (const [sym, quote] of Object.entries(incoming)) {
+    const key = sym.toUpperCase();
+    if (!blocked.has(key)) {
+      out[sym] = quote;
+      continue;
+    }
+    const prev = existing?.[key];
+    if (!prev || prev.source !== 'finnhub_ws' || quote.asOfMs > prev.asOfMs) {
+      out[sym] = quote;
+    }
   }
   return out;
 }
