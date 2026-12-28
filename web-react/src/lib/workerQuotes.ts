@@ -1,4 +1,5 @@
 import type { IncomingQuote } from './quoteMerge';
+import { FINNHUB_REST_BATCH } from './quoteRefresh';
 import { sanitizeWorkerUrl } from './quoteSettings';
 import { normalizeUsSymbol } from './symbolPriority';
 
@@ -24,20 +25,24 @@ export interface WorkerQuotesPayload {
   errors?: Record<string, string>;
 }
 
-function asOfMsFromRow(row: WorkerQuoteRow, payloadTs?: string): number {
-  if (row.market_time != null && Number(row.market_time) > 0) {
-    const t = Number(row.market_time);
-    return t < 1e12 ? t * 1000 : t;
-  }
+/**
+ * Market time only. A missing timestamp stays 0 so a poll cannot look "newer"
+ * than a Finnhub trade tick just because the HTTP response arrived later.
+ */
+export function quoteMarketAsOfMs(raw: unknown): number {
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  return n < 1e12 ? Math.round(n * 1000) : Math.round(n);
+}
+
+function asOfMsFromRow(row: WorkerQuoteRow): number {
+  const fromMarket = quoteMarketAsOfMs(row.market_time);
+  if (fromMarket > 0) return fromMarket;
   if (row.quoted_at) {
     const ms = Date.parse(row.quoted_at);
-    if (Number.isFinite(ms)) return ms;
+    if (Number.isFinite(ms) && ms > 0) return ms;
   }
-  if (payloadTs) {
-    const ms = Date.parse(payloadTs);
-    if (Number.isFinite(ms)) return ms;
-  }
-  return Date.now();
+  return 0;
 }
 
 export function workerRowsToIncoming(
@@ -58,7 +63,7 @@ export function workerRowsToIncoming(
       pre_change_pct: row.pre_change_pct != null ? Number(row.pre_change_pct) : null,
       after_price: row.after_price != null ? Number(row.after_price) : null,
       after_change_pct: row.after_change_pct != null ? Number(row.after_change_pct) : null,
-      asOfMs: asOfMsFromRow(row, payload?.ts),
+      asOfMs: asOfMsFromRow(row),
       source: 'worker',
       session: row.session || payload?.session,
     };
@@ -100,6 +105,22 @@ export async function fetchWorkerQuotes(
   return merged;
 }
 
+export function finnhubQuoteToIncoming(symbol: string, payload: unknown): IncomingQuote | null {
+  const sym = normalizeUsSymbol(symbol);
+  const row = payload && typeof payload === 'object' ? (payload as Record<string, unknown>) : null;
+  const price = Number(row?.c);
+  if (!sym || !(price > 0)) return null;
+  const change = row?.dp;
+  const prev = row?.pc;
+  return {
+    price,
+    change_pct: change != null && change !== '' ? Number(change) : null,
+    prev_close: prev != null && prev !== '' ? Number(prev) : null,
+    asOfMs: quoteMarketAsOfMs(row?.t),
+    source: 'finnhub_rest',
+  };
+}
+
 export async function fetchFinnhubRestQuotes(
   apiKey: string,
   symbols: string[],
@@ -107,7 +128,8 @@ export async function fetchFinnhubRestQuotes(
 ): Promise<Record<string, IncomingQuote>> {
   const key = String(apiKey || '').trim();
   if (!key || symbols.length === 0) return {};
-  const batch = symbols.slice(0, 20);
+  // Hard cap even if a caller asks for more. Free tier is 60 REST calls/minute.
+  const batch = symbols.slice(0, FINNHUB_REST_BATCH);
   const out: Record<string, IncomingQuote> = {};
   await Promise.all(
     batch.map(async (raw) => {
@@ -117,17 +139,8 @@ export async function fetchFinnhubRestQuotes(
         const url = `https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(sym)}&token=${encodeURIComponent(key)}`;
         const r = await fetch(url, { cache: 'no-store', signal });
         if (!r.ok) return;
-        const q = await r.json();
-        const price = Number(q?.c);
-        if (!(price > 0)) return;
-        const asOfMs = Number(q?.t) > 0 ? Number(q.t) * 1000 : Date.now();
-        out[sym] = {
-          price,
-          change_pct: q?.dp != null ? Number(q.dp) : null,
-          prev_close: q?.pc != null ? Number(q.pc) : null,
-          asOfMs,
-          source: 'finnhub_rest',
-        };
+        const quote = finnhubQuoteToIncoming(sym, await r.json());
+        if (quote) out[sym] = quote;
       } catch {
         /* ignore per-symbol REST errors */
       }

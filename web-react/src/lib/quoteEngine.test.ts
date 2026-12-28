@@ -1,7 +1,22 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { computeUsMarketSession } from './marketSession';
-import { mergeQuote, mergeQuoteMap, shouldAcceptQuote, type LiveQuoteEntry } from './quoteMerge';
+import {
+  filterPollAgainstLiveWs,
+  mergeQuote,
+  mergeQuoteMap,
+  shouldAcceptQuote,
+  type LiveQuoteEntry,
+} from './quoteMerge';
 import { nextBackoffMs } from './reconnectBackoff';
+import {
+  EMPTY_CADENCE_CURSOR,
+  FINNHUB_FREE_REST_PER_MIN,
+  FINNHUB_REST_BATCH,
+  FINNHUB_REST_BUDGET_PER_MIN,
+  LIVE_POLL_MS,
+  resolvePollTarget,
+  selectShortCadenceSymbols,
+} from './quoteRefresh';
 import {
   FINNHUB_KEY_STORAGE,
   DEFAULT_FINNHUB_KEY,
@@ -10,9 +25,15 @@ import {
   sanitizeWorkerUrl,
   saveQuoteSettings,
 } from './quoteSettings';
-import { collectDisplayedSymbols, splitWsAndPollSymbols } from './symbolPriority';
+import {
+  collectDisplayedSymbols,
+  planDisplayedSymbols,
+  selectWsSymbols,
+  splitWsAndPollSymbols,
+} from './symbolPriority';
 import { parseFinnhubTradeMessage } from './finnhubSocket';
 import { resolveQuoteStatus } from './quoteStatus';
+import { finnhubQuoteToIncoming, workerRowsToIncoming } from './workerQuotes';
 import type { TerminalData } from '../types/trading';
 
 class MemoryStorage {
@@ -111,6 +132,170 @@ describe('50-symbol prioritization cap', () => {
     const symbols = ['ZZZ', 'SPY', 'AAA', 'SPY', 'QQQ'];
     expect(splitWsAndPollSymbols(symbols, 3)).toEqual(splitWsAndPollSymbols(symbols, 3));
   });
+
+  it('keeps curated picks and the active pool inside the websocket cap ahead of the avoid tail', () => {
+    const avoid = Array.from({ length: 40 }, (_, i) => ({ symbol: `AV${i}` }));
+    const rankings = Array.from({ length: 80 }, (_, i) => ({ symbol: `E${i}` }));
+    const data = {
+      etf_scan: { rankings },
+      vcp_scan: { candidates: [{ symbol: 'NVDA' }] },
+      buy_opportunities: { top_picks: [{ symbol: 'PLTR' }], avoid_traps: avoid },
+      smallcap_scan: { movers: [{ symbol: 'BBAI' }] },
+      manifest: null,
+      macro_desk: null,
+      signal_ledger: null,
+      scan_history: [],
+      dataSourceLabel: 'test',
+    } as TerminalData;
+    const plan = planDisplayedSymbols({ data, activeTab: 'screener' });
+    const { ws } = splitWsAndPollSymbols(plan.all);
+    expect(plan.pool.slice(0, 3)).toEqual(['E0', 'NVDA', 'BBAI']);
+    expect(ws).toContain('PLTR');
+    expect(ws).toContain('NVDA');
+    expect(ws).toContain('BBAI');
+    expect(ws).toContain('E0');
+    expect(ws.filter((sym) => sym.startsWith('AV'))).toHaveLength(0);
+    expect(plan.all.indexOf('NVDA')).toBeLessThan(plan.all.indexOf('AV0'));
+  });
+
+  it('keeps the core tape and curated picks pinned while the pool window rotates', () => {
+    const pool = Array.from({ length: 80 }, (_, i) => `E${i}`);
+    const first = selectWsSymbols({
+      anchors: ['SPY', 'QQQ', 'IWM', 'DIA'],
+      picks: ['PLTR', 'PNNT'],
+      pool,
+      tail: Array.from({ length: 30 }, (_, i) => `AV${i}`),
+      cap: 10,
+      cursor: 0,
+    });
+    const second = selectWsSymbols({
+      anchors: ['SPY', 'QQQ', 'IWM', 'DIA'],
+      picks: ['PLTR', 'PNNT'],
+      pool,
+      tail: Array.from({ length: 30 }, (_, i) => `AV${i}`),
+      cap: 10,
+      cursor: first.nextCursor,
+    });
+    expect(first.symbols).toHaveLength(10);
+    expect(first.symbols.slice(0, 6)).toEqual(['SPY', 'QQQ', 'IWM', 'DIA', 'PLTR', 'PNNT']);
+    expect(first.symbols.slice(6)).toEqual(['E0', 'E1', 'E2', 'E3']);
+    expect(second.symbols.slice(6)).toEqual(['E4', 'E5', 'E6', 'E7']);
+    expect(second.symbols).not.toContain('AV0');
+    const seen = new Set<string>();
+    let cursor = 0;
+    for (let i = 0; i < 20; i += 1) {
+      const page = selectWsSymbols({
+        anchors: ['SPY', 'QQQ'],
+        picks: ['PLTR'],
+        pool,
+        tail: [],
+        cap: 10,
+        cursor,
+      });
+      expect(page.symbols).toHaveLength(10);
+      expect(page.symbols.slice(0, 3)).toEqual(['SPY', 'QQQ', 'PLTR']);
+      page.symbols.slice(3).forEach((sym) => seen.add(sym));
+      cursor = page.nextCursor;
+    }
+    pool.forEach((sym) => expect(seen.has(sym)).toBe(true));
+  });
+});
+
+describe('short-cadence refresh while Finnhub is live', () => {
+  const picks = ['PLTR', 'PNNT', 'XLC', 'IBB'];
+  const pool = Array.from({ length: 20 }, (_, i) => `P${String(i).padStart(2, '0')}`);
+  const groups = {
+    anchors: ['SPY', 'QQQ', 'IWM'],
+    picks,
+    pool,
+    tail: ['AV0', 'AV1'],
+  };
+
+  it('stays under the Finnhub free-tier REST budget', () => {
+    expect(FINNHUB_REST_BUDGET_PER_MIN).toBeLessThan(FINNHUB_FREE_REST_PER_MIN);
+    expect(FINNHUB_REST_BATCH).toBe(8);
+    expect((FINNHUB_REST_BATCH * 60_000) / LIVE_POLL_MS).toBeLessThanOrEqual(FINNHUB_REST_BUDGET_PER_MIN);
+  });
+
+  it('refreshes quiet picks and pool rows while a live socket is open', () => {
+    const target = resolvePollTarget({
+      groups,
+      fresh: ['SPY', 'QQQ', 'IWM'],
+      cursor: EMPTY_CADENCE_CURSOR,
+      hasWorker: false,
+      hasFinnhubKey: true,
+      wsLive: true,
+    });
+    expect(target.transport).toBe('finnhub_rest');
+    expect(target.symbols.length).toBeLessThanOrEqual(FINNHUB_REST_BATCH);
+    expect(target.symbols).toEqual(expect.arrayContaining(['PLTR', 'P00']));
+    expect(target.symbols).not.toEqual(expect.arrayContaining(['SPY', 'QQQ', 'IWM']));
+  });
+
+  it('walks the whole pool and still revisits quiet picks', () => {
+    let cursor = EMPTY_CADENCE_CURSOR;
+    const seenPool = new Set<string>();
+    let pollsWithPick = 0;
+    for (let i = 0; i < 12; i += 1) {
+      const next = selectShortCadenceSymbols({
+        groups,
+        fresh: ['SPY', 'QQQ', 'IWM'],
+        batchSize: FINNHUB_REST_BATCH,
+        cursor,
+      });
+      expect(next.symbols.length).toBeLessThanOrEqual(FINNHUB_REST_BATCH);
+      expect(next.symbols.some((sym) => picks.includes(sym))).toBe(true);
+      if (next.symbols.includes('PLTR')) pollsWithPick += 1;
+      for (const sym of next.symbols) {
+        if (sym.startsWith('P')) seenPool.add(sym);
+      }
+      expect(next.symbols).not.toContain('SPY');
+      cursor = next.cursor;
+    }
+    expect(pollsWithPick).toBeGreaterThan(1);
+    pool.forEach((sym) => expect(seenPool.has(sym)).toBe(true));
+  });
+
+  it('keeps polling Finnhub when the socket is down, including names that had been fresh', () => {
+    const target = resolvePollTarget({
+      groups,
+      fresh: ['SPY', 'QQQ', 'IWM'],
+      cursor: EMPTY_CADENCE_CURSOR,
+      hasWorker: false,
+      hasFinnhubKey: true,
+      wsLive: false,
+    });
+    expect(target.transport).toBe('finnhub_rest');
+    expect(target.symbols).toContain('SPY');
+    expect(target.symbols).toContain('PLTR');
+    expect(target.symbols.length).toBeLessThanOrEqual(FINNHUB_REST_BATCH);
+  });
+
+  it('uses the worker for a wider live sweep without spending Finnhub REST calls', () => {
+    const target = resolvePollTarget({
+      groups,
+      fresh: ['SPY', 'QQQ', 'IWM'],
+      cursor: EMPTY_CADENCE_CURSOR,
+      hasWorker: true,
+      hasFinnhubKey: true,
+      wsLive: true,
+    });
+    expect(target.transport).toBe('worker');
+    expect(target.symbols.length).toBeGreaterThan(FINNHUB_REST_BATCH);
+    expect(target.symbols).toContain('PLTR');
+    expect(target.symbols).not.toContain('SPY');
+  });
+
+  it('gives the whole batch to the pool when every pick just ticked', () => {
+    const next = selectShortCadenceSymbols({
+      groups,
+      fresh: ['SPY', 'QQQ', 'IWM', ...picks],
+      batchSize: FINNHUB_REST_BATCH,
+      cursor: EMPTY_CADENCE_CURSOR,
+    });
+    expect(next.symbols).toHaveLength(FINNHUB_REST_BATCH);
+    expect(next.symbols.every((sym) => sym.startsWith('P'))).toBe(true);
+  });
 });
 
 describe('source-precedence and monotonic freshness', () => {
@@ -145,6 +330,40 @@ describe('source-precedence and monotonic freshness', () => {
     expect(mergeQuote(tick(100.2, 5_000, 'finnhub_ws'), { price: 99, asOfMs: 5_000, source: 'snapshot' })?.price).toBe(
       100.2
     );
+  });
+
+  it('drops an older poll for a live Finnhub symbol and keeps a newer one', () => {
+    const live = { AAPL: tick(101.5, 5_000, 'finnhub_ws') };
+    const older = filterPollAgainstLiveWs(
+      { AAPL: { price: 99, asOfMs: 4_000, source: 'finnhub_rest' }, NVDA: { price: 120, asOfMs: 4_000, source: 'finnhub_rest' } },
+      ['AAPL'],
+      true,
+      live
+    );
+    expect(older.AAPL).toBeUndefined();
+    expect(older.NVDA?.price).toBe(120);
+    expect(mergeQuoteMap(live, older).AAPL.price).toBe(101.5);
+
+    const newer = filterPollAgainstLiveWs(
+      { AAPL: { price: 103, asOfMs: 6_000, source: 'finnhub_rest' } },
+      ['AAPL'],
+      true,
+      live
+    );
+    expect(mergeQuoteMap(live, newer).AAPL.price).toBe(103);
+  });
+
+  it('does not let a missing poll timestamp overwrite a Finnhub tick', () => {
+    const live = tick(190.5, 1_700_000_000_500, 'finnhub_ws');
+    const polled = finnhubQuoteToIncoming('AAPL', { c: 180, dp: -1, pc: 182, t: 0 });
+    expect(polled?.asOfMs).toBe(0);
+    expect(mergeQuote(live, polled!)?.price).toBe(190.5);
+    const worker = workerRowsToIncoming({
+      ts: new Date().toISOString(),
+      quotes: { AAPL: { price: 50, change_pct: 1 } },
+    });
+    expect(worker.AAPL.asOfMs).toBe(0);
+    expect(mergeQuote(live, worker.AAPL)?.price).toBe(190.5);
   });
 
   it('holds the monotonic invariant across random older updates', () => {
