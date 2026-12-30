@@ -6,6 +6,7 @@ import numpy as np
 import pandas as pd
 
 from .config_manager import RESULTS_DIR, ensure_dirs, load_config, load_stock_universe
+from .sector_classify import enrich_rows_with_public_sectors
 from .market_data import (
     days_until_earnings,
     fetch_batch_ohlcv,
@@ -501,8 +502,14 @@ def run_minervini_vcp_scan(
                     "sector_etf": "FINVIZ",
                     "broad_sector": row.get("Sector", "US"),
                     "theme": row.get("Industry", "Finviz Stage 2"),
+                    "sector_name": row.get("Sector") or "",
+                    "industry": row.get("Industry") or "",
+                    "sector_source": "finviz" if row.get("Sector") else "",
                 }
                 discovered_count += 1
+
+    if not demo:
+        enrich_rows_with_public_sectors(meta_map.values())
 
     symbols = list(meta_map.keys())
     if demo:
@@ -691,6 +698,9 @@ def run_minervini_vcp_scan(
             "name": chart_meta.get("shortName") or sym,
             "sector_etf": sector_etf,
             "broad_sector": broad_sector,
+            "sector_name": s_meta.get("sector_name") or "",
+            "industry": s_meta.get("industry") or "",
+            "sector_source": s_meta.get("sector_source") or "",
             "aligned_via": aligned_via,
             "theme": s_meta.get("theme", ""),
             "sector_aligned": sector_aligned,

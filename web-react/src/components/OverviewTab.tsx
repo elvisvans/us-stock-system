@@ -435,6 +435,10 @@ export function OverviewTab({
                 engineType: p.engine_type,
                 name: p.name,
                 sectorTag: p.sector_tag,
+                sectorEtf: p.sector_etf,
+                broadSector: p.broad_sector,
+                sectorName: p.sector_name,
+                industry: p.industry,
               });
               const dollarVolM = pickDollarVolM(p);
 
@@ -579,9 +583,7 @@ export function OverviewTab({
                   </div>
 
                   {/* Card Footer */}
-                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[rgba(36,56,46,0.10)] pt-3">
-                    <SectorLine lang={lang} label={sector} compact />
-
+                  <div className="mt-3 flex flex-wrap items-center justify-end gap-2 border-t border-[rgba(36,56,46,0.10)] pt-3">
                     <div className="flex flex-wrap items-center gap-2">
                       <button
                         type="button"

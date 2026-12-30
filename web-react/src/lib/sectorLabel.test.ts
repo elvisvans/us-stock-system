@@ -60,13 +60,26 @@ describe('resolveSectorLabel', () => {
 
   it('does not treat SEC dilution tags as a sector', () => {
     const label = resolveSectorLabel('zh', lookup, {
-      symbol: 'APWC',
+      symbol: 'NOSUCH',
       engineType: 'SMALLCAP_INTRA',
       sectorTag: 'SEC:LOW',
-      name: 'Asia Pacific Wire',
+      name: 'Unknown Co',
     });
     expect(label.known).toBe(false);
     expect(label.text).toBe('未標示板塊');
+  });
+
+  it('uses a stored public sector when the scan only has a market placeholder', () => {
+    const label = resolveSectorLabel('zh', lookup, {
+      symbol: 'OKTA',
+      sectorEtf: 'MKT',
+      broadSector: 'SPY',
+      sectorName: 'Technology',
+      industry: 'Software - Infrastructure',
+    });
+    expect(label.known).toBe(true);
+    expect(label.text).toContain('科技');
+    expect(label.text).toContain('Software - Infrastructure');
   });
 
   it('shows an empty state when the scan only has a market placeholder', () => {

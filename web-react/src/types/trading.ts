@@ -92,6 +92,11 @@ export interface BuyPick {
   price: number;
   ret_1d: number;
   sector_tag?: string;
+  sector_etf?: string;
+  broad_sector?: string;
+  sector_name?: string;
+  industry?: string;
+  sector_source?: string;
   ext_21ema_atr?: number | null;
   beta_spy?: number | null;
   entry_price: number;

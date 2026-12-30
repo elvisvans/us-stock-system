@@ -9,6 +9,7 @@ from .futu_overnight import (
     has_futu_credentials,
 )
 from .market_data import get_us_market_session
+from .sector_classify import enrich_rows_with_public_sectors
 from .risk_engine import calculate_position_size
 
 
@@ -219,6 +220,11 @@ def generate_buy_opportunities(
                 "price": c["price"],
                 "ret_1d": c["ret_1d"],
                 "sector_tag": f"{c['sector_etf']}" + (" ★" if c.get("sector_aligned") else ""),
+                "sector_etf": c.get("sector_etf"),
+                "broad_sector": c.get("broad_sector"),
+                "sector_name": c.get("sector_name") or "",
+                "industry": c.get("industry") or "",
+                "sector_source": c.get("sector_source") or "",
                 "ext_21ema_atr": c.get("ext_21ema_atr"),
                 "atr_pct": c.get("atr_pct"),
                 "beta_spy": c.get("beta_spy"),
@@ -508,6 +514,11 @@ def generate_buy_opportunities(
                 "price": px,
                 "ret_1d": chg,
                 "sector_tag": f"SEC:{dil_lv}",
+                "sector_name": m.get("sector_name") or "",
+                "industry": m.get("industry") or "",
+                "sector_etf": m.get("sector_etf") or "",
+                "broad_sector": m.get("broad_sector") or "",
+                "sector_source": m.get("sector_source") or "",
                 "entry_price": round(px, 2),
                 "max_chase_limit": round(px * 1.015, 2),
                 "stop_price": stop_px,
@@ -760,6 +771,14 @@ def generate_buy_opportunities(
         "avoid_traps": traps_shown,
         "disclaimer": "以上買入候選均依 Walter Deemer / Mark Minervini / 威科夫 / Elder / SEC EDGAR 量化規則自動篩出，僅供個人交易研究與作戰規劃，下單前請務必看圖確認型態、新聞與嚴格掛好止損單。",
     }
+    enrich_rows_with_public_sectors(
+        [
+            *(output.get("top_picks") or []),
+            *(output.get("vcp_buys") or []),
+            *(output.get("pullback_buys") or []),
+            *(output.get("smallcap_buys") or []),
+        ]
+    )
 
     if not write_files:
         return output

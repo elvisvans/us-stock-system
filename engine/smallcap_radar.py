@@ -10,6 +10,7 @@ from .catalyst_scans import (
     reserved_fresh_symbols,
     run_fresh_catalyst_scans,
 )
+from .sector_classify import enrich_rows_with_public_sectors
 from .market_data import (
     check_sec_dilution,
     fetch_dynamic_market_screeners,
@@ -560,6 +561,8 @@ def run_smallcap_radar(
         ),
         reverse=True,
     )
+    if not demo:
+        enrich_rows_with_public_sectors(movers)
 
     output = {
         "status": "ok",

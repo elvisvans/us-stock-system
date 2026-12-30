@@ -669,6 +669,8 @@ export function ScreenerTab({
                       symbol: c.symbol,
                       sectorEtf: c.sector_etf,
                       broadSector: c.broad_sector,
+                      sectorName: c.sector_name,
+                      industry: c.industry,
                     });
                     const tierTextCls =
                       c._tier === 'LEADING'
@@ -798,6 +800,8 @@ export function ScreenerTab({
                 sectorTag: m.sector_tag,
                 sectorEtf: m.sector_etf,
                 broadSector: m.broad_sector,
+                sectorName: m.sector_name,
+                industry: m.industry,
                 name: m.company,
               });
 
