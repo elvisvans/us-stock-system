@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   Copy,
   RefreshCw,
@@ -18,6 +18,7 @@ import { LivePulseTab, ScreenerTab, TrackRecordToolsTab } from './components/Sec
 import { ChartModal, SettingsModal, XrayModal } from './components/Modals';
 import { tr } from './lib/i18n';
 import { MAIN_TAB_ORDER, resolveMainNavTabs } from './lib/navTabs';
+import { EV_EASE, layoutSpring, motionDuration } from './lib/uiMotion';
 import { applyLiveQuotesToData } from './lib/liveQuotes';
 import { computeUsMarketSession, defaultAccountConfig, fmtHktTime } from './lib/risk';
 import { useLiveQuoteEngine } from './hooks/useLiveQuoteEngine';
@@ -446,6 +447,7 @@ export default function App() {
   };
 
   const navTabs = resolveMainNavTabs(lang);
+  const reducedMotion = useReducedMotion();
 
   const latestTs =
     data.manifest?.deployed_at || data.buy_opportunities?.generated_at || data.etf_scan?.generated_at;
@@ -460,17 +462,17 @@ export default function App() {
 
   const healthColor =
     reg?.light === 'GREEN'
-      ? 'text-[#34d399]'
+      ? 'text-[#178445]'
       : reg?.light === 'YELLOW'
-        ? 'text-[#fbbf24]'
-        : 'text-[#f87171]';
+        ? 'text-[#a16207]'
+        : 'text-[#c2413a]';
 
   const sessionDotColor =
     session.cls === 'live'
-      ? 'bg-[#34d399]'
+      ? 'bg-[#178445]'
       : session.cls === 'pre' || session.cls === 'post'
-        ? 'bg-[#38bdf8]'
-        : 'bg-[#8b95a7]';
+        ? 'bg-[#1f7a45]'
+        : 'bg-[#5c6a63]';
 
   return (
     <TickFlashContext.Provider value={tickDirs}>
@@ -493,27 +495,27 @@ export default function App() {
               >
                 <span
                   aria-hidden="true"
-                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#38bdf8]/35 bg-[#10141a] sm:h-8 sm:w-8"
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#1f7a45]/35 bg-[#fbf8f2] sm:h-8 sm:w-8"
                 >
                   <svg viewBox="0 0 24 24" className="h-4 w-4 sm:h-4.5 sm:w-4.5" fill="none">
                     <path
                       d="M4 16.5L9.5 10.5L13.5 13.5L20 6.5"
-                      stroke="#38BDF8"
+                      stroke="#1F7A45"
                       strokeWidth="2.2"
                       strokeLinecap="round"
                       strokeLinejoin="round"
                     />
-                    <circle cx="20" cy="6.5" r="2.2" fill="#34D399" />
+                    <circle cx="20" cy="6.5" r="2.2" fill="#178445" />
                   </svg>
                 </span>
                 <span className="min-w-0">
                   <span
                     translate="no"
-                    className="block whitespace-nowrap text-[16px] font-bold leading-none tracking-[-0.03em] text-[#f3f5f8] sm:text-[20px]"
+                    className="block whitespace-nowrap text-[16px] font-bold leading-none tracking-[-0.03em] text-[#1c2822] sm:text-[20px]"
                   >
                     EV&nbsp;CAPITAL
                   </span>
-                  <span className="mt-0.5 hidden items-center gap-1.5 text-[13px] font-normal text-[#8b95a7] xl:flex">
+                  <span className="mt-0.5 hidden items-center gap-1.5 text-[13px] font-normal text-[#5c6a63] xl:flex">
                     <span className={`h-1.5 w-1.5 rounded-full ${sessionDotColor}`} aria-hidden="true" />
                     <span className="tabular-nums">{session.label}</span>
                   </span>
@@ -535,15 +537,17 @@ export default function App() {
                   onClick={(e) => handleNavClick(e, t.id)}
                   className={`relative rounded-lg px-3.5 py-2 text-[14px] font-medium transition-colors duration-150 ${
                     active
-                      ? 'text-[#f3f5f8]'
-                      : 'text-[#8b95a7] hover:bg-white/[0.04] hover:text-[#f3f5f8]'
+                      ? 'text-[#1c2822]'
+                      : 'text-[#5c6a63] hover:bg-[rgba(36,56,46,0.05)] hover:text-[#1c2822]'
                   }`}
                 >
                   <span>{t.label}</span>
                   {active && (
-                    <span
+                    <motion.span
+                      layoutId="main-nav-underline"
                       aria-hidden="true"
-                      className="absolute inset-x-3 bottom-0 h-[2px] rounded-full bg-[#38bdf8]"
+                      className="absolute inset-x-3 bottom-0 h-[2px] rounded-full bg-[#1f7a45]"
+                      transition={layoutSpring(reducedMotion)}
                     />
                   )}
                 </a>
@@ -555,7 +559,7 @@ export default function App() {
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             {/* Compact Health Indicator (Desktop) */}
             <div className="mr-1 hidden items-center gap-1.5 text-[13px] tabular-nums xl:flex">
-              <span className="text-[#8b95a7]">{tr(lang, '健康分', 'Health')}</span>
+              <span className="text-[#5c6a63]">{tr(lang, '健康分', 'Health')}</span>
               <span className={`font-semibold ${healthColor}`}>
                 {reg ? <SlidingNumber value={Number(reg.score)} decimals={1} /> : '--'}
               </span>
@@ -575,33 +579,43 @@ export default function App() {
             <div
               role="group"
               aria-label={tr(lang, '語言切換', 'Language')}
-              className="hidden items-center rounded-lg border border-white/[0.1] bg-[#0c0f14] p-0.5 sm:inline-flex"
+              className="relative hidden items-center rounded-full border border-[rgba(36,56,46,0.12)] bg-[#f6f1e7] p-0.5 sm:inline-flex"
             >
               <button
                 type="button"
                 id="lang-btn-zh"
                 aria-pressed={lang === 'zh'}
                 onClick={() => setLang('zh')}
-                className={`rounded-md px-2 py-1 text-[13px] font-medium transition-colors duration-150 ${
-                  lang === 'zh'
-                    ? 'bg-[#161c24] text-[#f3f5f8]'
-                    : 'text-[#8b95a7] hover:text-[#f3f5f8]'
+                className={`relative z-10 rounded-full px-2.5 py-1 text-[13px] font-medium transition-colors duration-150 ${
+                  lang === 'zh' ? 'text-[#1c2822]' : 'text-[#5c6a63] hover:text-[#1c2822]'
                 }`}
               >
-                中文
+                {lang === 'zh' && (
+                  <motion.span
+                    layoutId="lang-pill"
+                    className="absolute inset-0 rounded-full bg-[#ffffff] shadow-[0_1px_4px_rgba(72,62,42,0.12)]"
+                    transition={layoutSpring(reducedMotion)}
+                  />
+                )}
+                <span className="relative z-10">中文</span>
               </button>
               <button
                 type="button"
                 id="lang-btn-en"
                 aria-pressed={lang === 'en'}
                 onClick={() => setLang('en')}
-                className={`rounded-md px-2 py-1 text-[13px] font-medium transition-colors duration-150 ${
-                  lang === 'en'
-                    ? 'bg-[#161c24] text-[#f3f5f8]'
-                    : 'text-[#8b95a7] hover:text-[#f3f5f8]'
+                className={`relative z-10 rounded-full px-2.5 py-1 text-[13px] font-medium transition-colors duration-150 ${
+                  lang === 'en' ? 'text-[#1c2822]' : 'text-[#5c6a63] hover:text-[#1c2822]'
                 }`}
               >
-                EN
+                {lang === 'en' && (
+                  <motion.span
+                    layoutId="lang-pill"
+                    className="absolute inset-0 rounded-full bg-[#ffffff] shadow-[0_1px_4px_rgba(72,62,42,0.12)]"
+                    transition={layoutSpring(reducedMotion)}
+                  />
+                )}
+                <span className="relative z-10">EN</span>
               </button>
             </div>
 
@@ -612,15 +626,15 @@ export default function App() {
               aria-label={tr(lang, '全域查股 (Ctrl+K)', 'Search ticker (Ctrl+K)')}
               className="ev-btn-secondary inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-[13px] sm:h-9 sm:px-3"
             >
-              <Search className="h-3.5 w-3.5 text-[#38bdf8]" aria-hidden="true" />
+              <Search className="h-3.5 w-3.5 text-[#1f7a45]" aria-hidden="true" />
               <span className="hidden sm:inline">{tr(lang, '查股', 'Search')}</span>
               {watchlist.length > 0 && (
-                <span className="inline-flex items-center gap-0.5 text-[13px] font-semibold tabular-nums text-[#fbbf24]">
-                  <Star className="h-3 w-3 fill-[#fbbf24]" aria-hidden="true" />
+                <span className="inline-flex items-center gap-0.5 text-[13px] font-semibold tabular-nums text-[#a16207]">
+                  <Star className="h-3 w-3 fill-[#a16207]" aria-hidden="true" />
                   {watchlist.length}
                 </span>
               )}
-              <kbd className="hidden rounded border border-white/[0.12] bg-[#0c0f14] px-1.5 py-0.5 text-[13px] font-medium leading-none text-[#8b95a7] md:inline">
+              <kbd className="hidden rounded border border-[rgba(36,56,46,0.14)] bg-[#f6f1e7] px-1.5 py-0.5 text-[13px] font-medium leading-none text-[#5c6a63] md:inline">
                 Ctrl&nbsp;K
               </kbd>
             </button>
@@ -636,14 +650,14 @@ export default function App() {
                 aria-haspopup="menu"
                 className="ev-btn-secondary inline-flex h-8 w-8 items-center justify-center rounded-lg sm:h-9 sm:w-9"
               >
-                <Settings className="h-4 w-4 text-[#b8c1cf]" aria-hidden="true" />
+                <Settings className="h-4 w-4 text-[#3d4c45]" aria-hidden="true" />
               </button>
               {gearOpen && (
                 <div
                   role="menu"
                   className="ev-panel absolute right-0 top-[calc(100%+8px)] z-50 w-64 rounded-xl p-1.5 shadow-2xl"
                 >
-                  <div className="px-3 py-1.5 text-[12px] font-medium text-[#8b95a7]">
+                  <div className="px-3 py-1.5 text-[12px] font-medium text-[#5c6a63]">
                     {tr(lang, '工作台設定', 'Workspace')}
                   </div>
                   <button
@@ -653,9 +667,9 @@ export default function App() {
                       setGearOpen(false);
                       setSettingsOpen(true);
                     }}
-                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[13px] text-[#f3f5f8] transition-colors duration-150 hover:bg-white/[0.06]"
+                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[13px] text-[#1c2822] transition-colors duration-150 hover:bg-[rgba(36,56,46,0.06)]"
                   >
-                    <Settings className="h-4 w-4 text-[#38bdf8]" aria-hidden="true" />
+                    <Settings className="h-4 w-4 text-[#1f7a45]" aria-hidden="true" />
                     {tr(lang, '帳戶與即時報價設定', 'Account & Live Quote Settings')}
                   </button>
                   <button
@@ -665,9 +679,9 @@ export default function App() {
                       setGearOpen(false);
                       handleCopyBrief();
                     }}
-                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[13px] text-[#f3f5f8] transition-colors duration-150 hover:bg-white/[0.06]"
+                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[13px] text-[#1c2822] transition-colors duration-150 hover:bg-[rgba(36,56,46,0.06)]"
                   >
-                    <Copy className="h-4 w-4 text-[#34d399]" aria-hidden="true" />
+                    <Copy className="h-4 w-4 text-[#178445]" aria-hidden="true" />
                     {tr(lang, '複製今日精選文字版', 'Copy Text Daily Brief')}
                   </button>
                   <button
@@ -683,9 +697,9 @@ export default function App() {
                         textEn: 'Live sync status indicator preview active…',
                       });
                     }}
-                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[13px] text-[#f3f5f8] transition-colors duration-150 hover:bg-white/[0.06]"
+                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[13px] text-[#1c2822] transition-colors duration-150 hover:bg-[rgba(36,56,46,0.06)]"
                   >
-                    <Sparkles className="h-4 w-4 text-[#fbbf24]" aria-hidden="true" />
+                    <Sparkles className="h-4 w-4 text-[#a16207]" aria-hidden="true" />
                     {tr(lang, '預覽同步掃描狀態條', 'Preview Sync Status Banner')}
                   </button>
                 </div>
@@ -714,7 +728,7 @@ export default function App() {
         {/* Mobile / Tablet Navigation Bar (4 Equal Columns, Zero Horizontal Overflow) */}
         <nav
           aria-label={tr(lang, '行動版主導航', 'Mobile Primary')}
-          className="grid grid-cols-4 border-t border-white/[0.08] lg:hidden"
+          className="grid grid-cols-4 border-t border-[rgba(36,56,46,0.10)] lg:hidden"
         >
           {navTabs.map((t) => {
             const active = activeTab === t.id;
@@ -726,15 +740,17 @@ export default function App() {
                 aria-current={active ? 'page' : undefined}
                 onClick={(e) => handleNavClick(e, t.id)}
                 className={`relative py-2.5 text-center text-[13px] font-medium transition-colors duration-150 ${
-                  active ? 'text-[#f3f5f8]' : 'text-[#8b95a7] hover:text-[#f3f5f8]'
+                  active ? 'text-[#1c2822]' : 'text-[#5c6a63] hover:text-[#1c2822]'
                 }`}
               >
                 <span className="hidden sm:inline">{t.label}</span>
                 <span className="sm:hidden">{t.shortLabel}</span>
                 {active && (
-                  <span
+                  <motion.span
+                    layoutId="mobile-nav-underline"
                     aria-hidden="true"
-                    className="absolute inset-x-3 bottom-0 h-[2px] rounded-full bg-[#38bdf8]"
+                    className="absolute inset-x-3 bottom-0 h-[2px] rounded-full bg-[#1f7a45]"
+                    transition={layoutSpring(reducedMotion)}
                   />
                 )}
               </a>
@@ -747,42 +763,42 @@ export default function App() {
       <div
         id="live-key-strip"
         aria-label={tr(lang, '即時市場報價帶', 'Live market quotes')}
-        className="w-full border-b border-white/[0.08] bg-[#0c0f14]"
+        className="w-full border-b border-[rgba(36,56,46,0.10)] bg-[#f6f1e7]"
       >
         <div className="mx-auto flex max-w-[1320px] items-center justify-between gap-3 px-3.5 py-2 sm:px-6">
           <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-2.5 overflow-x-auto whitespace-nowrap text-[13px] tabular-nums">
             {/* US Core Group */}
-            <div className="flex shrink-0 items-center gap-1.5 text-[13px] font-semibold text-[#38bdf8]">
+            <div className="flex shrink-0 items-center gap-1.5 text-[13px] font-semibold text-[#1f7a45]">
               <span
                 className={`h-1.5 w-1.5 rounded-full ${
-                  quoteEngine.status.mode === 'finnhub_live' ? 'bg-[#34d399]' : 'bg-[#38bdf8]'
+                  quoteEngine.status.mode === 'finnhub_live' ? 'bg-[#178445]' : 'bg-[#1f7a45]'
                 }`}
                 aria-hidden="true"
               />
               <span
-                className="quote-status-badge rounded-md border border-white/[0.1] bg-[#10141a] px-1.5 py-0.5 text-[12px] font-semibold text-[#d5dce6]"
+                className="quote-status-badge rounded-md border border-[rgba(36,56,46,0.12)] bg-[#fbf8f2] px-1.5 py-0.5 text-[12px] font-semibold text-[#2a3832]"
                 title={tr(lang, quoteEngine.status.labelZh, quoteEngine.status.labelEn)}
               >
                 {tr(lang, quoteEngine.status.labelZh, quoteEngine.status.labelEn)}
               </span>
               {liveQuoteStamp ? (
-                <span className="text-[12px] font-medium text-[#8b95a7]">{liveQuoteStamp}</span>
+                <span className="text-[12px] font-medium text-[#5c6a63]">{liveQuoteStamp}</span>
               ) : null}
             </div>
 
-            <div className="flex shrink-0 items-center divide-x divide-white/[0.08]">
+            <div className="flex shrink-0 items-center divide-x divide-[rgba(36,56,46,0.10)]">
               {usCoreItems.map((it) => (
                 <button
                   key={it.sym}
                   type="button"
                   onClick={() => openChart(it.tvSym, 'D')}
                   aria-label={tr(lang, `查看 ${it.sym} 即時 K 線`, `View live chart for ${it.sym}`)}
-                  className="inline-flex items-baseline gap-1 px-2 py-0.5 first:pl-0 transition-colors duration-150 hover:text-[#38bdf8]"
+                  className="inline-flex items-baseline gap-1 px-2 py-0.5 first:pl-0 transition-colors duration-150 hover:text-[#1f7a45]"
                 >
-                  <span translate="no" className="font-semibold text-[#b8c1cf]">
+                  <span translate="no" className="font-semibold text-[#3d4c45]">
                     {it.sym}
                   </span>
-                  <span className="font-semibold text-[#f3f5f8]">
+                  <span className="font-semibold text-[#1c2822]">
                     <TickPrice
                       symbol={it.sym}
                       value={it.px}
@@ -791,7 +807,7 @@ export default function App() {
                     />
                   </span>
                   {it.chg != null && (
-                    <span className={it.chg >= 0 ? 'font-medium text-[#34d399]' : 'font-medium text-[#f87171]'}>
+                    <span className={it.chg >= 0 ? 'font-medium text-[#178445]' : 'font-medium text-[#c2413a]'}>
                       <SlidingNumber value={it.chg} showSign suffix="%" decimals={2} />
                     </span>
                   )}
@@ -799,11 +815,11 @@ export default function App() {
               ))}
             </div>
 
-            <span className="h-3.5 w-px shrink-0 bg-white/[0.14]" aria-hidden="true" />
+            <span className="h-3.5 w-px shrink-0 bg-[rgba(36,56,46,0.12)]" aria-hidden="true" />
 
             {/* Crypto 24/7 Group */}
-            <span className="shrink-0 text-[13px] font-semibold text-[#b8c1cf]">Crypto</span>
-            <div className="flex shrink-0 items-center divide-x divide-white/[0.08]">
+            <span className="shrink-0 text-[13px] font-semibold text-[#3d4c45]">Crypto</span>
+            <div className="flex shrink-0 items-center divide-x divide-[rgba(36,56,46,0.10)]">
               {crypto.length > 0 ? (
                 crypto.map((c) => (
                   <button
@@ -811,12 +827,12 @@ export default function App() {
                     type="button"
                     onClick={() => openChart(c.tv_symbol, 'D')}
                     aria-label={tr(lang, `查看 ${c.symbol} 即時 K 線`, `View live chart for ${c.symbol}`)}
-                    className="inline-flex items-baseline gap-1 px-2 py-0.5 first:pl-0 transition-colors duration-150 hover:text-[#38bdf8]"
+                    className="inline-flex items-baseline gap-1 px-2 py-0.5 first:pl-0 transition-colors duration-150 hover:text-[#1f7a45]"
                   >
-                    <span translate="no" className="font-semibold text-[#b8c1cf]">
+                    <span translate="no" className="font-semibold text-[#3d4c45]">
                       {c.symbol}
                     </span>
-                    <span className="font-semibold text-[#f3f5f8]">
+                    <span className="font-semibold text-[#1c2822]">
                       <SlidingNumber
                         value={c.price}
                         prefix="$"
@@ -826,7 +842,7 @@ export default function App() {
                     {c.change_24h != null && (
                       <span
                         className={
-                          c.change_24h >= 0 ? 'font-medium text-[#34d399]' : 'font-medium text-[#f87171]'
+                          c.change_24h >= 0 ? 'font-medium text-[#178445]' : 'font-medium text-[#c2413a]'
                         }
                       >
                         <SlidingNumber value={c.change_24h} showSign suffix="%" decimals={2} />
@@ -835,14 +851,14 @@ export default function App() {
                   </button>
                 ))
               ) : (
-                <span className="text-[13px] text-[#8b95a7]">
+                <span className="text-[13px] text-[#5c6a63]">
                   {tr(lang, '載入加密報價…', 'Loading crypto…')}
                 </span>
               )}
             </div>
           </div>
 
-          <span className="hidden shrink-0 text-[13px] tabular-nums text-[#8b95a7] 2xl:inline">
+          <span className="hidden shrink-0 text-[13px] tabular-nums text-[#5c6a63] 2xl:inline">
             {tr(lang, '更新 ', 'Updated ')}
             {fmtHktTime(latestTs)}
           </span>
@@ -861,11 +877,11 @@ export default function App() {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -8 }}
                 transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-[#38bdf8]/30 bg-[#10141a] px-4 py-2.5 text-[13px]"
+                className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-[#1f7a45]/30 bg-[#fbf8f2] px-4 py-2.5 text-[13px]"
               >
                 <div className="flex min-w-0 items-center gap-2.5">
                   <ThinkingOrb state={syncBanner.state} size={18} />
-                  <span className="truncate font-medium text-[#f3f5f8]">
+                  <span className="truncate font-medium text-[#1c2822]">
                     {tr(lang, syncBanner.textZh, syncBanner.textEn)}
                   </span>
                 </div>
@@ -873,7 +889,7 @@ export default function App() {
                   type="button"
                   onClick={() => setSyncBanner((s) => ({ ...s, visible: false }))}
                   aria-label={tr(lang, '關閉同步提示', 'Dismiss sync status')}
-                  className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[#8b95a7] transition-colors duration-150 hover:bg-white/[0.08] hover:text-[#f3f5f8]"
+                  className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[#5c6a63] transition-colors duration-150 hover:bg-[rgba(36,56,46,0.08)] hover:text-[#1c2822]"
                 >
                   <X className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
@@ -883,58 +899,68 @@ export default function App() {
         </div>
 
         <main id="main-content" tabIndex={-1}>
-          {activeTab === 'brief' && (
-            <OverviewTab
-              lang={lang}
-              riskBudgetUsd={riskBudgetUsd}
-              accountEquityUsd={config.account.total_equity_usd}
-              onChangeRiskBudget={setRiskBudgetUsd}
-              data={effectiveData}
-              watchlist={watchlist}
-              onToggleWatchlist={toggleWatchlist}
-              onOpenChart={openChart}
-              onSendToCalc={handleSendToCalc}
-              onSwitchTab={setActiveTab}
-              onCopyBrief={handleCopyBrief}
-            />
-          )}
-          {activeTab === 'pulse' && (
-            <LivePulseTab
-              lang={lang}
-              data={effectiveData}
-              watchlist={watchlist}
-              onToggleWatchlist={toggleWatchlist}
-              onOpenChart={openChart}
-            />
-          )}
-          {activeTab === 'screener' && (
-            <ScreenerTab
-              lang={lang}
-              data={effectiveData}
-              onOpenChart={openChart}
-              onSendToCalc={handleSendToCalc}
-            />
-          )}
-          {activeTab === 'track' && (
-            <TrackRecordToolsTab
-              lang={lang}
-              data={effectiveData}
-              accountEquityUsd={config.account.total_equity_usd}
-              riskBudgetUsd={riskBudgetUsd}
-              onChangeRiskBudget={setRiskBudgetUsd}
-              trades={trades}
-              calcDraft={calcDraft}
-              onChangeDraft={setCalcDraft}
-              onAddTrade={handleAddTrade}
-              onMoveBe={handleMoveBe}
-              onDeleteTrade={handleDeleteTrade}
-            />
-          )}
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={activeTab}
+              initial={reducedMotion ? false : { opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={reducedMotion ? undefined : { opacity: 0, y: -6 }}
+              transition={{ duration: motionDuration(reducedMotion, 0.18), ease: EV_EASE }}
+            >
+              {activeTab === 'brief' && (
+                <OverviewTab
+                  lang={lang}
+                  riskBudgetUsd={riskBudgetUsd}
+                  accountEquityUsd={config.account.total_equity_usd}
+                  onChangeRiskBudget={setRiskBudgetUsd}
+                  data={effectiveData}
+                  watchlist={watchlist}
+                  onToggleWatchlist={toggleWatchlist}
+                  onOpenChart={openChart}
+                  onSendToCalc={handleSendToCalc}
+                  onSwitchTab={setActiveTab}
+                  onCopyBrief={handleCopyBrief}
+                />
+              )}
+              {activeTab === 'pulse' && (
+                <LivePulseTab
+                  lang={lang}
+                  data={effectiveData}
+                  watchlist={watchlist}
+                  onToggleWatchlist={toggleWatchlist}
+                  onOpenChart={openChart}
+                />
+              )}
+              {activeTab === 'screener' && (
+                <ScreenerTab
+                  lang={lang}
+                  data={effectiveData}
+                  onOpenChart={openChart}
+                  onSendToCalc={handleSendToCalc}
+                />
+              )}
+              {activeTab === 'track' && (
+                <TrackRecordToolsTab
+                  lang={lang}
+                  data={effectiveData}
+                  accountEquityUsd={config.account.total_equity_usd}
+                  riskBudgetUsd={riskBudgetUsd}
+                  onChangeRiskBudget={setRiskBudgetUsd}
+                  trades={trades}
+                  calcDraft={calcDraft}
+                  onChangeDraft={setCalcDraft}
+                  onAddTrade={handleAddTrade}
+                  onMoveBe={handleMoveBe}
+                  onDeleteTrade={handleDeleteTrade}
+                />
+              )}
+            </motion.div>
+          </AnimatePresence>
         </main>
 
-        <footer className="mt-14 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-5 text-[13px] text-[#8b95a7]">
+        <footer className="mt-14 flex flex-wrap items-center justify-between gap-3 border-t border-[rgba(36,56,46,0.10)] pt-5 text-[13px] text-[#5c6a63]">
           <span>
-            <strong translate="no" className="font-semibold text-[#b8c1cf]">
+            <strong translate="no" className="font-semibold text-[#3d4c45]">
               EV&nbsp;CAPITAL
             </strong>{' '}
             {tr(
@@ -989,14 +1015,14 @@ export default function App() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 8 }}
               transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-              className="fixed bottom-5 right-5 z-50 flex max-w-[calc(100vw-2.5rem)] items-center gap-3 rounded-xl border border-white/[0.16] bg-[#161c24] px-4 py-2.5 text-[13px] font-medium text-[#f3f5f8] shadow-2xl"
+              className="fixed bottom-5 right-5 z-50 flex max-w-[calc(100vw-2.5rem)] items-center gap-3 rounded-xl border border-[rgba(36,56,46,0.18)] bg-[#ffffff] px-4 py-2.5 text-[13px] font-medium text-[#1c2822] shadow-2xl"
             >
               <span>{tr(lang, toast.zh, toast.en)}</span>
               {toast.undoTrade && (
                 <button
                   type="button"
                   onClick={() => handleUndoDelete(toast.undoTrade!)}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-md bg-[#38bdf8]/15 px-2.5 py-1 text-[12px] font-semibold text-[#38bdf8] transition-colors duration-150 hover:bg-[#38bdf8]/25"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-md bg-[#1f7a45]/15 px-2.5 py-1 text-[12px] font-semibold text-[#1f7a45] transition-colors duration-150 hover:bg-[#1f7a45]/25"
                 >
                   <RotateCcw className="h-3 w-3" aria-hidden="true" />
                   {tr(lang, '復原', 'Undo')}

@@ -85,7 +85,7 @@ export function DirectionAwareTabs({
 
   return (
     <div className={cn('w-full min-w-0', className)}>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-0">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[rgba(36,56,46,0.10)] pb-0">
         <div
           role="tablist"
           aria-label={ariaLabel}
@@ -110,7 +110,7 @@ export function DirectionAwareTabs({
                 onKeyDown={(e) => handleKeyDown(e, idx)}
                 className={cn(
                   'relative inline-flex shrink-0 items-center gap-2 whitespace-nowrap px-3.5 py-2.5 text-[13px] font-medium transition-colors duration-150',
-                  isActive ? 'text-[#f3f5f8]' : 'text-[#8b95a7] hover:text-[#f3f5f8]'
+                  isActive ? 'text-[#1c2822]' : 'text-[#5c6a63] hover:text-[#1c2822]'
                 )}
               >
                 <span>{tab.label}</span>
@@ -118,7 +118,7 @@ export function DirectionAwareTabs({
                   <span
                     className={cn(
                       'tabular-nums text-[12px]',
-                      isActive ? 'font-semibold text-[#38bdf8]' : 'text-[#8b95a7]'
+                      isActive ? 'font-semibold text-[#1f7a45]' : 'text-[#5c6a63]'
                     )}
                   >
                     {tab.count}
@@ -132,7 +132,7 @@ export function DirectionAwareTabs({
                         ? { duration: 0 }
                         : { type: 'spring', stiffness: 460, damping: 36 }
                     }
-                    className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] border-b-2 border-[#38bdf8]"
+                    className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] border-b-2 border-[#1f7a45]"
                   />
                 )}
               </button>

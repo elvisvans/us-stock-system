@@ -1,10 +1,10 @@
 import React, { useMemo } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { ArrowUpRight, Clock, ShieldAlert, TrendingUp, CalendarClock, Copy } from 'lucide-react';
+import { ArrowUpRight, Clock, ShieldAlert, TrendingUp, CalendarClock } from 'lucide-react';
 import { BentoGrid, BentoGridItem } from './BentoGrid';
+import { CopyConfirmButton } from './CopyConfirmButton';
 import { SlidingNumber } from './SlidingNumber';
 import { loc, tr } from '../../lib/i18n';
-import { fmtPct } from '../../lib/risk';
 import type { Lang, MainTabId, TerminalData } from '../../types/trading';
 
 function HelpTip({ text, label }: { text: string; label: string }) {
@@ -13,13 +13,13 @@ function HelpTip({ text, label }: { text: string; label: string }) {
       <button
         type="button"
         aria-label={label}
-        className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-white/15 bg-white/[0.04] text-[13px] font-semibold leading-none text-[#8b95a7] transition-[border-color,color,background-color] duration-150 hover:border-white/35 hover:bg-white/[0.08] hover:text-[#f3f5f8]"
+        className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-[rgba(36,56,46,0.16)] bg-[rgba(36,56,46,0.05)] text-[13px] font-semibold leading-none text-[#5c6a63] transition-[border-color,color,background-color] duration-150 hover:border-[rgba(36,56,46,0.32)] hover:bg-[rgba(36,56,46,0.08)] hover:text-[#1c2822]"
       >
         ?
       </button>
       <span
         role="tooltip"
-        className="ev-tip-box rounded-xl border border-white/15 bg-[#161c24] p-3 text-left text-[13px] font-normal leading-relaxed text-[#f3f5f8] shadow-2xl"
+        className="ev-tip-box rounded-xl border border-[rgba(36,56,46,0.16)] bg-[#ffffff] p-3 text-left text-[13px] font-normal leading-relaxed text-[#1c2822] shadow-2xl"
       >
         {text}
       </span>
@@ -38,8 +38,8 @@ function HealthRingGauge({
 }) {
   const reduced = useReducedMotion();
   const safeScore = score != null && Number.isFinite(score) ? Math.max(0, Math.min(100, score)) : 0;
-  const size = 148;
-  const stroke = 9;
+  const size = 156;
+  const stroke = 11;
   const radius = (size - stroke) / 2;
   const circumference = 2 * Math.PI * radius;
   const dashOffset = circumference * (1 - safeScore / 100);
@@ -47,19 +47,19 @@ function HealthRingGauge({
   const gradId = `ev-health-ring-${tone}`;
   const stops =
     tone === 'mint'
-      ? ['#34d399', '#38bdf8']
+      ? ['#178445', '#1f7a45']
       : tone === 'caution'
-        ? ['#fbbf24', '#f59e0b']
-        : ['#f87171', '#ef4444'];
+        ? ['#a16207', '#b45309']
+        : ['#c2413a', '#b42318'];
 
   const textColor =
     tone === 'mint'
-      ? 'text-[#34d399]'
+      ? 'text-[#178445]'
       : tone === 'caution'
-        ? 'text-[#fbbf24]'
-        : 'text-[#f87171]';
+        ? 'text-[#a16207]'
+        : 'text-[#c2413a]';
 
-  const ticks = useMemo(() => Array.from({ length: 24 }, (_, i) => i * 15), []);
+  const ticks = useMemo(() => Array.from({ length: 60 }, (_, i) => i * 6), []);
   const ariaLabel =
     score != null
       ? tr(lang, `市場健康分 ${score.toFixed(1)} 滿分 100`, `Market health score ${score.toFixed(1)} out of 100`)
@@ -69,8 +69,9 @@ function HealthRingGauge({
     <div
       role="img"
       aria-label={ariaLabel}
-      className="relative flex h-[148px] w-[148px] shrink-0 items-center justify-center rounded-full border border-white/[0.08] bg-[#0c0f14]"
+      className="ev-glass-lens relative flex h-[168px] w-[168px] shrink-0 items-center justify-center rounded-full"
     >
+      <span className="ev-glass-lens-shine" aria-hidden="true" />
       <svg
         width={size}
         height={size}
@@ -91,9 +92,9 @@ function HealthRingGauge({
             x1={size / 2}
             y1={17}
             x2={size / 2}
-            y2={deg % 90 === 0 ? 22 : 20}
-            stroke="rgba(255,255,255,0.16)"
-            strokeWidth={deg % 90 === 0 ? 1.5 : 1}
+            y2={deg % 30 === 0 ? 23 : 20}
+            stroke="rgba(31,122,69,0.28)"
+            strokeWidth={deg % 30 === 0 ? 1.6 : 1}
             transform={`rotate(${deg} ${size / 2} ${size / 2})`}
           />
         ))}
@@ -103,7 +104,7 @@ function HealthRingGauge({
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke="rgba(255,255,255,0.08)"
+          stroke="rgba(36,56,46,0.10)"
           strokeWidth={stroke}
         />
 
@@ -123,13 +124,13 @@ function HealthRingGauge({
       </svg>
 
       <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-        <span className="text-[13px] font-medium text-[#b8c1cf]">
+        <span className="text-[13px] font-medium text-[#3d4c45]">
           {tr(lang, '市場健康', 'Health')}
         </span>
         <span className={`mt-0.5 text-[30px] font-bold leading-none tracking-tight tabular-nums ${textColor}`}>
           <SlidingNumber value={score} decimals={1} />
         </span>
-        <span className="mt-1 text-[13px] tabular-nums text-[#8b95a7]">/ 100</span>
+        <span className="mt-1 text-[13px] tabular-nums text-[#5c6a63]">/ 100</span>
       </div>
     </div>
   );
@@ -184,17 +185,17 @@ export function MarketWeatherHero({
 
   const weatherDotCls =
     weatherTone === 'mint'
-      ? 'bg-[#34d399]'
+      ? 'bg-[#178445]'
       : weatherTone === 'caution'
-        ? 'bg-[#fbbf24]'
-        : 'bg-[#f87171]';
+        ? 'bg-[#a16207]'
+        : 'bg-[#c2413a]';
 
   const weatherTextCls =
     weatherTone === 'mint'
-      ? 'text-[#34d399]'
+      ? 'text-[#178445]'
       : weatherTone === 'caution'
-        ? 'text-[#fbbf24]'
-        : 'text-[#f87171]';
+        ? 'text-[#a16207]'
+        : 'text-[#c2413a]';
 
   const weatherHeadline = !reg
     ? tr(lang, '正在讀取最新大盤廣度與機構資金訊號…', 'Loading market breadth and institutional signals…')
@@ -222,10 +223,10 @@ export function MarketWeatherHero({
     <section id="market-weather-hero" className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[#f3f5f8]">
+          <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[#1c2822]">
             {tr(lang, '今日市場天氣', "Today's Market Weather")}
           </h2>
-          <p className="mt-0.5 text-[13px] text-[#8b95a7]">
+          <p className="mt-0.5 text-[13px] text-[#5c6a63]">
             {tr(
               lang,
               '快速判斷大盤攻守節奏，並對齊建議倉位水位與宏觀風險',
@@ -233,14 +234,11 @@ export function MarketWeatherHero({
             )}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={onCopyBrief}
-          className="ev-btn-secondary inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3.5 py-2 text-[13px]"
-        >
-          <Copy className="h-3.5 w-3.5 text-[#8b95a7]" aria-hidden="true" />
-          <span>{tr(lang, '複製每日晨報摘要', 'Copy Morning Brief')}</span>
-        </button>
+        <CopyConfirmButton
+          onCopy={onCopyBrief}
+          idleLabel={tr(lang, '複製每日晨報摘要', 'Copy Morning Brief')}
+          copiedLabel={tr(lang, '已複製', 'Copied')}
+        />
       </div>
 
       <BentoGrid>
@@ -253,18 +251,18 @@ export function MarketWeatherHero({
                   <span className={`h-2 w-2 rounded-full ${weatherDotCls}`} aria-hidden="true" />
                   {weatherStatusText}
                 </span>
-                <span className="text-white/20" aria-hidden="true">|</span>
-                <span className="tabular-nums font-medium text-[#b8c1cf]">
+                <span className="text-[rgba(36,56,46,0.28)]" aria-hidden="true">|</span>
+                <span className="tabular-nums font-medium text-[#3d4c45]">
                   {tr(lang, `倉位檔位 L${expLevel}`, `Exposure L${expLevel}`)}
                 </span>
               </div>
 
-              <h3 className="text-[20px] font-semibold leading-snug tracking-[-0.02em] text-[#f3f5f8]">
+              <h3 className="text-[20px] font-semibold leading-snug tracking-[-0.02em] text-[#1c2822]">
                 {weatherHeadline}
               </h3>
 
               {reg && (
-                <p className="max-w-[60ch] text-[14px] leading-relaxed text-[#b8c1cf]">
+                <p className="max-w-[60ch] text-[14px] leading-relaxed text-[#3d4c45]">
                   {tr(
                     lang,
                     `近 25 個交易日標普 500 出現 ${ddCount ?? '--'} 次機構放量賣壓，全市場 ${br50 ?? '--'}% 板塊站上 50 日均線。遵循風險優先原則，逆風期保護本金比硬做單更重要。`,
@@ -284,12 +282,12 @@ export function MarketWeatherHero({
           </div>
 
           {/* 4-Level Progressive Exposure Throttle */}
-          <div className="mt-6 border-t border-white/[0.08] pt-4">
+          <div className="mt-6 border-t border-[rgba(36,56,46,0.10)] pt-4">
             <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 text-[13px]">
-              <span className="font-medium text-[#f3f5f8]">
+              <span className="font-medium text-[#1c2822]">
                 {tr(lang, '建議總倉位檔位', 'Recommended Exposure Throttle')}
               </span>
-              <span className="tabular-nums font-semibold text-[#b8c1cf]">
+              <span className="tabular-nums font-semibold text-[#3d4c45]">
                 {tr(
                   lang,
                   `當前上限 ${exposureSteps[expLevel]?.cap ?? '≤ 15%'}`,
@@ -303,16 +301,16 @@ export function MarketWeatherHero({
                 const isCur = s.lv === expLevel;
                 const activeCls =
                   s.lv === 0
-                    ? 'border-[#f87171]/60 bg-[#f87171]/[0.12] text-[#f3f5f8]'
+                    ? 'border-[#c2413a]/60 bg-[#c2413a]/[0.12] text-[#1c2822]'
                     : s.lv === 1
-                      ? 'border-[#fbbf24]/60 bg-[#fbbf24]/[0.12] text-[#f3f5f8]'
-                      : 'border-[#34d399]/60 bg-[#34d399]/[0.12] text-[#f3f5f8]';
+                      ? 'border-[#a16207]/60 bg-[#a16207]/[0.12] text-[#1c2822]'
+                      : 'border-[#178445]/60 bg-[#178445]/[0.12] text-[#1c2822]';
                 const activeCapCls =
                   s.lv === 0
-                    ? 'text-[#f87171]'
+                    ? 'text-[#c2413a]'
                     : s.lv === 1
-                      ? 'text-[#fbbf24]'
-                      : 'text-[#34d399]';
+                      ? 'text-[#a16207]'
+                      : 'text-[#178445]';
                 return (
                   <div
                     key={s.lv}
@@ -320,11 +318,11 @@ export function MarketWeatherHero({
                     className={`rounded-lg border px-3 py-2 text-left transition-colors duration-150 ${
                       isCur
                         ? activeCls
-                        : 'border-white/[0.07] bg-[#0c0f14] text-[#8b95a7]'
+                        : 'border-[rgba(36,56,46,0.10)] bg-[#f6f1e7] text-[#5c6a63]'
                     }`}
                   >
                     <div className="text-[13px] font-semibold">{s.label}</div>
-                    <div className={`mt-0.5 text-[13px] tabular-nums font-medium ${isCur ? activeCapCls : 'text-[#8b95a7]'}`}>
+                    <div className={`mt-0.5 text-[13px] tabular-nums font-medium ${isCur ? activeCapCls : 'text-[#5c6a63]'}`}>
                       {s.cap}
                     </div>
                   </div>
@@ -333,58 +331,58 @@ export function MarketWeatherHero({
             </div>
 
             {/* Key Breadth & Volatility Readout Row */}
-            <div className="mt-4 grid grid-cols-3 divide-x divide-white/[0.08] border-t border-white/[0.08] pt-3.5 tabular-nums">
+            <div className="mt-4 grid grid-cols-3 divide-x divide-[rgba(36,56,46,0.10)] border-t border-[rgba(36,56,46,0.10)] pt-3.5 tabular-nums">
               <div className="pr-3">
-                <div className="whitespace-nowrap text-[13px] text-[#8b95a7]">
+                <div className="whitespace-nowrap text-[13px] text-[#5c6a63]">
                   {tr(lang, '>50 日線', '>50 SMA')}
                 </div>
                 <div
                   className={`mt-0.5 text-[15px] font-semibold ${
-                    Number(br50 || 0) >= 50 ? 'text-[#34d399]' : 'text-[#f87171]'
+                    Number(br50 || 0) >= 50 ? 'text-[#178445]' : 'text-[#c2413a]'
                   }`}
                 >
-                  {br50 != null ? `${br50}%` : '--'}
+                  {br50 != null ? <SlidingNumber value={br50} suffix="%" decimals={1} /> : '--'}
                 </div>
               </div>
               <div className="px-3">
-                <div className="whitespace-nowrap text-[13px] text-[#8b95a7]">
+                <div className="whitespace-nowrap text-[13px] text-[#5c6a63]">
                   {tr(lang, '>200 日線', '>200 SMA')}
                 </div>
                 <div
                   className={`mt-0.5 text-[15px] font-semibold ${
-                    Number(br200 || 0) >= 50 ? 'text-[#34d399]' : 'text-[#fbbf24]'
+                    Number(br200 || 0) >= 50 ? 'text-[#178445]' : 'text-[#a16207]'
                   }`}
                 >
-                  {br200 != null ? `${br200}%` : '--'}
+                  {br200 != null ? <SlidingNumber value={br200} suffix="%" decimals={1} /> : '--'}
                 </div>
               </div>
               <div className="pl-3">
-                <div className="whitespace-nowrap text-[13px] text-[#8b95a7]">VIX</div>
+                <div className="whitespace-nowrap text-[13px] text-[#5c6a63]">VIX</div>
                 <div
                   className={`mt-0.5 text-[15px] font-semibold ${
                     vixVal == null
-                      ? 'text-[#b8c1cf]'
+                      ? 'text-[#3d4c45]'
                       : vixVal >= 22
-                        ? 'text-[#f87171]'
+                        ? 'text-[#c2413a]'
                         : vixVal >= 17
-                          ? 'text-[#fbbf24]'
-                          : 'text-[#34d399]'
+                          ? 'text-[#a16207]'
+                          : 'text-[#178445]'
                   }`}
                 >
-                  {vixVal != null ? vixVal.toFixed(1) : '--'}
+                  {vixVal != null ? <SlidingNumber value={vixVal} decimals={1} /> : '--'}
                 </div>
               </div>
             </div>
           </div>
 
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.08] pt-3.5 text-[13px]">
-            <span className="text-[#8b95a7]">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[rgba(36,56,46,0.10)] pt-3.5 text-[13px]">
+            <span className="text-[#5c6a63]">
               {tr(lang, '公開歷史勝率自動回填 · 通用風險算倉器', 'Auto-backfilled track record & position risk sizer')}
             </span>
             <button
               type="button"
               onClick={() => onSwitchTab('track')}
-              className="inline-flex items-center gap-1 font-semibold text-[#38bdf8] transition-colors duration-150 hover:text-[#7dd3fc]"
+              className="inline-flex items-center gap-1 font-semibold text-[#1f7a45] transition-colors duration-150 hover:text-[#166b3a]"
             >
               <span>{tr(lang, '查看戰績與算倉', 'Track Record & Sizer')}</span>
               <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -400,8 +398,8 @@ export function MarketWeatherHero({
             className="grow justify-between p-4 sm:p-5"
           >
             <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
-              <span className="inline-flex items-center font-semibold text-[#f3f5f8]">
-                <ShieldAlert className="mr-1.5 h-4 w-4 text-[#f87171]" aria-hidden="true" />
+              <span className="inline-flex items-center font-semibold text-[#1c2822]">
+                <ShieldAlert className="mr-1.5 h-4 w-4 text-[#c2413a]" aria-hidden="true" />
                 {tr(lang, '機構出貨警訊', 'Institutional Selling')}
                 <HelpTip
                   label={tr(lang, '機構出貨警訊說明', 'About Institutional Selling')}
@@ -412,7 +410,7 @@ export function MarketWeatherHero({
                   )}
                 />
               </span>
-              <span className="font-medium text-[#38bdf8]">
+              <span className="font-medium text-[#1f7a45]">
                 {dfSpy.ftd_state === 'FTD_CONFIRMED'
                   ? tr(lang, '✓ 已有反彈確認', '✓ FTD Confirmed')
                   : tr(lang, '觀察築底中', 'Base Building')}
@@ -423,12 +421,12 @@ export function MarketWeatherHero({
               <div className="flex items-baseline gap-2">
                 <strong
                   className={`text-[26px] font-bold leading-none tabular-nums ${
-                    Number(ddCount || 0) >= 5 ? 'text-[#f87171]' : 'text-[#34d399]'
+                    Number(ddCount || 0) >= 5 ? 'text-[#c2413a]' : 'text-[#178445]'
                   }`}
                 >
-                  {ddCount != null ? ddCount : '--'}
+                  <SlidingNumber value={ddCount} decimals={0} />
                 </strong>
-                <span className="text-[13px] text-[#b8c1cf]">
+                <span className="text-[13px] text-[#3d4c45]">
                   {ddCount != null
                     ? tr(
                         lang,
@@ -438,7 +436,7 @@ export function MarketWeatherHero({
                     : ''}
                 </span>
               </div>
-              <span className="text-[13px] tabular-nums text-[#8b95a7]">
+              <span className="text-[13px] tabular-nums text-[#5c6a63]">
                 {tr(lang, '安全 ≤ 4 天', 'Safe ≤ 4d')}
               </span>
             </div>
@@ -461,9 +459,9 @@ export function MarketWeatherHero({
                     className={`h-2 rounded-sm ${
                       filled
                         ? isDangerSlot
-                          ? 'bg-[#f87171]'
-                          : 'bg-[#fbbf24]'
-                        : 'bg-white/[0.08]'
+                          ? 'bg-[#c2413a]'
+                          : 'bg-[#a16207]'
+                        : 'bg-[rgba(36,56,46,0.08)]'
                     }`}
                   />
                 );
@@ -474,8 +472,8 @@ export function MarketWeatherHero({
           {/* Card 2: Leading Sector Money Flow */}
           <BentoGridItem tone="mint" className="grow justify-between p-4 sm:p-5">
             <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
-              <span className="inline-flex items-center font-semibold text-[#f3f5f8]">
-                <TrendingUp className="mr-1.5 h-4 w-4 text-[#34d399]" aria-hidden="true" />
+              <span className="inline-flex items-center font-semibold text-[#1c2822]">
+                <TrendingUp className="mr-1.5 h-4 w-4 text-[#178445]" aria-hidden="true" />
                 {tr(lang, '資金逆勢流入板塊', 'Leading Money Flow')}
                 <HelpTip
                   label={tr(lang, '資金逆勢流入板塊說明', 'About Leading Money Flow')}
@@ -489,7 +487,7 @@ export function MarketWeatherHero({
               <button
                 type="button"
                 onClick={() => onSwitchTab('screener')}
-                className="font-semibold text-[#34d399] transition-colors duration-150 hover:text-[#f3f5f8]"
+                className="font-semibold text-[#178445] transition-colors duration-150 hover:text-[#1c2822]"
               >
                 {tr(lang, '24 板塊熱力圖 →', 'Heatmap →')}
               </button>
@@ -506,23 +504,23 @@ export function MarketWeatherHero({
                     type="button"
                     onClick={() => onOpenChart(sym)}
                     aria-label={tr(lang, `開啟 ${sym} 即時 K 線`, `Open live chart for ${sym}`)}
-                    className="group flex min-w-0 flex-col rounded-lg border border-white/[0.08] bg-[#0c0f14] px-2.5 py-2 text-left transition-[border-color,background-color] duration-150 hover:border-[#34d399]/55 hover:bg-[#161c24]"
+                    className="group flex min-w-0 flex-col rounded-lg border border-[rgba(36,56,46,0.10)] bg-[#f6f1e7] px-2.5 py-2 text-left transition-[border-color,background-color] duration-150 hover:border-[#178445]/55 hover:bg-[#ffffff]"
                   >
                     <div className="flex items-baseline justify-between gap-1 tabular-nums">
-                      <strong className="text-[14px] font-bold text-[#f3f5f8] group-hover:text-[#38bdf8]">
+                      <strong className="text-[14px] font-bold text-[#1c2822] group-hover:text-[#1f7a45]">
                         {sym}
                       </strong>
                       {r1 != null && (
                         <span
                           className={`text-[13px] font-semibold ${
-                            r1 >= 0 ? 'text-[#34d399]' : 'text-[#f87171]'
+                            r1 >= 0 ? 'text-[#178445]' : 'text-[#c2413a]'
                           }`}
                         >
-                          {fmtPct(r1)}
+                          <SlidingNumber value={r1} showSign suffix="%" decimals={2} />
                         </span>
                       )}
                     </div>
-                    <span className="mt-0.5 truncate text-[13px] tabular-nums text-[#8b95a7]">
+                    <span className="mt-0.5 truncate text-[13px] tabular-nums text-[#5c6a63]">
                       {r20 != null
                         ? `20D ${r20 >= 0 ? '+' : ''}${r20.toFixed(1)}%`
                         : loc(lang, info?.name || '')}
@@ -532,9 +530,9 @@ export function MarketWeatherHero({
               })}
             </div>
 
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[13px] text-[#8b95a7]">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[13px] text-[#5c6a63]">
               <span>{tr(lang, '點擊板塊檢視 K 線', 'Select sector for chart')}</span>
-              <span className="tabular-nums font-medium text-[#b8c1cf]">
+              <span className="tabular-nums font-medium text-[#3d4c45]">
                 {tr(lang, `已攔截 ${trapsCount} 檔高風險股`, `${trapsCount} traps blocked`)}
               </span>
             </div>
@@ -546,9 +544,9 @@ export function MarketWeatherHero({
             className="grow justify-between p-4 sm:p-5"
           >
             <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
-              <span className="inline-flex items-center font-semibold text-[#f3f5f8]">
+              <span className="inline-flex items-center font-semibold text-[#1c2822]">
                 <CalendarClock
-                  className={`mr-1.5 h-4 w-4 ${isImminent ? 'text-[#f87171]' : 'text-[#fbbf24]'}`}
+                  className={`mr-1.5 h-4 w-4 ${isImminent ? 'text-[#c2413a]' : 'text-[#a16207]'}`}
                   aria-hidden="true"
                 />
                 {tr(lang, '下一個重磅宏觀事件', 'Next Major Catalyst')}
@@ -561,7 +559,7 @@ export function MarketWeatherHero({
                   )}
                 />
               </span>
-              <span className="tabular-nums text-[#8b95a7]">
+              <span className="tabular-nums text-[#5c6a63]">
                 {nextEv ? nextEv.datetime_hkt : tr(lang, '近 72h 安全', 'Clear 72h')}
               </span>
             </div>
@@ -572,17 +570,17 @@ export function MarketWeatherHero({
                   {nextEv && (
                     <span
                       className={`shrink-0 text-[13px] font-bold tabular-nums ${
-                        isImminent ? 'text-[#f87171]' : 'text-[#fbbf24]'
+                        isImminent ? 'text-[#c2413a]' : 'text-[#a16207]'
                       }`}
                     >
                       {nextEv.code}
                     </span>
                   )}
-                  <strong className="truncate text-[14px] font-semibold text-[#f3f5f8]">
+                  <strong className="truncate text-[14px] font-semibold text-[#1c2822]">
                     {nextEv ? loc(lang, nextEv.title) : tr(lang, '近期無重大事件', 'No Imminent Events')}
                   </strong>
                 </div>
-                <p className="mt-1 truncate text-[13px] text-[#8b95a7]">
+                <p className="mt-1 truncate text-[13px] text-[#5c6a63]">
                   {nextEv
                     ? tr(lang, '公布前後易劇烈跳空，請提早控管倉位', 'Expect sharp gap risk around release')
                     : tr(lang, '未來 3 日無高影響美國數據排程', 'No high-impact US prints in next 72h')}
@@ -595,8 +593,8 @@ export function MarketWeatherHero({
                   onClick={() => onSwitchTab('pulse')}
                   className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[13px] font-semibold tabular-nums transition-colors duration-150 ${
                     isImminent
-                      ? 'border-[#f87171]/45 bg-[#f87171]/12 text-[#f87171] hover:bg-[#f87171]/20'
-                      : 'border-[#fbbf24]/40 bg-[#fbbf24]/10 text-[#fbbf24] hover:bg-[#fbbf24]/18'
+                      ? 'border-[#c2413a]/45 bg-[#c2413a]/12 text-[#c2413a] hover:bg-[#c2413a]/20'
+                      : 'border-[#a16207]/40 bg-[#a16207]/10 text-[#a16207] hover:bg-[#a16207]/18'
                   }`}
                 >
                   <Clock className="h-3.5 w-3.5" aria-hidden="true" />
