@@ -1,14 +1,17 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { LineChart, ShieldAlert, SlidersHorizontal, Star } from 'lucide-react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { LineChart, ShieldAlert, SlidersHorizontal } from 'lucide-react';
 import { BentoGridItem } from './ui/BentoGrid';
 import { MarketWeatherHero } from './ui/MarketWeatherHero';
 import { MarketWidthPanel } from './ui/MarketWidthPanel';
 import { SlidingNumber } from './ui/SlidingNumber';
 import { TickPrice } from './ui/TickPrice';
 import { VisualTradePlanBar } from './ui/VisualTradePlanBar';
+import { WatchlistStar } from './ui/WatchlistStar';
 import { loc, tr } from '../lib/i18n';
 import { resolvePullbackBuys } from '../lib/martinLuk';
-import { fmtCompactUsd, fmtPct } from '../lib/risk';
+import { fmtCompactUsd } from '../lib/risk';
+import { EV_EASE, layoutSpring, motionDuration } from '../lib/uiMotion';
 import type {
   BuyPick,
   ChartInterval,
@@ -124,6 +127,7 @@ export function OverviewTab({
   const [styleFilter, setStyleFilter] = useState<StyleFilter>('ALL');
   const [showAll, setShowAll] = useState(false);
   const filterTabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const reducedMotion = useReducedMotion();
 
   const bo = data.buy_opportunities || {};
   const traps: any[] = bo.avoid_traps || [];
@@ -277,11 +281,13 @@ export function OverviewTab({
                   {cnt}
                 </span>
                 {active && (
-                  <span
+                  <motion.span
+                    layoutId="style-filter-underline"
                     aria-hidden="true"
                     className={`absolute inset-x-0 bottom-0 h-[2px] ${
                       isAvoid ? 'bg-[#f87171]' : 'bg-[#38bdf8]'
                     }`}
+                    transition={layoutSpring(reducedMotion)}
                   />
                 )}
               </button>
@@ -310,7 +316,7 @@ export function OverviewTab({
             <div
               role="group"
               aria-label={tr(lang, '帳戶比例快捷風險', 'Risk percentage presets')}
-              className="inline-flex items-center rounded-lg border border-white/[0.1] bg-[#0c0f14] p-0.5 tabular-nums"
+              className="relative inline-flex items-center rounded-lg border border-white/[0.1] bg-[#0c0f14] p-0.5 tabular-nums"
             >
               {[0.3, 0.5, 1.0].map((pct) => {
                 const targetUsd = Math.max(50, Math.round((accountEquityUsd * (pct / 100)) / 50) * 50);
@@ -321,13 +327,18 @@ export function OverviewTab({
                     type="button"
                     aria-pressed={isAct}
                     onClick={() => onChangeRiskBudget(targetUsd)}
-                    className={`rounded-md px-2.5 py-1 text-[12px] font-semibold transition-colors duration-150 ${
-                      isAct
-                        ? 'bg-[#38bdf8]/20 text-[#38bdf8]'
-                        : 'text-[#8b95a7] hover:text-[#f3f5f8]'
+                    className={`relative z-10 rounded-md px-2.5 py-1 text-[12px] font-semibold transition-colors duration-150 ${
+                      isAct ? 'text-[#38bdf8]' : 'text-[#8b95a7] hover:text-[#f3f5f8]'
                     }`}
                   >
-                    {pct}%
+                    {isAct && (
+                      <motion.span
+                        layoutId="risk-preset-pill"
+                        className="absolute inset-0 rounded-md bg-[#38bdf8]/20"
+                        transition={layoutSpring(reducedMotion)}
+                      />
+                    )}
+                    <span className="relative z-10">{pct}%</span>
                   </button>
                 );
               })}
@@ -410,6 +421,7 @@ export function OverviewTab({
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-2">
+            <AnimatePresence mode="popLayout" initial={false}>
             {visibleIdeas.map((p: BuyPick, idx: number) => {
               const meta = mapStyleMeta(lang, p.engine_type, p.reclaim_ma);
               const starred = watchlist.includes(p.symbol);
@@ -418,10 +430,17 @@ export function OverviewTab({
               const dollarVolM = pickDollarVolM(p);
 
               return (
+                <motion.div
+                  key={`${p.symbol}-${p.engine_type}`}
+                  layout={!reducedMotion}
+                  initial={reducedMotion ? false : { opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={reducedMotion ? undefined : { opacity: 0, y: -8 }}
+                  transition={{ duration: motionDuration(reducedMotion, 0.18), ease: EV_EASE }}
+                >
                 <BentoGridItem
-                  key={`${p.symbol}-${idx}`}
                   featuredBeam={idx === 0}
-                  className="justify-between p-4"
+                  className="h-full justify-between p-4"
                 >
                   <div className="space-y-2.5">
                     {/* Top Row: Ticker + Star + Style/Score + Price */}
@@ -434,23 +453,15 @@ export function OverviewTab({
                           >
                             {p.symbol}
                           </h3>
-                          <button
-                            type="button"
-                            onClick={() => onToggleWatchlist(p.symbol)}
-                            aria-label={
+                          <WatchlistStar
+                            starred={starred}
+                            onToggle={() => onToggleWatchlist(p.symbol)}
+                            label={
                               starred
                                 ? tr(lang, `從自選移除 ${p.symbol}`, `Remove ${p.symbol} from watchlist`)
                                 : tr(lang, `加入自選 ${p.symbol}`, `Add ${p.symbol} to watchlist`)
                             }
-                            aria-pressed={starred}
-                            className={`inline-flex h-7 w-7 items-center justify-center rounded-lg border transition-[border-color,background-color,color] duration-150 ${
-                              starred
-                                ? 'border-[#fbbf24]/50 bg-[#fbbf24]/15 text-[#fbbf24]'
-                                : 'border-white/[0.1] bg-[#0c0f14] text-[#8b95a7] hover:border-white/25 hover:text-[#fbbf24]'
-                            }`}
-                          >
-                            <Star className={`h-3.5 w-3.5 ${starred ? 'fill-[#fbbf24]' : ''}`} aria-hidden="true" />
-                          </button>
+                          />
                           <span className="inline-flex items-baseline gap-1.5 text-[13px]">
                             <span className={`font-semibold ${meta.textCls}`}>{meta.label}</span>
                             <span className="font-semibold tabular-nums text-[#b8c1cf]">
@@ -486,7 +497,7 @@ export function OverviewTab({
                             Number(p.ret_1d) >= 0 ? 'text-[#34d399]' : 'text-[#f87171]'
                           }`}
                         >
-                          {fmtPct(p.ret_1d)}
+                          <SlidingNumber value={Number(p.ret_1d || 0)} showSign suffix="%" decimals={2} />
                         </div>
                       </div>
                     </div>
@@ -580,8 +591,10 @@ export function OverviewTab({
                     </div>
                   </div>
                 </BentoGridItem>
+                </motion.div>
               );
             })}
+            </AnimatePresence>
           </div>
         )}
 

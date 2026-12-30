@@ -2,6 +2,7 @@ import React, { useId, useMemo, useState } from 'react';
 import { ArrowUpRight, LineChart, Search, Star, Trash2 } from 'lucide-react';
 import { BentoGrid, BentoGridItem } from './ui/BentoGrid';
 import { DirectionAwareTabs, type DirectionTabItem } from './ui/DirectionAwareTabs';
+import { PillSwitch } from './ui/PillSwitch';
 import { SlidingNumber } from './ui/SlidingNumber';
 import { TickPrice } from './ui/TickPrice';
 import { loc, tr } from '../lib/i18n';
@@ -162,7 +163,7 @@ export function LivePulseTab({
                                     : 'font-semibold text-[#f87171]'
                                 }
                               >
-                                ({fmtPct(Number(chg))})
+                                (<SlidingNumber value={Number(chg)} showSign suffix="%" decimals={2} />)
                               </span>
                             </span>
                           )}
@@ -590,20 +591,12 @@ export function ScreenerTab({
               >
                 {tr(lang, '預設排序：RS 由高至低', 'Default sort: RS high to low')}
               </span>
-              <button
-                type="button"
+              <PillSwitch
                 id="btn-liquid-50m"
-                aria-pressed={liquidOnly}
-                onClick={() => setLiquidOnly((v) => !v)}
-                className={`rounded-lg border px-3 py-1.5 text-[12px] font-semibold tabular-nums transition-colors duration-150 ${
-                  liquidOnly
-                    ? 'border-[#34d399]/55 bg-[#34d399]/15 text-[#34d399]'
-                    : 'border-white/[0.1] bg-[#0c0f14] text-[#b8c1cf] hover:text-[#f3f5f8]'
-                }`}
-              >
-                {liquidOnly ? '✓ ' : ''}
-                {tr(lang, '活躍成交額 ≥ $50M/日', 'Liquid ≥ $50M/day')}
-              </button>
+                checked={liquidOnly}
+                onCheckedChange={setLiquidOnly}
+                label={tr(lang, '活躍成交額 ≥ $50M/日', 'Liquid ≥ $50M/day')}
+              />
             </div>
           </div>
 
@@ -808,7 +801,7 @@ export function ScreenerTab({
                           <TickPrice symbol={m.symbol} value={px} prefix="$" decimals={2} />
                         </strong>
                         <span className={`text-[13px] font-semibold ${m.change_pct >= 0 ? 'text-[#34d399]' : 'text-[#f87171]'}`}>
-                          {fmtPct(m.change_pct)}
+                          <SlidingNumber value={Number(m.change_pct)} showSign suffix="%" decimals={2} />
                         </span>
                       </span>
                       <span className="text-[13px] text-[#b8c1cf]">

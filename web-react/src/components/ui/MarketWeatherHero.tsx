@@ -1,10 +1,10 @@
 import React, { useMemo } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { ArrowUpRight, Clock, ShieldAlert, TrendingUp, CalendarClock, Copy } from 'lucide-react';
+import { ArrowUpRight, Clock, ShieldAlert, TrendingUp, CalendarClock } from 'lucide-react';
 import { BentoGrid, BentoGridItem } from './BentoGrid';
+import { CopyConfirmButton } from './CopyConfirmButton';
 import { SlidingNumber } from './SlidingNumber';
 import { loc, tr } from '../../lib/i18n';
-import { fmtPct } from '../../lib/risk';
 import type { Lang, MainTabId, TerminalData } from '../../types/trading';
 
 function HelpTip({ text, label }: { text: string; label: string }) {
@@ -233,14 +233,11 @@ export function MarketWeatherHero({
             )}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={onCopyBrief}
-          className="ev-btn-secondary inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3.5 py-2 text-[13px]"
-        >
-          <Copy className="h-3.5 w-3.5 text-[#8b95a7]" aria-hidden="true" />
-          <span>{tr(lang, '複製每日晨報摘要', 'Copy Morning Brief')}</span>
-        </button>
+        <CopyConfirmButton
+          onCopy={onCopyBrief}
+          idleLabel={tr(lang, '複製每日晨報摘要', 'Copy Morning Brief')}
+          copiedLabel={tr(lang, '已複製', 'Copied')}
+        />
       </div>
 
       <BentoGrid>
@@ -343,7 +340,7 @@ export function MarketWeatherHero({
                     Number(br50 || 0) >= 50 ? 'text-[#34d399]' : 'text-[#f87171]'
                   }`}
                 >
-                  {br50 != null ? `${br50}%` : '--'}
+                  {br50 != null ? <SlidingNumber value={br50} suffix="%" decimals={1} /> : '--'}
                 </div>
               </div>
               <div className="px-3">
@@ -355,7 +352,7 @@ export function MarketWeatherHero({
                     Number(br200 || 0) >= 50 ? 'text-[#34d399]' : 'text-[#fbbf24]'
                   }`}
                 >
-                  {br200 != null ? `${br200}%` : '--'}
+                  {br200 != null ? <SlidingNumber value={br200} suffix="%" decimals={1} /> : '--'}
                 </div>
               </div>
               <div className="pl-3">
@@ -371,7 +368,7 @@ export function MarketWeatherHero({
                           : 'text-[#34d399]'
                   }`}
                 >
-                  {vixVal != null ? vixVal.toFixed(1) : '--'}
+                  {vixVal != null ? <SlidingNumber value={vixVal} decimals={1} /> : '--'}
                 </div>
               </div>
             </div>
@@ -426,7 +423,7 @@ export function MarketWeatherHero({
                     Number(ddCount || 0) >= 5 ? 'text-[#f87171]' : 'text-[#34d399]'
                   }`}
                 >
-                  {ddCount != null ? ddCount : '--'}
+                  <SlidingNumber value={ddCount} decimals={0} />
                 </strong>
                 <span className="text-[13px] text-[#b8c1cf]">
                   {ddCount != null
@@ -518,7 +515,7 @@ export function MarketWeatherHero({
                             r1 >= 0 ? 'text-[#34d399]' : 'text-[#f87171]'
                           }`}
                         >
-                          {fmtPct(r1)}
+                          <SlidingNumber value={r1} showSign suffix="%" decimals={2} />
                         </span>
                       )}
                     </div>

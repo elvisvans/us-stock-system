@@ -4,6 +4,7 @@ import { Check, LineChart, X } from 'lucide-react';
 import { BentoGridItem } from './BentoGrid';
 import { SlidingNumber } from './SlidingNumber';
 import { loc, tr } from '../../lib/i18n';
+import { layoutSpring } from '../../lib/uiMotion';
 import type { Lang } from '../../types/trading';
 
 type WidthTf = 'ret_1d' | 'ret_5d' | 'ret_20d' | 'ret_40d';
@@ -160,7 +161,7 @@ export function MarketWidthPanel({
         <div
           role="tablist"
           aria-label={tr(lang, '市場寬度週期', 'Market width timeframe')}
-          className="inline-flex items-center rounded-lg border border-white/[0.1] bg-[#0c0f14] p-0.5"
+          className="relative inline-flex items-center rounded-lg border border-white/[0.1] bg-[#0c0f14] p-0.5"
         >
           {tfOptions.map((opt, idx) => {
             const active = tf === opt.id;
@@ -177,13 +178,18 @@ export function MarketWidthPanel({
                 data-width-tf={opt.id}
                 onClick={() => setTf(opt.id)}
                 onKeyDown={(e) => handleTfKeyDown(e, idx)}
-                className={`relative rounded-md px-3 py-1.5 text-[13px] font-medium tabular-nums transition-colors duration-150 ${
-                  active
-                    ? 'bg-[#161c24] text-[#f3f5f8] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
-                    : 'text-[#8b95a7] hover:text-[#f3f5f8]'
+                className={`relative z-10 rounded-md px-3 py-1.5 text-[13px] font-medium tabular-nums transition-colors duration-150 ${
+                  active ? 'text-[#f3f5f8]' : 'text-[#8b95a7] hover:text-[#f3f5f8]'
                 }`}
               >
-                {opt.label}
+                {active && (
+                  <motion.span
+                    layoutId="width-tf-pill"
+                    className="absolute inset-0 rounded-md bg-[#161c24] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
+                    transition={layoutSpring(reduced)}
+                  />
+                )}
+                <span className="relative z-10">{opt.label}</span>
               </button>
             );
           })}

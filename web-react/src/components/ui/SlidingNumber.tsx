@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { motion, useReducedMotion, useSpring, useTransform, type MotionValue } from 'motion/react';
 import { cn } from '../../lib/utils';
+import { formatSlidingNumber, type SlidingNumberFormatOptions } from '../../lib/slidingNumberFormat';
 
 const SPRING_CONFIG = {
   stiffness: 260,
@@ -44,14 +45,9 @@ function RollingDigit({ digit }: { digit: number }) {
   );
 }
 
-export interface SlidingNumberProps {
+export interface SlidingNumberProps extends SlidingNumberFormatOptions {
   value: number | null | undefined;
-  decimals?: number;
-  prefix?: string;
-  suffix?: string;
-  showSign?: boolean;
   className?: string;
-  useGrouping?: boolean;
 }
 
 export function SlidingNumber({
@@ -64,51 +60,46 @@ export function SlidingNumber({
   useGrouping = true,
 }: SlidingNumberProps) {
   const reduced = useReducedMotion();
+  const formatted = formatSlidingNumber(value, {
+    decimals,
+    prefix,
+    suffix,
+    showSign,
+    useGrouping,
+  });
 
-  if (value == null || !Number.isFinite(value)) {
+  if (!formatted) {
     return <span className={cn('tabular-nums', className)}>--</span>;
   }
-
-  const sign = value < 0 ? '-' : showSign && value > 0 ? '+' : '';
-  const abs = Math.abs(value);
-  const formatted = useGrouping
-    ? abs.toLocaleString('en-US', {
-        minimumFractionDigits: decimals,
-        maximumFractionDigits: decimals,
-      })
-    : abs.toFixed(decimals);
 
   if (reduced) {
     return (
       <span className={cn('inline-flex items-baseline tabular-nums', className)}>
-        {sign}
-        {prefix}
-        {formatted}
-        {suffix}
+        {formatted.text}
       </span>
     );
   }
 
-  const chars = formatted.split('');
+  const chars = formatted.formatted.split('');
 
   return (
-    <span
-      className={cn('inline-flex items-baseline tabular-nums leading-none', className)}
-      aria-label={`${sign}${prefix}${formatted}${suffix}`}
-    >
-      {sign && <span>{sign}</span>}
-      {prefix && <span>{prefix}</span>}
-      {chars.map((ch, idx) => {
-        if (ch >= '0' && ch <= '9') {
-          return <RollingDigit key={`d-${chars.length - idx}`} digit={Number(ch)} />;
-        }
-        return (
-          <span key={`s-${idx}`} className="inline-block">
-            {ch}
-          </span>
-        );
-      })}
-      {suffix && <span>{suffix}</span>}
+    <span className={cn('inline-flex items-baseline tabular-nums leading-none', className)}>
+      <span className="sr-only">{formatted.text}</span>
+      <span aria-hidden="true" className="inline-flex items-baseline">
+        {formatted.sign && <span>{formatted.sign}</span>}
+        {formatted.prefix && <span>{formatted.prefix}</span>}
+        {chars.map((ch, idx) => {
+          if (ch >= '0' && ch <= '9') {
+            return <RollingDigit key={`d-${chars.length - idx}`} digit={Number(ch)} />;
+          }
+          return (
+            <span key={`s-${idx}`} className="inline-block">
+              {ch}
+            </span>
+          );
+        })}
+        {formatted.suffix && <span>{formatted.suffix}</span>}
+      </span>
     </span>
   );
 }

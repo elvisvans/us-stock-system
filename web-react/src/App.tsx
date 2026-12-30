@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   Copy,
   RefreshCw,
@@ -18,6 +18,7 @@ import { LivePulseTab, ScreenerTab, TrackRecordToolsTab } from './components/Sec
 import { ChartModal, SettingsModal, XrayModal } from './components/Modals';
 import { tr } from './lib/i18n';
 import { MAIN_TAB_ORDER, resolveMainNavTabs } from './lib/navTabs';
+import { EV_EASE, layoutSpring, motionDuration } from './lib/uiMotion';
 import { applyLiveQuotesToData } from './lib/liveQuotes';
 import { computeUsMarketSession, defaultAccountConfig, fmtHktTime } from './lib/risk';
 import { useLiveQuoteEngine } from './hooks/useLiveQuoteEngine';
@@ -446,6 +447,7 @@ export default function App() {
   };
 
   const navTabs = resolveMainNavTabs(lang);
+  const reducedMotion = useReducedMotion();
 
   const latestTs =
     data.manifest?.deployed_at || data.buy_opportunities?.generated_at || data.etf_scan?.generated_at;
@@ -541,9 +543,11 @@ export default function App() {
                 >
                   <span>{t.label}</span>
                   {active && (
-                    <span
+                    <motion.span
+                      layoutId="main-nav-underline"
                       aria-hidden="true"
                       className="absolute inset-x-3 bottom-0 h-[2px] rounded-full bg-[#38bdf8]"
+                      transition={layoutSpring(reducedMotion)}
                     />
                   )}
                 </a>
@@ -575,33 +579,43 @@ export default function App() {
             <div
               role="group"
               aria-label={tr(lang, '語言切換', 'Language')}
-              className="hidden items-center rounded-lg border border-white/[0.1] bg-[#0c0f14] p-0.5 sm:inline-flex"
+              className="relative hidden items-center rounded-lg border border-white/[0.1] bg-[#0c0f14] p-0.5 sm:inline-flex"
             >
               <button
                 type="button"
                 id="lang-btn-zh"
                 aria-pressed={lang === 'zh'}
                 onClick={() => setLang('zh')}
-                className={`rounded-md px-2 py-1 text-[13px] font-medium transition-colors duration-150 ${
-                  lang === 'zh'
-                    ? 'bg-[#161c24] text-[#f3f5f8]'
-                    : 'text-[#8b95a7] hover:text-[#f3f5f8]'
+                className={`relative z-10 rounded-md px-2 py-1 text-[13px] font-medium transition-colors duration-150 ${
+                  lang === 'zh' ? 'text-[#f3f5f8]' : 'text-[#8b95a7] hover:text-[#f3f5f8]'
                 }`}
               >
-                中文
+                {lang === 'zh' && (
+                  <motion.span
+                    layoutId="lang-pill"
+                    className="absolute inset-0 rounded-md bg-[#161c24]"
+                    transition={layoutSpring(reducedMotion)}
+                  />
+                )}
+                <span className="relative z-10">中文</span>
               </button>
               <button
                 type="button"
                 id="lang-btn-en"
                 aria-pressed={lang === 'en'}
                 onClick={() => setLang('en')}
-                className={`rounded-md px-2 py-1 text-[13px] font-medium transition-colors duration-150 ${
-                  lang === 'en'
-                    ? 'bg-[#161c24] text-[#f3f5f8]'
-                    : 'text-[#8b95a7] hover:text-[#f3f5f8]'
+                className={`relative z-10 rounded-md px-2 py-1 text-[13px] font-medium transition-colors duration-150 ${
+                  lang === 'en' ? 'text-[#f3f5f8]' : 'text-[#8b95a7] hover:text-[#f3f5f8]'
                 }`}
               >
-                EN
+                {lang === 'en' && (
+                  <motion.span
+                    layoutId="lang-pill"
+                    className="absolute inset-0 rounded-md bg-[#161c24]"
+                    transition={layoutSpring(reducedMotion)}
+                  />
+                )}
+                <span className="relative z-10">EN</span>
               </button>
             </div>
 
@@ -732,9 +746,11 @@ export default function App() {
                 <span className="hidden sm:inline">{t.label}</span>
                 <span className="sm:hidden">{t.shortLabel}</span>
                 {active && (
-                  <span
+                  <motion.span
+                    layoutId="mobile-nav-underline"
                     aria-hidden="true"
                     className="absolute inset-x-3 bottom-0 h-[2px] rounded-full bg-[#38bdf8]"
+                    transition={layoutSpring(reducedMotion)}
                   />
                 )}
               </a>
@@ -883,53 +899,63 @@ export default function App() {
         </div>
 
         <main id="main-content" tabIndex={-1}>
-          {activeTab === 'brief' && (
-            <OverviewTab
-              lang={lang}
-              riskBudgetUsd={riskBudgetUsd}
-              accountEquityUsd={config.account.total_equity_usd}
-              onChangeRiskBudget={setRiskBudgetUsd}
-              data={effectiveData}
-              watchlist={watchlist}
-              onToggleWatchlist={toggleWatchlist}
-              onOpenChart={openChart}
-              onSendToCalc={handleSendToCalc}
-              onSwitchTab={setActiveTab}
-              onCopyBrief={handleCopyBrief}
-            />
-          )}
-          {activeTab === 'pulse' && (
-            <LivePulseTab
-              lang={lang}
-              data={effectiveData}
-              watchlist={watchlist}
-              onToggleWatchlist={toggleWatchlist}
-              onOpenChart={openChart}
-            />
-          )}
-          {activeTab === 'screener' && (
-            <ScreenerTab
-              lang={lang}
-              data={effectiveData}
-              onOpenChart={openChart}
-              onSendToCalc={handleSendToCalc}
-            />
-          )}
-          {activeTab === 'track' && (
-            <TrackRecordToolsTab
-              lang={lang}
-              data={effectiveData}
-              accountEquityUsd={config.account.total_equity_usd}
-              riskBudgetUsd={riskBudgetUsd}
-              onChangeRiskBudget={setRiskBudgetUsd}
-              trades={trades}
-              calcDraft={calcDraft}
-              onChangeDraft={setCalcDraft}
-              onAddTrade={handleAddTrade}
-              onMoveBe={handleMoveBe}
-              onDeleteTrade={handleDeleteTrade}
-            />
-          )}
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={activeTab}
+              initial={reducedMotion ? false : { opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={reducedMotion ? undefined : { opacity: 0, y: -6 }}
+              transition={{ duration: motionDuration(reducedMotion, 0.18), ease: EV_EASE }}
+            >
+              {activeTab === 'brief' && (
+                <OverviewTab
+                  lang={lang}
+                  riskBudgetUsd={riskBudgetUsd}
+                  accountEquityUsd={config.account.total_equity_usd}
+                  onChangeRiskBudget={setRiskBudgetUsd}
+                  data={effectiveData}
+                  watchlist={watchlist}
+                  onToggleWatchlist={toggleWatchlist}
+                  onOpenChart={openChart}
+                  onSendToCalc={handleSendToCalc}
+                  onSwitchTab={setActiveTab}
+                  onCopyBrief={handleCopyBrief}
+                />
+              )}
+              {activeTab === 'pulse' && (
+                <LivePulseTab
+                  lang={lang}
+                  data={effectiveData}
+                  watchlist={watchlist}
+                  onToggleWatchlist={toggleWatchlist}
+                  onOpenChart={openChart}
+                />
+              )}
+              {activeTab === 'screener' && (
+                <ScreenerTab
+                  lang={lang}
+                  data={effectiveData}
+                  onOpenChart={openChart}
+                  onSendToCalc={handleSendToCalc}
+                />
+              )}
+              {activeTab === 'track' && (
+                <TrackRecordToolsTab
+                  lang={lang}
+                  data={effectiveData}
+                  accountEquityUsd={config.account.total_equity_usd}
+                  riskBudgetUsd={riskBudgetUsd}
+                  onChangeRiskBudget={setRiskBudgetUsd}
+                  trades={trades}
+                  calcDraft={calcDraft}
+                  onChangeDraft={setCalcDraft}
+                  onAddTrade={handleAddTrade}
+                  onMoveBe={handleMoveBe}
+                  onDeleteTrade={handleDeleteTrade}
+                />
+              )}
+            </motion.div>
+          </AnimatePresence>
         </main>
 
         <footer className="mt-14 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-5 text-[13px] text-[#8b95a7]">

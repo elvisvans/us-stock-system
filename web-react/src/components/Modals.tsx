@@ -1,8 +1,9 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { ArrowUpRight, Search, Star, X } from 'lucide-react';
 import { loc, tr } from '../lib/i18n';
-import { fmtCompactUsd, fmtPct } from '../lib/risk';
+import { fmtCompactUsd } from '../lib/risk';
 import type { QuoteSettings } from '../lib/quoteSettings';
+import { SlidingNumber } from './ui/SlidingNumber';
 import { TickPrice } from './ui/TickPrice';
 import type { AccountConfig, ChartInterval, Lang, TerminalData } from '../types/trading';
 
@@ -406,7 +407,7 @@ export function XrayModal({
                       Number(chg) >= 0 ? 'text-[#34d399]' : 'text-[#f87171]'
                     }`}
                   >
-                    {fmtPct(Number(chg))}
+                    <SlidingNumber value={Number(chg)} showSign suffix="%" decimals={2} />
                   </div>
                 )}
               </div>
