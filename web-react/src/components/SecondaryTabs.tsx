@@ -974,6 +974,8 @@ export function TrackRecordToolsTab({
   const recShares = sizing?.shares ?? 0;
   const loggedShares = sharesNum != null ? Math.round(sharesNum) : recShares;
   const investedUsd = loggedShares > 0 && validCalc ? Math.round(loggedShares * entryNum) : sizing?.investedUsd ?? 0;
+  const investedPct =
+    accountEquityUsd > 0 && investedUsd > 0 ? Math.round((investedUsd / accountEquityUsd) * 1000) / 10 : sizing?.posPctOfEquity ?? 0;
   const autoGuides = validCalc ? guidePrices(entryNum, stopNum) : null;
   const canSave =
     validCalc &&
@@ -1420,7 +1422,7 @@ export function TrackRecordToolsTab({
                   </div>
                   <div>
                     <span className="block text-[12px] text-[#5c6a63]">
-                      {tr(lang, `投入 (${sizing.posPctOfEquity}%)`, `Cost (${sizing.posPctOfEquity}%)`)}
+                      {tr(lang, `投入 (${investedPct}%)`, `Cost (${investedPct}%)`)}
                     </span>
                     <strong className="mt-0.5 block text-[15px] font-semibold text-[#1c2822]">
                       <SlidingNumber value={investedUsd} prefix="$" decimals={0} />
@@ -1505,6 +1507,24 @@ export function TrackRecordToolsTab({
                   key={t.id}
                   className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[rgba(36,56,46,0.10)] bg-[#f6f1e7] p-3.5 text-[13px]"
                 >
+                  <button
+                    type="button"
+                    className="min-w-0 flex-1 text-left"
+                    onClick={() => {
+                      sharesEdited.current = true;
+                      guidesEdited.current = true;
+                      lastAutoSymbol.current = t.symbol;
+                      onChangeDraft({
+                        symbol: t.symbol,
+                        engine: t.engine_type,
+                        entry: t.entry_price.toFixed(2),
+                        stop: t.current_stop.toFixed(2),
+                        shares: String(t.shares),
+                        target1r: t.target_1r != null ? t.target_1r.toFixed(2) : '',
+                        target2r: t.target_2r != null ? t.target_2r.toFixed(2) : '',
+                      });
+                    }}
+                  >
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-baseline gap-2 tabular-nums">
                       <strong translate="no" className="text-[15px] font-bold text-[#1c2822]">
@@ -1525,6 +1545,7 @@ export function TrackRecordToolsTab({
                         : ''}
                     </div>
                   </div>
+                  </button>
 
                   <div className="flex shrink-0 items-center gap-2">
                     {t.current_stop < t.entry_price && (

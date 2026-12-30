@@ -421,7 +421,6 @@ export default function App() {
     const price = plan.price ?? Number(entry);
     const stopPx = Number(stop);
     const guides = guidePrices(price, stopPx);
-    const planMatchesPrice = plan.entry != null && Math.abs(price - plan.entry) < 0.015;
     setCalcDraft({
       symbol: sym,
       engine,
@@ -429,13 +428,13 @@ export default function App() {
       stop: stopPx.toFixed(2),
       shares: '',
       target1r:
-        planMatchesPrice && plan.target1r != null
+        plan.target1r != null
           ? plan.target1r.toFixed(2)
           : guides
             ? guides.target1r.toFixed(2)
             : '',
       target2r:
-        planMatchesPrice && plan.target2r != null
+        plan.target2r != null
           ? plan.target2r.toFixed(2)
           : guides
             ? guides.target2r.toFixed(2)
