@@ -1,0 +1,1217 @@
+{
+  "generated_at": "2026-12-30T15:54:51Z",
+  "source": "universe+finviz",
+  "symbols": {
+    "AAPL": {
+      "sector_etf": "XLK",
+      "broad_sector": "XLK",
+      "theme": "Big Tech",
+      "source": "universe"
+    },
+    "ACHR": {
+      "sector_etf": "ITA",
+      "broad_sector": "XLI",
+      "theme": "eVTOL Aviation",
+      "source": "universe"
+    },
+    "AEM": {
+      "sector_etf": "GDX",
+      "broad_sector": "XLB",
+      "theme": "Gold Miner",
+      "source": "universe"
+    },
+    "AFRM": {
+      "sector_etf": "FINX",
+      "broad_sector": "XLF",
+      "theme": "FinTech",
+      "source": "universe"
+    },
+    "ALAB": {
+      "sector_etf": "SMH",
+      "broad_sector": "XLK",
+      "theme": "AI Connectivity",
+      "source": "universe"
+    },
+    "ALNY": {
+      "sector_etf": "XBI",
+      "broad_sector": "XLV",
+      "theme": "Biotech",
+      "source": "universe"
+    },
+    "AMAT": {
+      "sector_etf": "SMH",
+      "broad_sector": "XLK",
+      "theme": "Semiconductor Equip",
+      "source": "universe"
+    },
+    "AMD": {
+      "sector_etf": "SMH",
+      "broad_sector": "XLK",
+      "theme": "Semiconductors / AI",
+      "source": "universe"
+    },
+    "AMZN": {
+      "sector_etf": "XLY",
+      "broad_sector": "XLY",
+      "theme": "Big Tech / Cloud",
+      "source": "universe"
+    },
+    "ANET": {
+      "sector_etf": "XLK",
+      "broad_sector": "XLK",
+      "theme": "AI Networking",
+      "source": "universe"
+    },
+    "APO": {
+      "sector_etf": "XLF",
+      "broad_sector": "XLF",
+      "theme": "Alt Asset Mgmt",
+      "source": "universe"
+    },
+    "APP": {
+      "sector_etf": "IGV",
+      "broad_sector": "XLK",
+      "theme": "AI AdTech",
+      "source": "universe"
+    },
+    "ARGX": {
+      "sector_etf": "XBI",
+      "broad_sector": "XLV",
+      "theme": "Biotech",
+      "source": "universe"
+    },
+    "ARM": {
+      "sector_etf": "SMH",
+      "broad_sector": "XLK",
+      "theme": "Semiconductors / IP",
+      "source": "universe"
+    },
+    "ASML": {
+      "sector_etf": "SMH",
+      "broad_sector": "XLK",
+      "theme": "Semiconductor Equip",
+      "source": "universe"
+    },
+    "ASTS": {
+      "sector_etf": "XLC",
+      "broad_sector": "XLC",
+      "theme": "Satellite Comms",
+      "source": "universe"
+    },
+    "AVAV": {
+      "sector_etf": "ITA",
+      "broad_sector": "XLI",
+      "theme": "Defense Drones",
+      "source": "universe"
+    },
+    "AVGO": {
+      "sector_etf": "SMH",
+      "broad_sector": "XLK",
+      "theme": "Semiconductors / AI",
+      "source": "universe"
+    },
+    "AXON": {
+      "sector_etf": "ITA",
+      "broad_sector": "XLI",
+      "theme": "Defense Tech",
+      "source": "universe"
+    },
+    "AXP": {
+      "sector_etf": "XLF",
+      "broad_sector": "XLF",
+      "theme": "Payments",
+      "source": "universe"
+    },
+    "BBAI": {
+      "sector_etf": "BOTZ",
+      "broad_sector": "XLK",
+      "theme": "Defense AI",
+      "source": "universe"
+    },
+    "BKNG": {
+      "sector_etf": "XLY",
+      "broad_sector": "XLY",
+      "theme": "Online Travel",
+      "source": "universe"
+    },
+    "BLDR": {
+      "sector_etf": "ITB",
+      "broad_sector": "XLI",
+      "theme": "Building Products",
+      "source": "universe"
+    },
+    "BLK": {
+      "sector_etf": "XLF",
+      "broad_sector": "XLF",
+      "theme": "Asset Mgmt",
+      "source": "universe"
+    },
+    "BOOT": {
+      "sector_etf": "XRT",
+      "broad_sector": "XLY",
+      "theme": "Specialty Retail",
+      "source": "universe"
+    },
+    "BROS": {
+      "sector_etf": "XLY",
+      "broad_sector": "XLY",
+      "theme": "Beverage Growth",
+      "source": "universe"
+    },
+    "BSX": {
+      "sector_etf": "IHI",
+      "broad_sector": "XLV",
+      "theme": "MedTech",
+      "source": "universe"
+    },
+    "CAT": {
+      "sector_etf": "XLI",
+      "broad_sector": "XLI",
+      "theme": "Heavy Machinery",
+      "source": "universe"
+    },
+    "CAVA": {
+      "sector_etf": "XLY",
+      "broad_sector": "XLY",
+      "theme": "Fast Casual",
+      "source": "universe"
+    },
+    "CCJ": {
+      "sector_etf": "URA",
+      "broad_sector": "XLE",
+      "theme": "Uranium",
+      "source": "universe"
+    },
+    "CEG": {
+      "sector_etf": "URA",
+      "broad_sector": "XLU",
+      "theme": "Nuclear Power",
+      "source": "universe"
+    },
+    "CIEN": {
+      "sector_etf": "XLK",
+      "broad_sector": "XLK",
+      "theme": "Optical Networking",
+      "source": "universe"
+    },
+    "CIFR": {
+      "sector_etf": "IBIT",
+      "broad_sector": "XLK",
+      "theme": "BTC / AI HPC",
+      "source": "universe"
+    },
+    "CLS": {
+      "sector_etf": "XLK",
+      "broad_sector": "XLK",
+      "theme": "AI Hardware EMS",
+      "source": "universe"
+    },
+    "CLSK": {
+      "sector_etf": "IBIT",
+      "broad_sector": "XLK",
+      "theme": "Bitcoin Miner",
+      "source": "universe"
+    },
+    "COHR": {
+      "sector_etf": "SMH",
+      "broad_sector": "XLK",
+      "theme": "Optical Networking",
+      "source": "universe"
+    },
+    "COIN": {
+      "sector_etf": "FINX",
+      "broad_sector": "XLF",
+      "theme": "Crypto Exchange",
+      "source": "universe"
+    },
+    "CORZ": {
+      "sector_etf": "IBIT",
+      "broad_sector": "XLK",
+      "theme": "BTC / AI HPC",
+      "source": "universe"
+    },
+    "COST": {
+      "sector_etf": "XLP",
+      "broad_sector": "XLP",
+      "theme": "Retail Club",
+      "source": "universe"
+    },
+    "CRDO": {
+      "sector_etf": "SMH",
+      "broad_sector": "XLK",
+      "theme": "AI Connectivity",
+      "source": "universe"
+    },
+    "CRM": {
+      "sector_etf": "IGV",
+      "broad_sector": "XLK",
+      "theme": "Enterprise SaaS",
+      "source": "universe"
+    },
+    "CRWD": {
+      "sector_etf": "CIBR",
+      "broad_sector": "XLK",
+      "theme": "Cybersecurity",
+      "source": "universe"
+    },
+    "CVNA": {
+      "sector_etf": "XRT",
+      "broad_sector": "XLY",
+      "theme": "Auto Retail",
+      "source": "universe"
+    },
+    "CVX": {
+      "sector_etf": "XLE",
+      "broad_sector": "XLE",
+      "theme": "Integrated Oil",
+      "source": "universe"
+    },
+    "CYBR": {
+      "sector_etf": "CIBR",
+      "broad_sector": "XLK",
+      "theme": "Cybersecurity",
+      "source": "universe"
+    },
+    "DASH": {
+      "sector_etf": "FDN",
+      "broad_sector": "XLY",
+      "theme": "Delivery",
+      "source": "universe"
+    },
+    "DDOG": {
+      "sector_etf": "SKYY",
+      "broad_sector": "XLK",
+      "theme": "Cloud Observability",
+      "source": "universe"
+    },
+    "DECK": {
+      "sector_etf": "XLY",
+      "broad_sector": "XLY",
+      "theme": "Footwear Growth",
+      "source": "universe"
+    },
+    "DHI": {
+      "sector_etf": "ITB",
+      "broad_sector": "XLY",
+      "theme": "Homebuilder",
+      "source": "universe"
+    },
+    "DUOL": {
+      "sector_etf": "FDN",
+      "broad_sector": "XLC",
+      "theme": "Consumer AI",
+      "source": "universe"
+    },
+    "EME": {
+      "sector_etf": "PAVE",
+      "broad_sector": "XLI",
+      "theme": "Mech/Elec Infra",
+      "source": "universe"
+    },
+    "EQT": {
+      "sector_etf": "XLE",
+      "broad_sector": "XLE",
+      "theme": "Natural Gas",
+      "source": "universe"
+    },
+    "ETN": {
+      "sector_etf": "PAVE",
+      "broad_sector": "XLI",
+      "theme": "Electrical Infra",
+      "source": "universe"
+    },
+    "FCX": {
+      "sector_etf": "XME",
+      "broad_sector": "XLB",
+      "theme": "Copper Miner",
+      "source": "universe"
+    },
+    "FIX": {
+      "sector_etf": "PAVE",
+      "broad_sector": "XLI",
+      "theme": "HVAC / Data Center",
+      "source": "universe"
+    },
+    "FN": {
+      "sector_etf": "XLK",
+      "broad_sector": "XLK",
+      "theme": "Optical Mfg",
+      "source": "universe"
+    },
+    "FOUR": {
+      "sector_etf": "FINX",
+      "broad_sector": "XLF",
+      "theme": "Payments",
+      "source": "universe"
+    },
+    "FSLR": {
+      "sector_etf": "TAN",
+      "broad_sector": "XLK",
+      "theme": "Solar Leader",
+      "source": "universe"
+    },
+    "FTNT": {
+      "sector_etf": "CIBR",
+      "broad_sector": "XLK",
+      "theme": "Cybersecurity",
+      "source": "universe"
+    },
+    "FUTU": {
+      "sector_etf": "IAI",
+      "broad_sector": "XLF",
+      "theme": "Online Broker",
+      "source": "universe"
+    },
+    "GE": {
+      "sector_etf": "ITA",
+      "broad_sector": "XLI",
+      "theme": "Aerospace",
+      "source": "universe"
+    },
+    "GEV": {
+      "sector_etf": "PAVE",
+      "broad_sector": "XLI",
+      "theme": "Grid / Power",
+      "source": "universe"
+    },
+    "GLBE": {
+      "sector_etf": "FDN",
+      "broad_sector": "XLY",
+      "theme": "Cross-Border E-Comm",
+      "source": "universe"
+    },
+    "GOOGL": {
+      "sector_etf": "XLC",
+      "broad_sector": "XLC",
+      "theme": "Big Tech / AI",
+      "source": "universe"
+    },
+    "GS": {
+      "sector_etf": "IAI",
+      "broad_sector": "XLF",
+      "theme": "Investment Bank",
+      "source": "universe"
+    },
+    "HALO": {
+      "sector_etf": "XBI",
+      "broad_sector": "XLV",
+      "theme": "Biotech",
+      "source": "universe"
+    },
+    "HIMS": {
+      "sector_etf": "XLV",
+      "broad_sector": "XLV",
+      "theme": "Telehealth",
+      "source": "universe"
+    },
+    "HOOD": {
+      "sector_etf": "IAI",
+      "broad_sector": "XLF",
+      "theme": "Retail Broker",
+      "source": "universe"
+    },
+    "HUBS": {
+      "sector_etf": "IGV",
+      "broad_sector": "XLK",
+      "theme": "SaaS",
+      "source": "universe"
+    },
+    "HWM": {
+      "sector_etf": "ITA",
+      "broad_sector": "XLI",
+      "theme": "Aerospace",
+      "source": "universe"
+    },
+    "IBKR": {
+      "sector_etf": "IAI",
+      "broad_sector": "XLF",
+      "theme": "Electronic Broker",
+      "source": "universe"
+    },
+    "IESC": {
+      "sector_etf": "PAVE",
+      "broad_sector": "XLI",
+      "theme": "Electrical Infra",
+      "source": "universe"
+    },
+    "INSM": {
+      "sector_etf": "XBI",
+      "broad_sector": "XLV",
+      "theme": "Biotech",
+      "source": "universe"
+    },
+    "IONQ": {
+      "sector_etf": "AIQ",
+      "broad_sector": "XLK",
+      "theme": "Quantum Computing",
+      "source": "universe"
+    },
+    "IOT": {
+      "sector_etf": "IGV",
+      "broad_sector": "XLK",
+      "theme": "Industrial IoT SaaS",
+      "source": "universe"
+    },
+    "IREN": {
+      "sector_etf": "IBIT",
+      "broad_sector": "XLK",
+      "theme": "BTC / AI HPC",
+      "source": "universe"
+    },
+    "ISRG": {
+      "sector_etf": "IHI",
+      "broad_sector": "XLV",
+      "theme": "Surgical Robotics",
+      "source": "universe"
+    },
+    "JOBY": {
+      "sector_etf": "ITA",
+      "broad_sector": "XLI",
+      "theme": "eVTOL Aviation",
+      "source": "universe"
+    },
+    "JPM": {
+      "sector_etf": "XLF",
+      "broad_sector": "XLF",
+      "theme": "Money Center Bank",
+      "source": "universe"
+    },
+    "KGC": {
+      "sector_etf": "GDX",
+      "broad_sector": "XLB",
+      "theme": "Gold Miner",
+      "source": "universe"
+    },
+    "KKR": {
+      "sector_etf": "XLF",
+      "broad_sector": "XLF",
+      "theme": "Alt Asset Mgmt",
+      "source": "universe"
+    },
+    "KLAC": {
+      "sector_etf": "SMH",
+      "broad_sector": "XLK",
+      "theme": "Semiconductor Equip",
+      "source": "universe"
+    },
+    "KTOS": {
+      "sector_etf": "ITA",
+      "broad_sector": "XLI",
+      "theme": "Defense Drones",
+      "source": "universe"
+    },
+    "LEN": {
+      "sector_etf": "ITB",
+      "broad_sector": "XLY",
+      "theme": "Homebuilder",
+      "source": "universe"
+    },
+    "LITE": {
+      "sector_etf": "SMH",
+      "broad_sector": "XLK",
+      "theme": "Optical / AI",
+      "source": "universe"
+    },
+    "LLY": {
+      "sector_etf": "XLV",
+      "broad_sector": "XLV",
+      "theme": "GLP-1 Pharma",
+      "source": "universe"
+    },
+    "LMT": {
+      "sector_etf": "ITA",
+      "broad_sector": "XLI",
+      "theme": "Defense",
+      "source": "universe"
+    },
+    "LNG": {
+      "sector_etf": "XLE",
+      "broad_sector": "XLE",
+      "theme": "LNG Export",
+      "source": "universe"
+    },
+    "LRCX": {
+      "sector_etf": "SMH",
+      "broad_sector": "XLK",
+      "theme": "Semiconductor Equip",
+      "source": "universe"
+    },
+    "LUNR": {
+      "sector_etf": "ITA",
+      "broad_sector": "XLI",
+      "theme": "Space Infra",
+      "source": "universe"
+    },
+    "MARA": {
+      "sector_etf": "IBIT",
+      "broad_sector": "XLK",
+      "theme": "Bitcoin Miner",
+      "source": "universe"
+    },
+    "MELI": {
+      "sector_etf": "FDN",
+      "broad_sector": "XLY",
+      "theme": "LatAm E-Comm",
+      "source": "universe"
+    },
+    "META": {
+      "sector_etf": "XLC",
+      "broad_sector": "XLC",
+      "theme": "Big Tech / AI",
+      "source": "universe"
+    },
+    "MNDY": {
+      "sector_etf": "IGV",
+      "broad_sector": "XLK",
+      "theme": "SaaS",
+      "source": "universe"
+    },
+    "MOD": {
+      "sector_etf": "PAVE",
+      "broad_sector": "XLI",
+      "theme": "Data Center Cooling",
+      "source": "universe"
+    },
+    "MPWR": {
+      "sector_etf": "SMH",
+      "broad_sector": "XLK",
+      "theme": "Power Semis",
+      "source": "universe"
+    },
+    "MRVL": {
+      "sector_etf": "SMH",
+      "broad_sector": "XLK",
+      "theme": "Semiconductors / Optical",
+      "source": "universe"
+    },
+    "MS": {
+      "sector_etf": "IAI",
+      "broad_sector": "XLF",
+      "theme": "Investment Bank",
+      "source": "universe"
+    },
+    "MSFT": {
+      "sector_etf": "XLK",
+      "broad_sector": "XLK",
+      "theme": "Big Tech / Cloud",
+      "source": "universe"
+    },
+    "MSTR": {
+      "sector_etf": "IBIT",
+      "broad_sector": "XLK",
+      "theme": "Bitcoin Proxy",
+      "source": "universe"
+    },
+    "MU": {
+      "sector_etf": "SMH",
+      "broad_sector": "XLK",
+      "theme": "Memory / HBM",
+      "source": "universe"
+    },
+    "NBIS": {
+      "sector_etf": "SKYY",
+      "broad_sector": "XLK",
+      "theme": "AI Cloud Infra",
+      "source": "universe"
+    },
+    "NEM": {
+      "sector_etf": "GDX",
+      "broad_sector": "XLB",
+      "theme": "Gold Miner",
+      "source": "universe"
+    },
+    "NET": {
+      "sector_etf": "SKYY",
+      "broad_sector": "XLK",
+      "theme": "Cloud / Edge",
+      "source": "universe"
+    },
+    "NFLX": {
+      "sector_etf": "XLC",
+      "broad_sector": "XLC",
+      "theme": "Streaming",
+      "source": "universe"
+    },
+    "NOW": {
+      "sector_etf": "IGV",
+      "broad_sector": "XLK",
+      "theme": "Enterprise SaaS",
+      "source": "universe"
+    },
+    "NRG": {
+      "sector_etf": "XLU",
+      "broad_sector": "XLU",
+      "theme": "Power Utility",
+      "source": "universe"
+    },
+    "NTRA": {
+      "sector_etf": "XBI",
+      "broad_sector": "XLV",
+      "theme": "Diagnostics",
+      "source": "universe"
+    },
+    "NU": {
+      "sector_etf": "FINX",
+      "broad_sector": "XLF",
+      "theme": "Digital Banking",
+      "source": "universe"
+    },
+    "NVDA": {
+      "sector_etf": "SMH",
+      "broad_sector": "XLK",
+      "theme": "Semiconductors / AI",
+      "source": "universe"
+    },
+    "OKE": {
+      "sector_etf": "XLE",
+      "broad_sector": "XLE",
+      "theme": "Energy Infra",
+      "source": "universe"
+    },
+    "OKLO": {
+      "sector_etf": "URA",
+      "broad_sector": "XLU",
+      "theme": "SMR Nuclear",
+      "source": "universe"
+    },
+    "ONON": {
+      "sector_etf": "XLY",
+      "broad_sector": "XLY",
+      "theme": "Footwear Growth",
+      "source": "universe"
+    },
+    "ORCL": {
+      "sector_etf": "IGV",
+      "broad_sector": "XLK",
+      "theme": "Cloud Infra",
+      "source": "universe"
+    },
+    "OSCR": {
+      "sector_etf": "XLV",
+      "broad_sector": "XLV",
+      "theme": "InsurTech Health",
+      "source": "universe"
+    },
+    "PANW": {
+      "sector_etf": "CIBR",
+      "broad_sector": "XLK",
+      "theme": "Cybersecurity",
+      "source": "universe"
+    },
+    "PATH": {
+      "sector_etf": "BOTZ",
+      "broad_sector": "XLK",
+      "theme": "Automation AI",
+      "source": "universe"
+    },
+    "PCVX": {
+      "sector_etf": "XBI",
+      "broad_sector": "XLV",
+      "theme": "Vaccines Biotech",
+      "source": "universe"
+    },
+    "PGR": {
+      "sector_etf": "XLF",
+      "broad_sector": "XLF",
+      "theme": "Insurance",
+      "source": "universe"
+    },
+    "PHM": {
+      "sector_etf": "ITB",
+      "broad_sector": "XLY",
+      "theme": "Homebuilder",
+      "source": "universe"
+    },
+    "PL": {
+      "sector_etf": "ITA",
+      "broad_sector": "XLI",
+      "theme": "Earth Observation",
+      "source": "universe"
+    },
+    "PLTR": {
+      "sector_etf": "IGV",
+      "broad_sector": "XLK",
+      "theme": "AI Software",
+      "source": "universe"
+    },
+    "PODD": {
+      "sector_etf": "IHI",
+      "broad_sector": "XLV",
+      "theme": "MedTech",
+      "source": "universe"
+    },
+    "PRIM": {
+      "sector_etf": "PAVE",
+      "broad_sector": "XLI",
+      "theme": "Power & Grid",
+      "source": "universe"
+    },
+    "PWR": {
+      "sector_etf": "PAVE",
+      "broad_sector": "XLI",
+      "theme": "Grid Infra",
+      "source": "universe"
+    },
+    "QBTS": {
+      "sector_etf": "AIQ",
+      "broad_sector": "XLK",
+      "theme": "Quantum Computing",
+      "source": "universe"
+    },
+    "RBLX": {
+      "sector_etf": "XLC",
+      "broad_sector": "XLC",
+      "theme": "Gaming",
+      "source": "universe"
+    },
+    "RCAT": {
+      "sector_etf": "ITA",
+      "broad_sector": "XLI",
+      "theme": "Defense Drones",
+      "source": "universe"
+    },
+    "RDDT": {
+      "sector_etf": "FDN",
+      "broad_sector": "XLC",
+      "theme": "Social / AI Data",
+      "source": "universe"
+    },
+    "RGTI": {
+      "sector_etf": "AIQ",
+      "broad_sector": "XLK",
+      "theme": "Quantum Computing",
+      "source": "universe"
+    },
+    "RKLB": {
+      "sector_etf": "ITA",
+      "broad_sector": "XLI",
+      "theme": "Space",
+      "source": "universe"
+    },
+    "RTX": {
+      "sector_etf": "ITA",
+      "broad_sector": "XLI",
+      "theme": "Aerospace & Defense",
+      "source": "universe"
+    },
+    "RXRX": {
+      "sector_etf": "XBI",
+      "broad_sector": "XLV",
+      "theme": "AI Biotech",
+      "source": "universe"
+    },
+    "SCCO": {
+      "sector_etf": "XME",
+      "broad_sector": "XLB",
+      "theme": "Copper Miner",
+      "source": "universe"
+    },
+    "SE": {
+      "sector_etf": "FDN",
+      "broad_sector": "XLC",
+      "theme": "SEA Tech",
+      "source": "universe"
+    },
+    "SHOP": {
+      "sector_etf": "FDN",
+      "broad_sector": "XLK",
+      "theme": "E-Commerce",
+      "source": "universe"
+    },
+    "SMCI": {
+      "sector_etf": "XLK",
+      "broad_sector": "XLK",
+      "theme": "AI Servers",
+      "source": "universe"
+    },
+    "SMMT": {
+      "sector_etf": "XBI",
+      "broad_sector": "XLV",
+      "theme": "Oncology Biotech",
+      "source": "universe"
+    },
+    "SMR": {
+      "sector_etf": "URA",
+      "broad_sector": "XLU",
+      "theme": "SMR Nuclear",
+      "source": "universe"
+    },
+    "SNOW": {
+      "sector_etf": "SKYY",
+      "broad_sector": "XLK",
+      "theme": "Cloud Data",
+      "source": "universe"
+    },
+    "SOFI": {
+      "sector_etf": "FINX",
+      "broad_sector": "XLF",
+      "theme": "FinTech",
+      "source": "universe"
+    },
+    "SOUN": {
+      "sector_etf": "BOTZ",
+      "broad_sector": "XLK",
+      "theme": "Voice AI",
+      "source": "universe"
+    },
+    "SPOT": {
+      "sector_etf": "XLC",
+      "broad_sector": "XLC",
+      "theme": "Streaming",
+      "source": "universe"
+    },
+    "STRL": {
+      "sector_etf": "PAVE",
+      "broad_sector": "XLI",
+      "theme": "E-Infrastructure",
+      "source": "universe"
+    },
+    "SYNA": {
+      "sector_etf": "SMH",
+      "broad_sector": "XLK",
+      "theme": "Edge AI Semis",
+      "source": "universe"
+    },
+    "TDG": {
+      "sector_etf": "ITA",
+      "broad_sector": "XLI",
+      "theme": "Aerospace",
+      "source": "universe"
+    },
+    "TEM": {
+      "sector_etf": "XBI",
+      "broad_sector": "XLV",
+      "theme": "AI Precision Med",
+      "source": "universe"
+    },
+    "TLN": {
+      "sector_etf": "XLU",
+      "broad_sector": "XLU",
+      "theme": "AI Data Center Power",
+      "source": "universe"
+    },
+    "TMDX": {
+      "sector_etf": "IHI",
+      "broad_sector": "XLV",
+      "theme": "MedTech",
+      "source": "universe"
+    },
+    "TOST": {
+      "sector_etf": "FINX",
+      "broad_sector": "XLF",
+      "theme": "Restaurant FinTech",
+      "source": "universe"
+    },
+    "TPL": {
+      "sector_etf": "XLE",
+      "broad_sector": "XLE",
+      "theme": "Energy Royalties",
+      "source": "universe"
+    },
+    "TRGP": {
+      "sector_etf": "XLE",
+      "broad_sector": "XLE",
+      "theme": "Midstream Energy",
+      "source": "universe"
+    },
+    "TSLA": {
+      "sector_etf": "XLY",
+      "broad_sector": "XLY",
+      "theme": "EV / Robotics",
+      "source": "universe"
+    },
+    "TSM": {
+      "sector_etf": "SMH",
+      "broad_sector": "XLK",
+      "theme": "Semiconductors / Foundry",
+      "source": "universe"
+    },
+    "TT": {
+      "sector_etf": "PAVE",
+      "broad_sector": "XLI",
+      "theme": "Thermal / HVAC",
+      "source": "universe"
+    },
+    "TTWO": {
+      "sector_etf": "XLC",
+      "broad_sector": "XLC",
+      "theme": "Gaming",
+      "source": "universe"
+    },
+    "UBER": {
+      "sector_etf": "XLI",
+      "broad_sector": "XLI",
+      "theme": "Mobility",
+      "source": "universe"
+    },
+    "UEC": {
+      "sector_etf": "URA",
+      "broad_sector": "XLE",
+      "theme": "Uranium",
+      "source": "universe"
+    },
+    "UPST": {
+      "sector_etf": "FINX",
+      "broad_sector": "XLF",
+      "theme": "AI Lending",
+      "source": "universe"
+    },
+    "URI": {
+      "sector_etf": "PAVE",
+      "broad_sector": "XLI",
+      "theme": "Equipment Rental",
+      "source": "universe"
+    },
+    "VKTX": {
+      "sector_etf": "XBI",
+      "broad_sector": "XLV",
+      "theme": "GLP-1 Biotech",
+      "source": "universe"
+    },
+    "VRT": {
+      "sector_etf": "XLI",
+      "broad_sector": "XLI",
+      "theme": "AI Data Center Power",
+      "source": "universe"
+    },
+    "VRTX": {
+      "sector_etf": "IBB",
+      "broad_sector": "XLV",
+      "theme": "Biotech",
+      "source": "universe"
+    },
+    "VST": {
+      "sector_etf": "XLU",
+      "broad_sector": "XLU",
+      "theme": "AI Power Utility",
+      "source": "universe"
+    },
+    "WING": {
+      "sector_etf": "XLY",
+      "broad_sector": "XLY",
+      "theme": "Fast Casual",
+      "source": "universe"
+    },
+    "WMT": {
+      "sector_etf": "XLP",
+      "broad_sector": "XLP",
+      "theme": "Retail Giant",
+      "source": "universe"
+    },
+    "WPM": {
+      "sector_etf": "GDX",
+      "broad_sector": "XLB",
+      "theme": "Precious Metals",
+      "source": "universe"
+    },
+    "WULF": {
+      "sector_etf": "IBIT",
+      "broad_sector": "XLK",
+      "theme": "BTC / AI HPC",
+      "source": "universe"
+    },
+    "XOM": {
+      "sector_etf": "XLE",
+      "broad_sector": "XLE",
+      "theme": "Integrated Oil",
+      "source": "universe"
+    },
+    "XYZ": {
+      "sector_etf": "FINX",
+      "broad_sector": "XLF",
+      "theme": "FinTech",
+      "source": "universe"
+    },
+    "ZS": {
+      "sector_etf": "CIBR",
+      "broad_sector": "XLK",
+      "theme": "Cybersecurity",
+      "source": "universe"
+    },
+    "AVPT": {
+      "sector": "Technology",
+      "industry": "Software - Infrastructure",
+      "source": "finviz"
+    },
+    "APWC": {
+      "sector": "Industrials",
+      "industry": "Electrical Equipment & Parts",
+      "source": "finviz"
+    },
+    "ATEN": {
+      "sector": "Technology",
+      "industry": "Software - Infrastructure",
+      "source": "finviz"
+    },
+    "ALLT": {
+      "sector": "Technology",
+      "industry": "Software - Infrastructure",
+      "source": "finviz"
+    },
+    "AKAN": {
+      "sector": "Healthcare",
+      "industry": "Drug Manufacturers - Specialty & Generic",
+      "source": "finviz"
+    },
+    "BB": {
+      "sector": "Technology",
+      "industry": "Software - Infrastructure",
+      "source": "finviz"
+    },
+    "CDT": {
+      "sector": "Healthcare",
+      "industry": "Biotechnology",
+      "source": "finviz"
+    },
+    "CHKP": {
+      "sector": "Technology",
+      "industry": "Software - Infrastructure",
+      "source": "finviz"
+    },
+    "CRAC": {
+      "sector": "Financial",
+      "industry": "Shell Companies",
+      "source": "finviz"
+    },
+    "CSCO": {
+      "sector": "Technology",
+      "industry": "Communication Equipment",
+      "source": "finviz"
+    },
+    "DFLI": {
+      "sector": "Industrials",
+      "industry": "Electrical Equipment & Parts",
+      "source": "finviz"
+    },
+    "CVLT": {
+      "sector": "Technology",
+      "industry": "Software - Application",
+      "source": "finviz"
+    },
+    "DT": {
+      "sector": "Technology",
+      "industry": "Software - Application",
+      "source": "finviz"
+    },
+    "GCTS": {
+      "sector": "Technology",
+      "industry": "Semiconductors",
+      "source": "finviz"
+    },
+    "ESTC": {
+      "sector": "Technology",
+      "industry": "Software - Application",
+      "source": "finviz"
+    },
+    "FROG": {
+      "sector": "Technology",
+      "industry": "Software - Application",
+      "source": "finviz"
+    },
+    "FFIV": {
+      "sector": "Technology",
+      "industry": "Software - Infrastructure",
+      "source": "finviz"
+    },
+    "GEN": {
+      "sector": "Technology",
+      "industry": "Software - Infrastructure",
+      "source": "finviz"
+    },
+    "GTLB": {
+      "sector": "Technology",
+      "industry": "Software - Infrastructure",
+      "source": "finviz"
+    },
+    "JLHL": {
+      "sector": "Industrials",
+      "industry": "Building Products & Equipment",
+      "source": "finviz"
+    },
+    "JWEL": {
+      "sector": "Consumer Cyclical",
+      "industry": "Internet Retail",
+      "source": "finviz"
+    },
+    "NTAP": {
+      "sector": "Technology",
+      "industry": "Software - Infrastructure",
+      "source": "finviz"
+    },
+    "LSCC": {
+      "sector": "Technology",
+      "industry": "Semiconductors",
+      "source": "finviz"
+    },
+    "NTSK": {
+      "sector": "Technology",
+      "industry": "Software - Infrastructure",
+      "source": "finviz"
+    },
+    "NWCL": {
+      "sector": "Industrials",
+      "industry": "Specialty Industrial Machinery",
+      "source": "finviz"
+    },
+    "OKTA": {
+      "sector": "Technology",
+      "industry": "Software - Infrastructure",
+      "source": "finviz"
+    },
+    "P": {
+      "sector": "Technology",
+      "industry": "Computer Hardware",
+      "source": "finviz"
+    },
+    "RBRK": {
+      "sector": "Technology",
+      "industry": "Software - Infrastructure",
+      "source": "finviz"
+    },
+    "QLYS": {
+      "sector": "Technology",
+      "industry": "Software - Infrastructure",
+      "source": "finviz"
+    },
+    "RDWR": {
+      "sector": "Technology",
+      "industry": "Software - Infrastructure",
+      "source": "finviz"
+    },
+    "S": {
+      "sector": "Technology",
+      "industry": "Software - Infrastructure",
+      "source": "finviz"
+    },
+    "SGLY": {
+      "sector": "Industrials",
+      "industry": "Integrated Freight & Logistics",
+      "source": "finviz"
+    },
+    "SAIL": {
+      "sector": "Technology",
+      "industry": "Software - Infrastructure",
+      "source": "finviz"
+    },
+    "WXM": {
+      "sector": "Industrials",
+      "industry": "Industrial Distribution",
+      "source": "finviz"
+    },
+    "VRAX": {
+      "sector": "Healthcare",
+      "industry": "Biotechnology",
+      "source": "finviz"
+    },
+    "TENB": {
+      "sector": "Technology",
+      "industry": "Software - Infrastructure",
+      "source": "finviz"
+    },
+    "TXN": {
+      "sector": "Technology",
+      "industry": "Semiconductors",
+      "source": "finviz"
+    }
+  }
+}

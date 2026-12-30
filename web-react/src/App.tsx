@@ -21,6 +21,8 @@ import { MAIN_TAB_ORDER, resolveMainNavTabs } from './lib/navTabs';
 import { EV_EASE, layoutSpring, motionDuration } from './lib/uiMotion';
 import { applyLiveQuotesToData } from './lib/liveQuotes';
 import { computeUsMarketSession, defaultAccountConfig, fmtHktTime } from './lib/risk';
+import { lookupSymbolPlan } from './lib/symbolPlan';
+import { emptyCalcDraft, guidePrices, loadTradeRecords, type CalcDraft } from './lib/tradeRecord';
 import { useLiveQuoteEngine } from './hooks/useLiveQuoteEngine';
 import { saveQuoteSettings } from './lib/quoteSettings';
 import type {
@@ -103,7 +105,7 @@ export default function App() {
   });
   const [trades, setTrades] = useState<TradeRecord[]>(() => {
     try {
-      return JSON.parse(localStorage.getItem('ev_react_trades') || '[]');
+      return loadTradeRecords(localStorage.getItem('ev_react_trades'));
     } catch {
       return [];
     }
@@ -133,12 +135,7 @@ export default function App() {
     en: string;
     undoTrade?: TradeRecord;
   } | null>(null);
-  const [calcDraft, setCalcDraft] = useState({
-    symbol: '',
-    engine: 'VCP_SWING',
-    entry: '',
-    stop: '',
-  });
+  const [calcDraft, setCalcDraft] = useState<CalcDraft>(emptyCalcDraft);
   const gearRef = useRef<HTMLDivElement | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
@@ -419,16 +416,34 @@ export default function App() {
   };
 
   const handleSendToCalc = (sym: string, engine: string, entry: number, stop: number) => {
+    const live = Number(liveQuotes[String(sym).toUpperCase()]?.price);
+    const plan = lookupSymbolPlan(effectiveData, sym, Number.isFinite(live) && live > 0 ? live : null);
+    const price = plan.price ?? Number(entry);
+    const stopPx = Number(stop);
+    const guides = guidePrices(price, stopPx);
     setCalcDraft({
       symbol: sym,
       engine,
-      entry: Number(entry).toFixed(2),
-      stop: Number(stop).toFixed(2),
+      entry: Number(price).toFixed(2),
+      stop: stopPx.toFixed(2),
+      shares: '',
+      target1r:
+        plan.target1r != null
+          ? plan.target1r.toFixed(2)
+          : guides
+            ? guides.target1r.toFixed(2)
+            : '',
+      target2r:
+        plan.target2r != null
+          ? plan.target2r.toFixed(2)
+          : guides
+            ? guides.target2r.toFixed(2)
+            : '',
     });
     setActiveTab('track');
     showToast(
-      `已帶入 ${sym} 進場與止損價至風險算倉器`,
-      `Loaded ${sym} entry & stop into Risk Sizer`
+      `已帶入 ${sym} 當刻股價、止蝕與 1R/2R 至記錄工具`,
+      `Loaded ${sym} price, stop, and 1R/2R into the record tool`
     );
   };
 
@@ -949,6 +964,7 @@ export default function App() {
                   trades={trades}
                   calcDraft={calcDraft}
                   onChangeDraft={setCalcDraft}
+                  liveQuotes={liveQuotes}
                   onAddTrade={handleAddTrade}
                   onMoveBe={handleMoveBe}
                   onDeleteTrade={handleDeleteTrade}

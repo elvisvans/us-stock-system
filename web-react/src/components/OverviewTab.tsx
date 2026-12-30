@@ -7,9 +7,11 @@ import { MarketWidthPanel } from './ui/MarketWidthPanel';
 import { SlidingNumber } from './ui/SlidingNumber';
 import { TickPrice } from './ui/TickPrice';
 import { VisualTradePlanBar } from './ui/VisualTradePlanBar';
+import { SectorLine } from './ui/SectorLine';
 import { WatchlistStar } from './ui/WatchlistStar';
 import { loc, tr } from '../lib/i18n';
 import { resolvePullbackBuys } from '../lib/martinLuk';
+import { buildSectorLookup, resolveSectorLabel } from '../lib/sectorLabel';
 import { fmtCompactUsd } from '../lib/risk';
 import { EV_EASE, layoutSpring, motionDuration } from '../lib/uiMotion';
 import type {
@@ -132,6 +134,7 @@ export function OverviewTab({
   const bo = data.buy_opportunities || {};
   const traps: any[] = bo.avoid_traps || [];
   const pullbackBuys = useMemo(() => resolvePullbackBuys(data), [data]);
+  const sectorLookup = useMemo(() => buildSectorLookup(data), [data]);
   const allOpportunities: BuyPick[] = useMemo(() => {
     const merged: BuyPick[] = [];
     const seen = new Set<string>();
@@ -427,6 +430,16 @@ export function OverviewTab({
               const starred = watchlist.includes(p.symbol);
               const target1 = p.target_1_5r != null ? p.target_1_5r : p.target_2r;
               const rsRank = pickRsRank(p);
+              const sector = resolveSectorLabel(lang, sectorLookup, {
+                symbol: p.symbol,
+                engineType: p.engine_type,
+                name: p.name,
+                sectorTag: p.sector_tag,
+                sectorEtf: p.sector_etf,
+                broadSector: p.broad_sector,
+                sectorName: p.sector_name,
+                industry: p.industry,
+              });
               const dollarVolM = pickDollarVolM(p);
 
               return (
@@ -472,6 +485,9 @@ export function OverviewTab({
                         <p className="mt-1 truncate text-[13px] text-[#5c6a63]">
                           {loc(lang, p.name)} · {meta.horizon}
                         </p>
+                        <div className="mt-1">
+                          <SectorLine lang={lang} label={sector} />
+                        </div>
                         {(rsRank != null || dollarVolM != null) && (
                           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                             {rsRank != null && (
@@ -567,11 +583,7 @@ export function OverviewTab({
                   </div>
 
                   {/* Card Footer */}
-                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[rgba(36,56,46,0.10)] pt-3">
-                    <span className="text-[13px] tabular-nums text-[#5c6a63]">
-                      {loc(lang, p.sector_tag || '')}
-                    </span>
-
+                  <div className="mt-3 flex flex-wrap items-center justify-end gap-2 border-t border-[rgba(36,56,46,0.10)] pt-3">
                     <div className="flex flex-wrap items-center gap-2">
                       <button
                         type="button"
