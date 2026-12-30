@@ -7,26 +7,42 @@ on:
   repository_dispatch:
     types: [hourly-scan]
   schedule:
-    # Target a practical ~15 minute cadence. GitHub scheduled workflows are
-    # best-effort: they can start hours late, and queued runs may be dropped.
-    # Minutes 7/22/37/52 avoid the :00/:30 congestion peak. A freshness gate
-    # skips extra scheduled runs so delayed jobs do not stack full scans.
-    # GitHub cannot guarantee a 15-minute clock. For tighter timing, an
-    # external scheduler can still call workflow_dispatch (optional; needs a
-    # PAT stored outside this repo). See README.
-    - cron: "7,22,37,52 * * * *"
+    # Watchdog only. GitHub schedule is best-effort and can start hours late
+    # or drop queued runs. If the scan loop is not running, this restarts it.
+    # The loop itself rescans every 15 minutes, including soon after the open.
+    - cron: "*/15 * * * *"
 
 permissions:
   contents: write
-
-concurrency:
-  group: "live-data-scan"
-  cancel-in-progress: false
+  actions: write
 
 jobs:
-  hourly-scan:
+  restart-scan-loop:
+    if: github.event_name == 'schedule'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
+    steps:
+      - name: Restart the scan loop only when it is not already running
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          loops=$(gh run list --workflow hourly_scan.yml --limit 30 --json status,event \
+            --jq '[.[] | select((.status=="in_progress" or .status=="queued" or .status=="pending") and .event!="schedule")] | length')
+          if [ "${loops}" -gt 0 ]; then
+            echo "Scan loop already running or queued; watchdog exits."
+            exit 0
+          fi
+          echo "No scan loop is active; starting one."
+          gh workflow run hourly_scan.yml --ref main
+
+  hourly-scan:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    concurrency:
+      group: "live-data-scan"
+      cancel-in-progress: false
     steps:
       - name: Checkout main
         uses: actions/checkout@v4
@@ -37,74 +53,81 @@ jobs:
           python-version: "3.12"
           cache: "pip"
 
-      - name: Restore live-data snapshot metadata
-        run: |
-          mkdir -p /tmp/live-data
-          if git fetch origin live-data --depth=1 2>/dev/null; then
-            git show origin/live-data:manifest.json > /tmp/live-data/manifest.json 2>/dev/null || true
-            git show origin/live-data:scan_history.json > /tmp/prev_history.json 2>/dev/null || true
-            git show origin/live-data:signal_ledger.json > /tmp/prev_ledger.json 2>/dev/null || true
-          fi
-
-      - name: Skip extra scheduled scans when live-data is still fresh
-        id: gate
-        run: |
-          python scan_schedule_gate.py \
-            --event "${{ github.event_name }}" \
-            --manifest /tmp/live-data/manifest.json \
-            --history /tmp/prev_history.json \
-            --min-interval-minutes 15 \
-            --github-output "$GITHUB_OUTPUT"
-
       - name: Install dependencies
-        if: steps.gate.outputs.should_scan == 'true'
         run: pip install -r requirements.txt
 
-      - name: Run Full 3-Engine Market Scan + Macro Desk + Buy Signals
-        if: steps.gate.outputs.should_scan == 'true'
+      - name: Rescan on the 15-minute interval while this job stays alive
         env:
           FUTU_APP_KEY: ${{ secrets.FUTU_APP_KEY }}
           FUTU_PRIVATE_KEY: ${{ secrets.FUTU_PRIVATE_KEY }}
-        run: |
-          python cli.py scan-all --expand-finviz --force
-
-      - name: Build live-data JSON bundle with heartbeat log and signal audit ledger
-        if: steps.gate.outputs.should_scan == 'true'
-        run: |
-          ARGS="--out _live_data --data-only"
-          if [ -s /tmp/prev_history.json ]; then
-            ARGS="$ARGS --prev-history /tmp/prev_history.json"
-          fi
-          if [ -s /tmp/prev_ledger.json ]; then
-            ARGS="$ARGS --prev-ledger /tmp/prev_ledger.json"
-          fi
-          python build_pages.py $ARGS
-
-      - name: Optional Smart Desk Alerts (Telegram / Discord)
-        if: steps.gate.outputs.should_scan == 'true'
-        env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if [ -s /tmp/prev_history.json ]; then
-            python cli.py notify --prev-history /tmp/prev_history.json || true
-          else
-            python cli.py notify || true
-          fi
+          set -euo pipefail
+          # Stay under the 6-hour job limit, then chain a fresh run.
+          END=$((SECONDS + 21000))
+          FIRST=1
+          SCANNED=0
+          while [ "$SECONDS" -lt "$END" ]; do
+            mkdir -p /tmp/live-data
+            rm -f /tmp/live-data/manifest.json /tmp/prev_history.json /tmp/prev_ledger.json
+            if git fetch origin live-data --depth=1 2>/dev/null; then
+              git show origin/live-data:manifest.json > /tmp/live-data/manifest.json 2>/dev/null || true
+              git show origin/live-data:scan_history.json > /tmp/prev_history.json 2>/dev/null || true
+              git show origin/live-data:signal_ledger.json > /tmp/prev_ledger.json 2>/dev/null || true
+            fi
 
-      - name: Publish instant JSON snapshot to live-data branch
-        if: steps.gate.outputs.should_scan == 'true'
-        run: |
-          cd _live_data
-          git init -b live-data
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add .
-          git commit -m "chore(data): live scan snapshot $(date -u +'%Y-%m-%dT%H:%M:%SZ')"
-          git push --force "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" live-data
+            EVENT="${{ github.event_name }}"
+            if [ "$FIRST" -eq 0 ]; then
+              EVENT="loop"
+            fi
+            GATE=$(python scan_schedule_gate.py \
+              --event "$EVENT" \
+              --manifest /tmp/live-data/manifest.json \
+              --history /tmp/prev_history.json \
+              --min-interval-minutes 15)
+            echo "$GATE"
+            FIRST=0
 
-      - name: Record skipped scheduled scan
-        if: steps.gate.outputs.should_scan != 'true'
+            if echo "$GATE" | grep -q 'should_scan=true'; then
+              python cli.py scan-all --expand-finviz --force
+              ARGS="--out _live_data --data-only"
+              if [ -s /tmp/prev_history.json ]; then
+                ARGS="$ARGS --prev-history /tmp/prev_history.json"
+              fi
+              if [ -s /tmp/prev_ledger.json ]; then
+                ARGS="$ARGS --prev-ledger /tmp/prev_ledger.json"
+              fi
+              python build_pages.py $ARGS
+              if [ -s /tmp/prev_history.json ]; then
+                python cli.py notify --prev-history /tmp/prev_history.json || true
+              else
+                python cli.py notify || true
+              fi
+              (
+                cd _live_data
+                git init -b live-data
+                git config user.name "github-actions[bot]"
+                git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+                git add .
+                git commit -m "chore(data): live scan snapshot $(date -u +'%Y-%m-%dT%H:%M:%SZ')"
+                git push --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" live-data
+              )
+              SCANNED=1
+            else
+              echo "Scan not due yet."
+            fi
+
+            sleep 60
+          done
+          echo "Scan loop finished; scanned=${SCANNED}"
+
+      - name: Chain the next scan loop
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          echo "Skipped scheduled scan: ${{ steps.gate.outputs.reason }}"
+          set -euo pipefail
+          gh workflow run hourly_scan.yml --ref main

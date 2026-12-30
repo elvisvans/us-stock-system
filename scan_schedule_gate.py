@@ -3,10 +3,15 @@
 
 Scheduled workflows on GitHub are best-effort: they can start hours late and
 some queued runs are dropped. This gate keeps a practical ~15 minute cadence
-when GitHub does fire, and skips extra scheduled runs so delayed jobs do not
-stack full-market scans.
+when a scan loop or a late schedule does fire, and skips extra runs so delayed
+jobs do not stack full-market scans.
+
+During the US regular session, a scan is also due as soon as the open arrives
+if the latest published scan is from before 09:30 America/New_York.
 
 Non-schedule events (push, workflow_dispatch, repository_dispatch) always run.
+The in-workflow loop uses event name "loop" and follows the same freshness rules
+as schedule.
 """
 
 from __future__ import annotations
@@ -17,9 +22,13 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional
+from zoneinfo import ZoneInfo
 
 
 DEFAULT_MIN_INTERVAL_MINUTES = 15
+ET_TZ = ZoneInfo("America/New_York")
+# Events that must respect the short interval instead of always scanning.
+GATED_EVENTS = {"schedule", "loop"}
 
 
 def _parse_iso(value: Any) -> Optional[datetime]:
@@ -68,6 +77,33 @@ def latest_published_at(manifest_path: Optional[Path], history_path: Optional[Pa
     return max(stamps) if stamps else None
 
 
+def us_session_code(now: Optional[datetime] = None) -> str:
+    """US equity session in America/New_York. Regular is 09:30–16:00 ET."""
+    current = now or datetime.now(timezone.utc)
+    if current.tzinfo is None:
+        current = current.replace(tzinfo=timezone.utc)
+    local = current.astimezone(ET_TZ)
+    if local.weekday() >= 5:
+        return "CLOSED"
+    mins = local.hour * 60 + local.minute
+    if 570 <= mins < 960:
+        return "REGULAR"
+    if 240 <= mins < 570:
+        return "PRE_MARKET"
+    if 960 <= mins < 1200:
+        return "AFTER_HOURS"
+    return "OVERNIGHT"
+
+
+def regular_open_utc(now: Optional[datetime] = None) -> datetime:
+    current = now or datetime.now(timezone.utc)
+    if current.tzinfo is None:
+        current = current.replace(tzinfo=timezone.utc)
+    local = current.astimezone(ET_TZ)
+    opened = local.replace(hour=9, minute=30, second=0, microsecond=0)
+    return opened.astimezone(timezone.utc)
+
+
 def should_scan(
     event_name: str,
     published_at: Optional[datetime],
@@ -75,12 +111,18 @@ def should_scan(
     min_interval_minutes: int = DEFAULT_MIN_INTERVAL_MINUTES,
 ) -> tuple[bool, str]:
     event = (event_name or "").strip() or "unknown"
-    if event != "schedule":
+    if event not in GATED_EVENTS:
         return True, f"event {event} always scans"
     if published_at is None:
         return True, "no previous live-data timestamp; scheduled scan proceeds"
     current = now or datetime.now(timezone.utc)
-    age_sec = (current - published_at).total_seconds()
+    if current.tzinfo is None:
+        current = current.replace(tzinfo=timezone.utc)
+    published = published_at if published_at.tzinfo else published_at.replace(tzinfo=timezone.utc)
+    session = us_session_code(current)
+    if session == "REGULAR" and published < regular_open_utc(current):
+        return True, "regular session is open and the latest scan is from before 09:30 ET"
+    age_sec = (current - published).total_seconds()
     min_age_sec = max(1, int(min_interval_minutes)) * 60
     if age_sec < min_age_sec:
         remain = int(min_age_sec - age_sec)
