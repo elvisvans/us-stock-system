@@ -35,8 +35,8 @@ python cli.py serve
 本專案採用 **雙軌工作流（UI 與數據分離）** 解決 GitHub Pages 10 分鐘 CDN 快取與部署衝突：
 * **UI 部署**：[.github/workflows/deploy_pages.yml](.github/workflows/deploy_pages.yml) — 僅在程式變動時部署靜態網頁至 GitHub Pages。
 * **全市場掃描**：[.github/workflows/hourly_scan.yml](.github/workflows/hourly_scan.yml) — 掃描 **76 檔 ETF ＋ Yahoo 5 大即時篩選器動態發現（220–280+ 檔全美股）＋ 小盤 SEC 稀釋掃雷 ＋ 🎯 買入機會推薦**，約 **20–35 秒**將最新 JSON 與近 72 筆 `scan_history.json` 心跳紀錄直推 `live-data` 分支。公開頁預設每 2 分鐘檢查並重載已發布資料。
-* **排程目標**：GitHub Actions 以 `7,22,37,52` 分觸發，目標約每 15 分鐘一次。若 `live-data` 仍新於 15 分鐘，排程會跳過，避免重疊全掃。`concurrency` 會讓同時到來的掃描排隊，不會並行覆寫。
-* **GitHub 限制（無法在倉庫內消除）**：GitHub 的 `schedule` 是 best-effort。高負載時可能延遲數小時，也可能直接丟棄排隊中的排程。這不是把 cron 改密就能保證準點。倉庫內不存放 PAT 或其他密鑰。
+* **排程目標**：掃描迴圈在 GitHub Actions 裡持續運行，約每 15 分鐘重算一次分數、推薦與其他掃描結果。美股正規盤 09:30 ET 開盤後，若最新掃描仍是開盤前的結果，會立刻再掃一次，不必等到下一個 15 分鐘。若 `live-data` 仍新於 15 分鐘，迴圈會跳過該次全掃。
+* **GitHub 排程只負責叫醒**：`schedule` 每 15 分鐘檢查掃描迴圈是否還在跑；沒在跑就重新啟動。GitHub 的 `schedule` 仍可能晚到，但開盤後的重算不再只靠某一次準點 cron。倉庫內不存放 PAT 或其他密鑰。即時報價仍由 `live-quotes` 約每 20 秒發布，與掃描迴圈分開。
 
 ### 公開頁更新方式
 1. **盤中即時跳動**：公開頁內建免費 Finnhub Key，也可在設定改貼自己的 [Finnhub API Key](https://finnhub.io/register)。美股正規盤時段（美東 09:30–16:00）以 `wss://ws.finnhub.io` 訂閱畫面上的美股，免費方案上限 **50** 檔；超過的代號改由 Worker 補抓。狀態列會顯示「盤中即時 · Finnhub」。
