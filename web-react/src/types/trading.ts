@@ -67,6 +67,8 @@ export interface TradeRecord {
   discipline_ok: boolean;
   rule_violation?: string;
   notes?: string;
+  target_1r?: number;
+  target_2r?: number;
 }
 
 export interface CryptoQuote {

@@ -1,11 +1,19 @@
-import React, { useId, useMemo, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ArrowUpRight, LineChart, Search, Star, Trash2 } from 'lucide-react';
 import { BentoGrid, BentoGridItem } from './ui/BentoGrid';
 import { DirectionAwareTabs, type DirectionTabItem } from './ui/DirectionAwareTabs';
 import { PillSwitch } from './ui/PillSwitch';
 import { SlidingNumber } from './ui/SlidingNumber';
+import { SectorLine } from './ui/SectorLine';
 import { TickPrice } from './ui/TickPrice';
 import { loc, tr } from '../lib/i18n';
+import { buildSectorLookup, resolveSectorLabel } from '../lib/sectorLabel';
+import { lookupSymbolPlan } from '../lib/symbolPlan';
+import {
+  guidePrices,
+  parsePositiveNumber,
+  type CalcDraft,
+} from '../lib/tradeRecord';
 import {
   computeCappedPositionSize,
   getCandidateDollarVolM,
@@ -15,6 +23,7 @@ import {
 import { fmtCompactUsd, fmtHktShort, fmtPct, fmtUsd } from '../lib/risk';
 import { parseRsRank, sortScreenerByRsDesc } from '../lib/screenerSort';
 import type { ChartInterval, FreshScanItem, Lang, TerminalData, TradeRecord } from '../types/trading';
+import type { LiveQuoteEntry } from '../lib/quoteMerge';
 
 /* =========================================================================
    TAB 3: LIVE PULSE (Direction-Aware Sessions + Macro Calendar)
@@ -334,6 +343,7 @@ export function ScreenerTab({
 
   const ranks: any[] = data.etf_scan?.rankings || [];
   const bySym = useMemo(() => Object.fromEntries(ranks.map((r) => [r.symbol, r])), [ranks]);
+  const sectorLookup = useMemo(() => buildSectorLookup(data), [data]);
   const heatmapItems = useMemo(
     () =>
       HEATMAP_SYMS.map((s) => bySym[s])
@@ -655,6 +665,11 @@ export function ScreenerTab({
                     const t1Pct = entry > 0 ? ((t1r - entry) / entry) * 100 : stopPct;
                     const t2Pct = entry > 0 ? ((t2r - entry) / entry) * 100 : stopPct * 2;
                     const t3Pct = entry > 0 ? ((t3r - entry) / entry) * 100 : stopPct * 3;
+                    const sector = resolveSectorLabel(lang, sectorLookup, {
+                      symbol: c.symbol,
+                      sectorEtf: c.sector_etf,
+                      broadSector: c.broad_sector,
+                    });
                     const tierTextCls =
                       c._tier === 'LEADING'
                         ? 'text-[#178445]'
@@ -677,6 +692,7 @@ export function ScreenerTab({
                           scope="row"
                           className="sticky left-0 z-10 whitespace-nowrap bg-[#fbf8f2] py-2.5 pr-4 text-left font-bold text-[#1c2822]"
                         >
+                          <span className="inline-flex flex-col items-start gap-0.5">
                           <span className="inline-flex items-center gap-1.5">
                             <span translate="no">{c.symbol}</span>
                             <button
@@ -695,6 +711,8 @@ export function ScreenerTab({
                             >
                               15m
                             </button>
+                          </span>
+                          <SectorLine lang={lang} label={sector} compact />
                           </span>
                         </th>
                         <td className="whitespace-nowrap py-2.5 pr-4">
@@ -775,6 +793,13 @@ export function ScreenerTab({
                   : dil.risk_level === 'MEDIUM'
                     ? 'text-[#a16207]'
                     : 'text-[#178445]';
+              const sector = resolveSectorLabel(lang, sectorLookup, {
+                symbol: m.symbol,
+                sectorTag: m.sector_tag,
+                sectorEtf: m.sector_etf,
+                broadSector: m.broad_sector,
+                name: m.company,
+              });
 
               return (
                 <div
@@ -788,6 +813,9 @@ export function ScreenerTab({
                           {m.symbol}
                         </strong>
                         <span className="ml-2 text-[13px] text-[#5c6a63]">{m.company}</span>
+                        <div className="mt-1">
+                          <SectorLine lang={lang} label={sector} compact />
+                        </div>
                       </div>
                       <span className={`shrink-0 text-[12px] font-semibold ${dilTextCls}`}>
                         {tr(lang, '增發風險 ', 'Dilution: ')}
@@ -897,6 +925,7 @@ export function TrackRecordToolsTab({
   trades,
   calcDraft,
   onChangeDraft,
+  liveQuotes,
   onAddTrade,
   onMoveBe,
   onDeleteTrade,
@@ -907,8 +936,9 @@ export function TrackRecordToolsTab({
   riskBudgetUsd: number;
   onChangeRiskBudget: (val: number) => void;
   trades: TradeRecord[];
-  calcDraft: { symbol: string; engine: string; entry: string; stop: string };
-  onChangeDraft: (next: { symbol: string; engine: string; entry: string; stop: string }) => void;
+  calcDraft: CalcDraft;
+  onChangeDraft: (next: CalcDraft) => void;
+  liveQuotes?: Record<string, LiveQuoteEntry>;
   onAddTrade: (t: Omit<TradeRecord, 'id'>) => void;
   onMoveBe: (id: number) => void;
   onDeleteTrade: (id: number) => void;
@@ -916,12 +946,18 @@ export function TrackRecordToolsTab({
   const formId = useId();
   const [notes, setNotes] = useState('');
   const [maxPosPct, setMaxPosPct] = useState<number>(25);
+  const sharesEdited = useRef(false);
+  const guidesEdited = useRef(false);
+  const lastAutoSymbol = useRef('');
   const led = data.signal_ledger || {};
   const allStats = (led.by_engine || []).find((x: any) => x.engine === 'ALL') || {};
   const reg = data.etf_scan?.regime;
 
   const entryNum = parseFloat(calcDraft.entry);
   const stopNum = parseFloat(calcDraft.stop);
+  const sharesNum = parsePositiveNumber(calcDraft.shares);
+  const target1Num = parsePositiveNumber(calcDraft.target1r);
+  const target2Num = parsePositiveNumber(calcDraft.target2r);
   const hasInputs = calcDraft.entry.trim() !== '' && calcDraft.stop.trim() !== '';
   const validCalc = Number.isFinite(entryNum) && Number.isFinite(stopNum) && entryNum > stopNum && stopNum > 0;
   const riskPerShare = validCalc ? entryNum - stopNum : 0;
@@ -936,13 +972,74 @@ export function TrackRecordToolsTab({
       })
     : null;
   const recShares = sizing?.shares ?? 0;
-  const investedUsd = sizing?.investedUsd ?? 0;
-  const t1Px = validCalc ? entryNum + 2 * riskPerShare : 0;
-  const t2Px = validCalc ? entryNum + 3 * riskPerShare : 0;
+  const loggedShares = sharesNum != null ? Math.round(sharesNum) : recShares;
+  const investedUsd = loggedShares > 0 && validCalc ? Math.round(loggedShares * entryNum) : sizing?.investedUsd ?? 0;
+  const autoGuides = validCalc ? guidePrices(entryNum, stopNum) : null;
+  const canSave =
+    validCalc &&
+    Boolean(calcDraft.symbol.trim()) &&
+    loggedShares > 0 &&
+    target1Num != null &&
+    target2Num != null;
+
+  useEffect(() => {
+    const symbol = calcDraft.symbol.trim().toUpperCase();
+    if (!symbol) {
+      lastAutoSymbol.current = '';
+      return;
+    }
+    const live = liveQuotes?.[symbol]?.price;
+    const plan = lookupSymbolPlan(data, symbol, live);
+    const next = { ...calcDraft };
+    let changed = false;
+    const symbolChanged = lastAutoSymbol.current !== symbol;
+
+    if (symbolChanged) {
+      lastAutoSymbol.current = symbol;
+      sharesEdited.current = Boolean(calcDraft.shares.trim());
+      guidesEdited.current = Boolean(calcDraft.target1r.trim() && calcDraft.target2r.trim());
+      if (!next.entry.trim() && plan.price != null) {
+        next.entry = plan.price.toFixed(2);
+        changed = true;
+      } else if (!next.entry.trim() && plan.entry != null) {
+        next.entry = plan.entry.toFixed(2);
+        changed = true;
+      }
+      if (!next.stop.trim() && plan.stop != null) {
+        next.stop = plan.stop.toFixed(2);
+        changed = true;
+      }
+      if (!guidesEdited.current && plan.target1r != null && plan.target2r != null) {
+        next.target1r = plan.target1r.toFixed(2);
+        next.target2r = plan.target2r.toFixed(2);
+        guidesEdited.current = true;
+        changed = true;
+      }
+    } else if (!next.entry.trim() && plan.price != null) {
+      next.entry = plan.price.toFixed(2);
+      changed = true;
+    }
+
+    const guides = guidePrices(parseFloat(next.entry), parseFloat(next.stop));
+    if (!guidesEdited.current && guides) {
+      const t1 = guides.target1r.toFixed(2);
+      const t2 = guides.target2r.toFixed(2);
+      if (next.target1r !== t1 || next.target2r !== t2) {
+        next.target1r = t1;
+        next.target2r = t2;
+        changed = true;
+      }
+    }
+    if (!sharesEdited.current && sizing?.shares && next.shares !== String(sizing.shares)) {
+      next.shares = String(sizing.shares);
+      changed = true;
+    }
+    if (changed) onChangeDraft(next);
+  }, [calcDraft, data, liveQuotes, onChangeDraft, sizing?.shares]);
 
   const handleLog = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!validCalc || !calcDraft.symbol.trim()) return;
+    if (!canSave || target1Num == null || target2Num == null) return;
     onAddTrade({
       symbol: calcDraft.symbol.trim().toUpperCase(),
       engine_type: calcDraft.engine,
@@ -954,15 +1051,19 @@ export function TrackRecordToolsTab({
       entry_price: Number(entryNum.toFixed(2)),
       initial_stop: Number(stopNum.toFixed(2)),
       current_stop: Number(stopNum.toFixed(2)),
-      shares: recShares,
-      initial_risk_usd: sizing ? sizing.actualRiskUsd : Math.round(recShares * riskPerShare),
+      shares: loggedShares,
+      initial_risk_usd: Math.round(loggedShares * riskPerShare),
       realized_pnl: 0,
       return_pct: 0,
       r_multiple: 0,
       discipline_ok: true,
       notes,
+      target_1r: Number(target1Num.toFixed(2)),
+      target_2r: Number(target2Num.toFixed(2)),
     });
     setNotes('');
+    sharesEdited.current = false;
+    guidesEdited.current = false;
   };
 
   const openTrades = trades.filter((t) => t.status === 'OPEN');
@@ -1062,8 +1163,8 @@ export function TrackRecordToolsTab({
             <p className="mt-0.5 text-[13px] tabular-nums text-[#5c6a63]">
               {tr(
                 lang,
-                `總資金基準 $${accountEquityUsd.toLocaleString('en-US')}（右上設定可改）· 窄止損自動受單股上限保護`,
-                `Account base $${accountEquityUsd.toLocaleString('en-US')} (edit in Settings) · tight stops auto-capped`
+                `總資金基準 $${accountEquityUsd.toLocaleString('en-US')}（右上設定可改）· 可記錄買入股數、當刻股價、止蝕與 1R/2R 指導價`,
+                `Account base $${accountEquityUsd.toLocaleString('en-US')} (edit in Settings) · record shares, price, stop, and 1R/2R guides`
               )}
             </p>
           </div>
@@ -1128,7 +1229,21 @@ export function TrackRecordToolsTab({
                   autoComplete="off"
                   spellCheck={false}
                   value={calcDraft.symbol}
-                  onChange={(e) => onChangeDraft({ ...calcDraft, symbol: e.target.value.toUpperCase() })}
+                  onChange={(e) => {
+                    const symbol = e.target.value.toUpperCase();
+                    sharesEdited.current = false;
+                    guidesEdited.current = false;
+                    lastAutoSymbol.current = '';
+                    onChangeDraft({
+                      ...calcDraft,
+                      symbol,
+                      entry: '',
+                      stop: '',
+                      shares: '',
+                      target1r: '',
+                      target2r: '',
+                    });
+                  }}
                   placeholder="NVDA…"
                   className="ev-input w-full rounded-lg px-3 py-2 text-[14px] font-semibold uppercase"
                 />
@@ -1152,8 +1267,30 @@ export function TrackRecordToolsTab({
               </div>
 
               <div className="space-y-1.5">
+                <label htmlFor={`${formId}-shares`} className="block font-medium text-[#3d4c45]">
+                  {tr(lang, '買入股數', 'Shares bought')}
+                </label>
+                <input
+                  id={`${formId}-shares`}
+                  name="shares"
+                  type="number"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  step="1"
+                  min="1"
+                  value={calcDraft.shares}
+                  onChange={(e) => {
+                    sharesEdited.current = true;
+                    onChangeDraft({ ...calcDraft, shares: e.target.value });
+                  }}
+                  placeholder={recShares ? String(recShares) : '100'}
+                  className="ev-input w-full rounded-lg px-3 py-2 text-[14px] font-semibold tabular-nums"
+                />
+              </div>
+
+              <div className="space-y-1.5">
                 <label htmlFor={`${formId}-entry`} className="block font-medium text-[#3d4c45]">
-                  {tr(lang, '預計買入價 ($)', 'Entry Price ($)')}
+                  {tr(lang, '當刻股價 ($)', 'Price at entry ($)')}
                 </label>
                 <input
                   id={`${formId}-entry`}
@@ -1163,7 +1300,18 @@ export function TrackRecordToolsTab({
                   autoComplete="off"
                   step="0.01"
                   value={calcDraft.entry}
-                  onChange={(e) => onChangeDraft({ ...calcDraft, entry: e.target.value })}
+                  onChange={(e) => {
+                    const entry = e.target.value;
+                    const next = { ...calcDraft, entry };
+                    if (!guidesEdited.current) {
+                      const guides = guidePrices(parseFloat(entry), parseFloat(calcDraft.stop));
+                      if (guides) {
+                        next.target1r = guides.target1r.toFixed(2);
+                        next.target2r = guides.target2r.toFixed(2);
+                      }
+                    }
+                    onChangeDraft(next);
+                  }}
                   placeholder="117.88…"
                   className="ev-input w-full rounded-lg px-3 py-2 text-[14px] tabular-nums"
                 />
@@ -1171,7 +1319,7 @@ export function TrackRecordToolsTab({
 
               <div className="space-y-1.5">
                 <label htmlFor={`${formId}-stop`} className="block font-medium text-[#3d4c45]">
-                  {tr(lang, '停損退場價 ($)', 'Stop Price ($)')}
+                  {tr(lang, '止蝕 ($)', 'Stop loss ($)')}
                 </label>
                 <input
                   id={`${formId}-stop`}
@@ -1181,8 +1329,61 @@ export function TrackRecordToolsTab({
                   autoComplete="off"
                   step="0.01"
                   value={calcDraft.stop}
-                  onChange={(e) => onChangeDraft({ ...calcDraft, stop: e.target.value })}
+                  onChange={(e) => {
+                    const stop = e.target.value;
+                    const next = { ...calcDraft, stop };
+                    if (!guidesEdited.current) {
+                      const guides = guidePrices(parseFloat(calcDraft.entry), parseFloat(stop));
+                      if (guides) {
+                        next.target1r = guides.target1r.toFixed(2);
+                        next.target2r = guides.target2r.toFixed(2);
+                      }
+                    }
+                    onChangeDraft(next);
+                  }}
                   placeholder="114.23…"
+                  className="ev-input w-full rounded-lg px-3 py-2 text-[14px] tabular-nums"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor={`${formId}-1r`} className="block font-medium text-[#3d4c45]">
+                  {tr(lang, '1R 指導價 ($)', '1R guide ($)')}
+                </label>
+                <input
+                  id={`${formId}-1r`}
+                  name="target1r"
+                  type="number"
+                  inputMode="decimal"
+                  autoComplete="off"
+                  step="0.01"
+                  value={calcDraft.target1r}
+                  onChange={(e) => {
+                    guidesEdited.current = true;
+                    onChangeDraft({ ...calcDraft, target1r: e.target.value });
+                  }}
+                  placeholder={autoGuides ? autoGuides.target1r.toFixed(2) : '120.00'}
+                  className="ev-input w-full rounded-lg px-3 py-2 text-[14px] tabular-nums"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor={`${formId}-2r`} className="block font-medium text-[#3d4c45]">
+                  {tr(lang, '2R 指導價 ($)', '2R guide ($)')}
+                </label>
+                <input
+                  id={`${formId}-2r`}
+                  name="target2r"
+                  type="number"
+                  inputMode="decimal"
+                  autoComplete="off"
+                  step="0.01"
+                  value={calcDraft.target2r}
+                  onChange={(e) => {
+                    guidesEdited.current = true;
+                    onChangeDraft({ ...calcDraft, target2r: e.target.value });
+                  }}
+                  placeholder={autoGuides ? autoGuides.target2r.toFixed(2) : '124.00'}
                   className="ev-input w-full rounded-lg px-3 py-2 text-[14px] tabular-nums"
                 />
               </div>
@@ -1212,7 +1413,7 @@ export function TrackRecordToolsTab({
 
                 <div className="grid grid-cols-2 gap-3 tabular-nums sm:grid-cols-4">
                   <div>
-                    <span className="block text-[12px] text-[#5c6a63]">{tr(lang, '建議股數', 'Shares')}</span>
+                    <span className="block text-[12px] text-[#5c6a63]">{tr(lang, '建議股數', 'Suggested shares')}</span>
                     <strong className="mt-0.5 block text-[18px] font-bold text-[#1f7a45]">
                       <SlidingNumber value={recShares} decimals={0} />
                     </strong>
@@ -1232,9 +1433,9 @@ export function TrackRecordToolsTab({
                     </strong>
                   </div>
                   <div>
-                    <span className="block text-[12px] text-[#5c6a63]">+2R / +3R</span>
+                    <span className="block text-[12px] text-[#5c6a63]">{tr(lang, '1R / 2R', '1R / 2R')}</span>
                     <strong className="mt-0.5 block text-[15px] font-semibold text-[#178445]">
-                      ${t1Px.toFixed(1)} / ${t2Px.toFixed(1)}
+                      ${(target1Num ?? autoGuides?.target1r ?? 0).toFixed(2)} / ${(target2Num ?? autoGuides?.target2r ?? 0).toFixed(2)}
                     </strong>
                   </div>
                 </div>
@@ -1255,7 +1456,7 @@ export function TrackRecordToolsTab({
                   />
                   <button
                     type="submit"
-                    disabled={!calcDraft.symbol.trim()}
+                    disabled={!canSave}
                     className="ev-btn-primary rounded-lg px-4 py-2 text-[13px] disabled:opacity-50"
                   >
                     {tr(lang, '記下這筆計畫', 'Save Plan')}
@@ -1317,8 +1518,11 @@ export function TrackRecordToolsTab({
                       </span>
                     </div>
                     <div className="mt-1 tabular-nums text-[#5c6a63]">
-                      {tr(lang, '進場', 'Entry')} ${t.entry_price.toFixed(2)} ·{' '}
-                      {tr(lang, '止損', 'Stop')} ${t.current_stop.toFixed(2)}
+                      {tr(lang, '當刻股價', 'Price')} ${t.entry_price.toFixed(2)} ·{' '}
+                      {tr(lang, '止蝕', 'Stop')} ${t.current_stop.toFixed(2)}
+                      {t.target_1r != null && t.target_2r != null
+                        ? ` · 1R $${t.target_1r.toFixed(2)} · 2R $${t.target_2r.toFixed(2)}`
+                        : ''}
                     </div>
                   </div>
 
