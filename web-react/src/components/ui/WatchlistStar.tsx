@@ -27,12 +27,12 @@ export function WatchlistStar({
       className={cn(
         'inline-flex h-7 w-7 items-center justify-center rounded-lg border transition-[border-color,background-color,color] duration-150',
         starred
-          ? 'border-[#fbbf24]/50 bg-[#fbbf24]/15 text-[#fbbf24]'
-          : 'border-white/[0.1] bg-[#0c0f14] text-[#8b95a7] hover:border-white/25 hover:text-[#fbbf24]',
+          ? 'border-[#a16207]/50 bg-[#a16207]/15 text-[#a16207]'
+          : 'border-[rgba(36,56,46,0.12)] bg-[#f6f1e7] text-[#5c6a63] hover:border-[rgba(36,56,46,0.24)] hover:text-[#a16207]',
         className
       )}
     >
-      <Star className={`h-3.5 w-3.5 ${starred ? 'fill-[#fbbf24]' : ''}`} aria-hidden="true" />
+      <Star className={`h-3.5 w-3.5 ${starred ? 'fill-[#a16207]' : ''}`} aria-hidden="true" />
     </motion.button>
   );
 }

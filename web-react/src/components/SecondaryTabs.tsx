@@ -69,7 +69,7 @@ export function LivePulseTab({
             className="ev-table-scroll"
           >
             {rows.length === 0 ? (
-              <p className="py-6 text-[14px] text-[#8b95a7]">
+              <p className="py-6 text-[14px] text-[#5c6a63]">
                 {tr(
                   lang,
                   '目前無股價 ≥ $2 標的，可點右側按鈕查看全部。',
@@ -80,8 +80,8 @@ export function LivePulseTab({
               <table className="w-full border-collapse text-[13px] tabular-nums">
                 <caption className="sr-only">{labelMap[k] || k}</caption>
                 <thead>
-                  <tr className="border-b border-white/[0.1] text-left text-[12px] font-semibold text-[#8b95a7]">
-                    <th scope="col" className="sticky left-0 z-10 bg-[#10141a] py-2.5 pr-4">
+                  <tr className="border-b border-[rgba(36,56,46,0.12)] text-left text-[12px] font-semibold text-[#5c6a63]">
+                    <th scope="col" className="sticky left-0 z-10 bg-[#fbf8f2] py-2.5 pr-4">
                       {tr(lang, '代號', 'Ticker')}
                     </th>
                     <th scope="col" className="py-2.5 pr-4">
@@ -108,11 +108,11 @@ export function LivePulseTab({
                     return (
                       <tr
                         key={`${k}-${sym}-${idx}`}
-                        className="border-b border-white/[0.06] transition-colors duration-150 hover:bg-white/[0.03]"
+                        className="border-b border-[rgba(36,56,46,0.08)] transition-colors duration-150 hover:bg-[rgba(36,56,46,0.04)]"
                       >
                         <th
                           scope="row"
-                          className="sticky left-0 z-10 whitespace-nowrap bg-[#10141a] py-3 pr-4 text-left font-bold text-[#f3f5f8]"
+                          className="sticky left-0 z-10 whitespace-nowrap bg-[#fbf8f2] py-3 pr-4 text-left font-bold text-[#1c2822]"
                         >
                           <span className="inline-flex items-center gap-1.5">
                             <span translate="no">{sym || '--'}</span>
@@ -122,7 +122,7 @@ export function LivePulseTab({
                                   type="button"
                                   onClick={() => onOpenChart(sym)}
                                   aria-label={tr(lang, `開啟 ${sym} K 線`, `Open chart for ${sym}`)}
-                                  className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-white/[0.1] bg-[#0c0f14] text-[#38bdf8] transition-colors duration-150 hover:border-[#38bdf8]/60"
+                                  className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-[rgba(36,56,46,0.12)] bg-[#f6f1e7] text-[#1f7a45] transition-colors duration-150 hover:border-[#1f7a45]/60"
                                 >
                                   <LineChart className="h-3.5 w-3.5" aria-hidden="true" />
                                 </button>
@@ -137,12 +137,12 @@ export function LivePulseTab({
                                   aria-pressed={starred}
                                   className={`inline-flex h-6 w-6 items-center justify-center rounded-md border transition-colors duration-150 ${
                                     starred
-                                      ? 'border-[#fbbf24]/50 bg-[#fbbf24]/15 text-[#fbbf24]'
-                                      : 'border-white/[0.1] bg-[#0c0f14] text-[#8b95a7] hover:text-[#fbbf24]'
+                                      ? 'border-[#a16207]/50 bg-[#a16207]/15 text-[#a16207]'
+                                      : 'border-[rgba(36,56,46,0.12)] bg-[#f6f1e7] text-[#5c6a63] hover:text-[#a16207]'
                                   }`}
                                 >
                                   <Star
-                                    className={`h-3.5 w-3.5 ${starred ? 'fill-[#fbbf24]' : ''}`}
+                                    className={`h-3.5 w-3.5 ${starred ? 'fill-[#a16207]' : ''}`}
                                     aria-hidden="true"
                                   />
                                 </button>
@@ -150,17 +150,17 @@ export function LivePulseTab({
                             )}
                           </span>
                         </th>
-                        <td className="py-3 pr-4 leading-relaxed text-[#d5dce6]">
+                        <td className="py-3 pr-4 leading-relaxed text-[#2a3832]">
                           {chg != null && (
                             <span className="mr-2.5 inline-flex items-baseline gap-1">
-                              <strong className="font-semibold text-[#f3f5f8]">
+                              <strong className="font-semibold text-[#1c2822]">
                                 <TickPrice symbol={sym} value={Number(px || 0)} prefix="$" decimals={2} />
                               </strong>
                               <span
                                 className={
                                   Number(chg) >= 0
-                                    ? 'font-semibold text-[#34d399]'
-                                    : 'font-semibold text-[#f87171]'
+                                    ? 'font-semibold text-[#178445]'
+                                    : 'font-semibold text-[#c2413a]'
                                 }
                               >
                                 (<SlidingNumber value={Number(chg)} showSign suffix="%" decimals={2} />)
@@ -168,32 +168,32 @@ export function LivePulseTab({
                             </span>
                           )}
                           {isOv && turn != null && Number(turn) > 0 && (
-                            <span className="mr-2.5 text-[#38bdf8]">
+                            <span className="mr-2.5 text-[#1f7a45]">
                               {tr(lang, '成交額', 'Val')} {fmtCompactUsd(Number(turn))}
                             </span>
                           )}
                           {isOv && vol != null && (
-                            <span className="mr-2.5 text-[#8b95a7]">
+                            <span className="mr-2.5 text-[#5c6a63]">
                               {tr(lang, '量', 'Vol')} {Number(vol).toLocaleString('en-US')}
                             </span>
                           )}
-                          <span className="text-[#d5dce6]">{it.title || it.name || it.company || ''}</span>
+                          <span className="text-[#2a3832]">{it.title || it.name || it.company || ''}</span>
                           {it.link && (
                             <a
                               href={it.link}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="ml-2 inline-flex items-center font-medium text-[#38bdf8] transition-colors duration-150 hover:text-[#7dd3fc]"
+                              className="ml-2 inline-flex items-center font-medium text-[#1f7a45] transition-colors duration-150 hover:text-[#166b3a]"
                             >
                               {tr(lang, '原文', 'Source')}
                               <ArrowUpRight className="ml-0.5 h-3.5 w-3.5" aria-hidden="true" />
                             </a>
                           )}
                         </td>
-                        <td className="hidden whitespace-nowrap py-3 pr-4 text-[#8b95a7] sm:table-cell">
+                        <td className="hidden whitespace-nowrap py-3 pr-4 text-[#5c6a63] sm:table-cell">
                           {it.publisher || it.source || '--'}
                         </td>
-                        <td className="hidden whitespace-nowrap py-3 text-right text-[#8b95a7] sm:table-cell">
+                        <td className="hidden whitespace-nowrap py-3 text-right text-[#5c6a63] sm:table-cell">
                           {it.time_label || it.published || '--'}
                         </td>
                       </tr>
@@ -215,10 +215,10 @@ export function LivePulseTab({
       <section id="pulse-fresh-scans" className="ev-panel rounded-2xl p-5 sm:p-6">
         <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
           <div>
-            <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[#f3f5f8]">
+            <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[#1c2822]">
               {tr(lang, '即時盤別與新聞催化雷達', 'Live Session Movers & News Pulse')}
             </h2>
-            <p className="mt-0.5 text-[13px] text-[#8b95a7]">
+            <p className="mt-0.5 text-[13px] text-[#5c6a63]">
               {tr(
                 lang,
                 '僅顯示實際取得即時報價的盤別，無資料時自動隱藏',
@@ -226,7 +226,7 @@ export function LivePulseTab({
               )}
             </p>
           </div>
-          <span className="text-[13px] tabular-nums text-[#8b95a7]">
+          <span className="text-[13px] tabular-nums text-[#5c6a63]">
             {data.smallcap_scan?.generated_at ? `${fmtHktShort(data.smallcap_scan.generated_at)} HKT` : '--'}
           </span>
         </div>
@@ -246,8 +246,8 @@ export function LivePulseTab({
                   onClick={() => setMin2(!min2On)}
                   className={`rounded-lg border px-3 py-1.5 text-[12px] font-semibold tabular-nums transition-colors duration-150 ${
                     min2On
-                      ? 'border-[#fbbf24]/55 bg-[#fbbf24]/15 text-[#fbbf24]'
-                      : 'border-white/[0.1] bg-[#0c0f14] text-[#b8c1cf] hover:text-[#f3f5f8]'
+                      ? 'border-[#a16207]/55 bg-[#a16207]/15 text-[#a16207]'
+                      : 'border-[rgba(36,56,46,0.12)] bg-[#f6f1e7] text-[#3d4c45] hover:text-[#1c2822]'
                   }`}
                 >
                   {min2On ? '✓ ' : ''}
@@ -257,7 +257,7 @@ export function LivePulseTab({
             }
           />
         ) : (
-          <p className="py-4 text-[14px] text-[#8b95a7]">
+          <p className="py-4 text-[14px] text-[#5c6a63]">
             {tr(lang, '目前無可顯示的盤別資料。', 'No session feeds available right now.')}
           </p>
         )}
@@ -265,11 +265,11 @@ export function LivePulseTab({
 
       {/* Upcoming Macro Events */}
       <section className="ev-panel rounded-2xl p-5 sm:p-6">
-        <h2 className="text-[18px] font-semibold tracking-[-0.02em] text-[#f3f5f8]">
+        <h2 className="text-[18px] font-semibold tracking-[-0.02em] text-[#1c2822]">
           {tr(lang, '近期美國重磅宏觀事件日曆 (HKT)', 'Upcoming Major US Macro Events (HKT)')}
         </h2>
         {upcomingEvents.length === 0 ? (
-          <p className="mt-3 text-[14px] text-[#8b95a7]">
+          <p className="mt-3 text-[14px] text-[#5c6a63]">
             {tr(lang, '近期無高影響宏觀排程。', 'No high-impact macro releases scheduled.')}
           </p>
         ) : (
@@ -277,13 +277,13 @@ export function LivePulseTab({
             {upcomingEvents.slice(0, 6).map((ev, i) => (
               <li
                 key={i}
-                className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#0c0f14] px-4 py-3 text-[13px]"
+                className="flex items-center justify-between gap-3 rounded-xl border border-[rgba(36,56,46,0.10)] bg-[#f6f1e7] px-4 py-3 text-[13px]"
               >
                 <div className="flex min-w-0 items-baseline gap-2.5">
-                  <span className="shrink-0 font-bold text-[#f87171]">{ev.code}</span>
-                  <span className="truncate font-medium text-[#f3f5f8]">{loc(lang, ev.title)}</span>
+                  <span className="shrink-0 font-bold text-[#c2413a]">{ev.code}</span>
+                  <span className="truncate font-medium text-[#1c2822]">{loc(lang, ev.title)}</span>
                 </div>
-                <span className="shrink-0 font-medium tabular-nums text-[#38bdf8]">{ev.datetime_hkt}</span>
+                <span className="shrink-0 font-medium tabular-nums text-[#1f7a45]">{ev.datetime_hkt}</span>
               </li>
             ))}
           </ul>
@@ -303,15 +303,15 @@ const HEATMAP_SYMS = [
 
 function getHeatmapTone(val: number, isScore: boolean) {
   if (isScore) {
-    if (val >= 72) return 'border-[#34d399]/40 bg-[#34d399]/[0.16] hover:border-[#34d399]/75';
-    if (val >= 55) return 'border-[#34d399]/25 bg-[#34d399]/[0.09] hover:border-[#34d399]/55';
-    if (val <= 35) return 'border-[#f87171]/40 bg-[#f87171]/[0.16] hover:border-[#f87171]/75';
-    return 'border-[#f87171]/22 bg-[#f87171]/[0.08] hover:border-[#f87171]/50';
+    if (val >= 72) return 'border-[#178445]/40 bg-[#178445]/[0.16] hover:border-[#178445]/75';
+    if (val >= 55) return 'border-[#178445]/25 bg-[#178445]/[0.09] hover:border-[#178445]/55';
+    if (val <= 35) return 'border-[#c2413a]/40 bg-[#c2413a]/[0.16] hover:border-[#c2413a]/75';
+    return 'border-[#c2413a]/22 bg-[#c2413a]/[0.08] hover:border-[#c2413a]/50';
   }
-  if (val >= 5) return 'border-[#34d399]/45 bg-[#34d399]/[0.18] hover:border-[#34d399]/80';
-  if (val >= 0) return 'border-[#34d399]/24 bg-[#34d399]/[0.09] hover:border-[#34d399]/55';
-  if (val <= -5) return 'border-[#f87171]/45 bg-[#f87171]/[0.18] hover:border-[#f87171]/80';
-  return 'border-[#f87171]/24 bg-[#f87171]/[0.09] hover:border-[#f87171]/55';
+  if (val >= 5) return 'border-[#178445]/45 bg-[#178445]/[0.18] hover:border-[#178445]/80';
+  if (val >= 0) return 'border-[#178445]/24 bg-[#178445]/[0.09] hover:border-[#178445]/55';
+  if (val <= -5) return 'border-[#c2413a]/45 bg-[#c2413a]/[0.18] hover:border-[#c2413a]/80';
+  return 'border-[#c2413a]/24 bg-[#c2413a]/[0.09] hover:border-[#c2413a]/55';
 }
 
 export function ScreenerTab({
@@ -401,13 +401,13 @@ export function ScreenerTab({
       content: (
         <div className="space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="text-[13px] text-[#8b95a7]">
+            <span className="text-[13px] text-[#5c6a63]">
               {tr(lang, '點擊任一板塊方格開啟即時 K 線圖', 'Select any sector tile to open its live chart')}
             </span>
             <div
               role="group"
               aria-label={tr(lang, '熱力圖排序指標', 'Heatmap metric')}
-              className="inline-flex items-center rounded-lg border border-white/[0.1] bg-[#0c0f14] p-0.5 tabular-nums"
+              className="inline-flex items-center rounded-lg border border-[rgba(36,56,46,0.12)] bg-[#f6f1e7] p-0.5 tabular-nums"
             >
               {(['ret_20d', 'ret_1d', 'ret_40d', 'deemer_score'] as const).map((m) => (
                 <button
@@ -417,8 +417,8 @@ export function ScreenerTab({
                   onClick={() => setHmMetric(m)}
                   className={`rounded-md px-2.5 py-1 text-[12px] font-semibold transition-colors duration-150 ${
                     hmMetric === m
-                      ? 'bg-[#161c24] text-[#f3f5f8]'
-                      : 'text-[#8b95a7] hover:text-[#f3f5f8]'
+                      ? 'bg-[#ffffff] text-[#1c2822]'
+                      : 'text-[#5c6a63] hover:text-[#1c2822]'
                   }`}
                 >
                   {m === 'deemer_score' ? tr(lang, '強度分', 'Score') : m.replace('ret_', '').toUpperCase() + '%'}
@@ -441,14 +441,14 @@ export function ScreenerTab({
                   className={`flex min-w-0 flex-col rounded-xl border p-3 text-left transition-[transform,border-color,background-color] duration-150 hover:-translate-y-0.5 ${getHeatmapTone(val, isScore)}`}
                 >
                   <div className="flex w-full items-baseline justify-between gap-1 tabular-nums">
-                    <strong translate="no" className="text-[14px] font-bold text-[#f3f5f8]">
+                    <strong translate="no" className="text-[14px] font-bold text-[#1c2822]">
                       {r.symbol}
                     </strong>
-                    <span className={`text-[13px] font-bold ${isPos ? 'text-[#34d399]' : 'text-[#f87171]'}`}>
+                    <span className={`text-[13px] font-bold ${isPos ? 'text-[#178445]' : 'text-[#c2413a]'}`}>
                       {isScore ? val.toFixed(1) : `${val >= 0 ? '+' : ''}${val.toFixed(1)}%`}
                     </span>
                   </div>
-                  <span className="mt-1 truncate text-[12px] text-[#d5dce6]">{loc(lang, r.name)}</span>
+                  <span className="mt-1 truncate text-[12px] text-[#2a3832]">{loc(lang, r.name)}</span>
                 </button>
               );
             })}
@@ -459,7 +459,7 @@ export function ScreenerTab({
               {tr(lang, '搜尋 ETF 代號或板塊名稱', 'Search ETF ticker or sector name')}
             </label>
             <Search
-              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8b95a7]"
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5c6a63]"
               aria-hidden="true"
             />
             <input
@@ -484,8 +484,8 @@ export function ScreenerTab({
             <table className="w-full border-collapse text-[13px] tabular-nums">
               <caption className="sr-only">{tr(lang, '板塊 ETF 強弱排行', 'Sector ETF rankings')}</caption>
               <thead>
-                <tr className="border-b border-white/[0.1] text-left text-[12px] font-semibold text-[#8b95a7]">
-                  <th scope="col" className="sticky left-0 z-10 bg-[#10141a] py-2.5 pr-4">
+                <tr className="border-b border-[rgba(36,56,46,0.12)] text-left text-[12px] font-semibold text-[#5c6a63]">
+                  <th scope="col" className="sticky left-0 z-10 bg-[#fbf8f2] py-2.5 pr-4">
                     {tr(lang, '代號', 'Ticker')}
                   </th>
                   <th scope="col" className="py-2.5 pr-4">{tr(lang, '板塊名稱', 'Sector')}</th>
@@ -499,11 +499,11 @@ export function ScreenerTab({
                 {filteredEtfs.map((r) => (
                   <tr
                     key={r.symbol}
-                    className="border-b border-white/[0.06] transition-colors duration-150 hover:bg-white/[0.03]"
+                    className="border-b border-[rgba(36,56,46,0.08)] transition-colors duration-150 hover:bg-[rgba(36,56,46,0.04)]"
                   >
                     <th
                       scope="row"
-                      className="sticky left-0 z-10 whitespace-nowrap bg-[#10141a] py-2.5 pr-4 text-left font-bold text-[#f3f5f8]"
+                      className="sticky left-0 z-10 whitespace-nowrap bg-[#fbf8f2] py-2.5 pr-4 text-left font-bold text-[#1c2822]"
                     >
                       <span className="inline-flex items-center gap-2">
                         <span translate="no">{r.symbol}</span>
@@ -511,29 +511,29 @@ export function ScreenerTab({
                           type="button"
                           onClick={() => onOpenChart(r.symbol)}
                           aria-label={tr(lang, `開啟 ${r.symbol} K 線`, `Open chart for ${r.symbol}`)}
-                          className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-white/[0.1] bg-[#0c0f14] text-[#38bdf8] transition-colors duration-150 hover:border-[#38bdf8]/60"
+                          className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-[rgba(36,56,46,0.12)] bg-[#f6f1e7] text-[#1f7a45] transition-colors duration-150 hover:border-[#1f7a45]/60"
                         >
                           <LineChart className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
                       </span>
                     </th>
-                    <td className="whitespace-nowrap py-2.5 pr-4 text-[#d5dce6]">{loc(lang, r.name)}</td>
-                    <td className="whitespace-nowrap py-2.5 pr-4 text-right font-medium text-[#f3f5f8]">
+                    <td className="whitespace-nowrap py-2.5 pr-4 text-[#2a3832]">{loc(lang, r.name)}</td>
+                    <td className="whitespace-nowrap py-2.5 pr-4 text-right font-medium text-[#1c2822]">
                       <TickPrice symbol={r.symbol} value={Number(r.price)} prefix="$" decimals={2} />
                     </td>
-                    <td className="whitespace-nowrap py-2.5 pr-4 text-right font-semibold text-[#38bdf8]">
+                    <td className="whitespace-nowrap py-2.5 pr-4 text-right font-semibold text-[#1f7a45]">
                       {r.deemer_score}
                     </td>
                     <td
                       className={`whitespace-nowrap py-2.5 pr-4 text-right font-semibold ${
-                        r.ret_20d >= 0 ? 'text-[#34d399]' : 'text-[#f87171]'
+                        r.ret_20d >= 0 ? 'text-[#178445]' : 'text-[#c2413a]'
                       }`}
                     >
                       {fmtPct(r.ret_20d)}
                     </td>
                     <td
                       className={`whitespace-nowrap py-2.5 text-right font-semibold ${
-                        r.down_day_rs >= 0 ? 'text-[#34d399]' : 'text-[#f87171]'
+                        r.down_day_rs >= 0 ? 'text-[#178445]' : 'text-[#c2413a]'
                       }`}
                     >
                       {fmtPct(r.down_day_rs)}
@@ -556,7 +556,7 @@ export function ScreenerTab({
             <div
               role="group"
               aria-label={tr(lang, '50/150MA 強弱分層篩選', '50/150MA tier filter')}
-              className="no-scrollbar flex max-w-full items-center gap-1 overflow-x-auto rounded-lg border border-white/[0.1] bg-[#0c0f14] p-0.5"
+              className="no-scrollbar flex max-w-full items-center gap-1 overflow-x-auto rounded-lg border border-[rgba(36,56,46,0.12)] bg-[#f6f1e7] p-0.5"
             >
               {(
                 [
@@ -575,8 +575,8 @@ export function ScreenerTab({
                   onClick={() => setTierFilter(tid)}
                   className={`shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-[12px] font-semibold transition-colors duration-150 ${
                     tierFilter === tid
-                      ? 'bg-[#161c24] text-[#f3f5f8]'
-                      : 'text-[#8b95a7] hover:text-[#f3f5f8]'
+                      ? 'bg-[#ffffff] text-[#1c2822]'
+                      : 'text-[#5c6a63] hover:text-[#1c2822]'
                   }`}
                 >
                   {lbl} <span className="tabular-nums opacity-80">({cnt})</span>
@@ -586,7 +586,7 @@ export function ScreenerTab({
 
             <div className="flex flex-wrap items-center gap-2">
               <span
-                className="rounded-lg border border-[#38bdf8]/35 bg-[#38bdf8]/10 px-2.5 py-1.5 text-[12px] font-semibold text-[#7dd3fc]"
+                className="rounded-lg border border-[#1f7a45]/35 bg-[#1f7a45]/10 px-2.5 py-1.5 text-[12px] font-semibold text-[#166b3a]"
                 data-screener-sort="rs-desc"
               >
                 {tr(lang, '預設排序：RS 由高至低', 'Default sort: RS high to low')}
@@ -607,7 +607,7 @@ export function ScreenerTab({
             className="ev-table-scroll"
           >
             {vcpList.length === 0 ? (
-              <p className="py-6 text-[14px] text-[#8b95a7]">
+              <p className="py-6 text-[14px] text-[#5c6a63]">
                 {tr(lang, '目前篩選條件下無符合個股，可放寬分層或成交額條件。', 'No stocks match this tier or liquidity filter.')}
               </p>
             ) : (
@@ -616,15 +616,15 @@ export function ScreenerTab({
                   {tr(lang, '波段突破與領頭股價位表，預設按 RS 由高至低', 'Breakouts and 3-tier leader levels, default RS descending')}
                 </caption>
                 <thead>
-                  <tr className="border-b border-white/[0.1] text-left text-[12px] font-semibold text-[#8b95a7]">
-                    <th scope="col" className="sticky left-0 z-10 bg-[#10141a] py-2.5 pr-4">
+                  <tr className="border-b border-[rgba(36,56,46,0.12)] text-left text-[12px] font-semibold text-[#5c6a63]">
+                    <th scope="col" className="sticky left-0 z-10 bg-[#fbf8f2] py-2.5 pr-4">
                       {tr(lang, '代號', 'Ticker')}
                     </th>
                     <th scope="col" className="py-2.5 pr-4">{tr(lang, '50/150 分層', 'Tier')}</th>
                     <th
                       scope="col"
                       aria-sort="descending"
-                      className="py-2.5 pr-4 text-right text-[#7dd3fc]"
+                      className="py-2.5 pr-4 text-right text-[#166b3a]"
                     >
                       {tr(lang, 'RS ↓', 'RS ↓')}
                     </th>
@@ -657,10 +657,10 @@ export function ScreenerTab({
                     const t3Pct = entry > 0 ? ((t3r - entry) / entry) * 100 : stopPct * 3;
                     const tierTextCls =
                       c._tier === 'LEADING'
-                        ? 'text-[#34d399]'
+                        ? 'text-[#178445]'
                         : c._tier === 'AVERAGE'
-                          ? 'text-[#fbbf24]'
-                          : 'text-[#f87171]';
+                          ? 'text-[#a16207]'
+                          : 'text-[#c2413a]';
                     const tierTxt =
                       c._tier === 'LEADING'
                         ? tr(lang, '領先', 'Lead')
@@ -671,11 +671,11 @@ export function ScreenerTab({
                     return (
                       <tr
                         key={c.symbol}
-                        className="border-b border-white/[0.06] transition-colors duration-150 hover:bg-white/[0.03]"
+                        className="border-b border-[rgba(36,56,46,0.08)] transition-colors duration-150 hover:bg-[rgba(36,56,46,0.04)]"
                       >
                         <th
                           scope="row"
-                          className="sticky left-0 z-10 whitespace-nowrap bg-[#10141a] py-2.5 pr-4 text-left font-bold text-[#f3f5f8]"
+                          className="sticky left-0 z-10 whitespace-nowrap bg-[#fbf8f2] py-2.5 pr-4 text-left font-bold text-[#1c2822]"
                         >
                           <span className="inline-flex items-center gap-1.5">
                             <span translate="no">{c.symbol}</span>
@@ -683,7 +683,7 @@ export function ScreenerTab({
                               type="button"
                               onClick={() => onOpenChart(c.symbol, 'D')}
                               aria-label={tr(lang, `開啟 ${c.symbol} 日線圖`, `Open daily chart for ${c.symbol}`)}
-                              className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-white/[0.1] bg-[#0c0f14] text-[#38bdf8] transition-colors duration-150 hover:border-[#38bdf8]/60"
+                              className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-[rgba(36,56,46,0.12)] bg-[#f6f1e7] text-[#1f7a45] transition-colors duration-150 hover:border-[#1f7a45]/60"
                             >
                               <LineChart className="h-3.5 w-3.5" aria-hidden="true" />
                             </button>
@@ -691,7 +691,7 @@ export function ScreenerTab({
                               type="button"
                               onClick={() => onOpenChart(c.symbol, '15')}
                               aria-label={tr(lang, `開啟 ${c.symbol} 15 分鐘圖`, `Open 15m chart for ${c.symbol}`)}
-                              className="rounded-md border border-white/[0.1] bg-[#0c0f14] px-1.5 py-0.5 text-[12px] font-semibold text-[#b8c1cf] transition-colors duration-150 hover:border-[#38bdf8]/60 hover:text-[#f3f5f8]"
+                              className="rounded-md border border-[rgba(36,56,46,0.12)] bg-[#f6f1e7] px-1.5 py-0.5 text-[12px] font-semibold text-[#3d4c45] transition-colors duration-150 hover:border-[#1f7a45]/60 hover:text-[#1c2822]"
                             >
                               15m
                             </button>
@@ -700,31 +700,31 @@ export function ScreenerTab({
                         <td className="whitespace-nowrap py-2.5 pr-4">
                           <span className={`font-semibold ${tierTextCls}`}>{tierTxt}</span>
                         </td>
-                        <td className="whitespace-nowrap py-2.5 pr-4 text-right font-semibold tabular-nums text-[#7dd3fc]">
+                        <td className="whitespace-nowrap py-2.5 pr-4 text-right font-semibold tabular-nums text-[#166b3a]">
                           {parseRsRank(c.rs_rank) == null ? '--' : Number(c.rs_rank).toFixed(1)}
                         </td>
-                        <td className="hidden whitespace-nowrap py-2.5 pr-4 text-right text-[#8b95a7] md:table-cell">
+                        <td className="hidden whitespace-nowrap py-2.5 pr-4 text-right text-[#5c6a63] md:table-cell">
                           ${Math.round(c._advM)}M
                         </td>
-                        <td className="whitespace-nowrap py-2.5 pr-4 text-right text-[#f3f5f8]">
+                        <td className="whitespace-nowrap py-2.5 pr-4 text-right text-[#1c2822]">
                           <TickPrice symbol={c.symbol} value={Number(c.price)} prefix="$" decimals={2} />
                         </td>
-                        <td className="whitespace-nowrap py-2.5 pr-4 text-right font-bold text-[#ffffff]">
+                        <td className="whitespace-nowrap py-2.5 pr-4 text-right font-bold text-[#1c2822]">
                           ${entry.toFixed(2)}
                         </td>
-                        <td className="whitespace-nowrap py-2.5 pr-4 text-right text-[#f87171]">
+                        <td className="whitespace-nowrap py-2.5 pr-4 text-right text-[#c2413a]">
                           ${stop.toFixed(2)}{' '}
                           <span className="text-[12px] opacity-85">(-{stopPct.toFixed(1)}%)</span>
                         </td>
-                        <td className="whitespace-nowrap py-2.5 pr-4 text-right text-[#d5dce6]">
+                        <td className="whitespace-nowrap py-2.5 pr-4 text-right text-[#2a3832]">
                           ${t1r.toFixed(2)}{' '}
-                          <span className="text-[12px] text-[#8b95a7]">(+{t1Pct.toFixed(1)}%)</span>
+                          <span className="text-[12px] text-[#5c6a63]">(+{t1Pct.toFixed(1)}%)</span>
                         </td>
-                        <td className="whitespace-nowrap py-2.5 pr-4 text-right font-semibold text-[#34d399]">
+                        <td className="whitespace-nowrap py-2.5 pr-4 text-right font-semibold text-[#178445]">
                           ${t2r.toFixed(2)}{' '}
                           <span className="text-[12px] opacity-85">(+{t2Pct.toFixed(1)}%)</span>
                         </td>
-                        <td className="hidden whitespace-nowrap py-2.5 pr-4 text-right text-[#38bdf8] xl:table-cell">
+                        <td className="hidden whitespace-nowrap py-2.5 pr-4 text-right text-[#1f7a45] xl:table-cell">
                           ${t3r.toFixed(2)}{' '}
                           <span className="text-[12px] opacity-85">(+{t3Pct.toFixed(1)}%)</span>
                         </td>
@@ -753,7 +753,7 @@ export function ScreenerTab({
       count: scList.length,
       content:
         scList.length === 0 ? (
-          <p className="py-6 text-[14px] text-[#8b95a7]">
+          <p className="py-6 text-[14px] text-[#5c6a63]">
             {tr(lang, '目前無短線異動候選股。', 'No fast-mover candidates in the latest scan.')}
           </p>
         ) : (
@@ -771,23 +771,23 @@ export function ScreenerTab({
               const t2r = px + 2 * risk;
               const dilTextCls =
                 dil.risk_level === 'HIGH'
-                  ? 'text-[#f87171]'
+                  ? 'text-[#c2413a]'
                   : dil.risk_level === 'MEDIUM'
-                    ? 'text-[#fbbf24]'
-                    : 'text-[#34d399]';
+                    ? 'text-[#a16207]'
+                    : 'text-[#178445]';
 
               return (
                 <div
                   key={m.symbol}
-                  className="flex flex-col justify-between rounded-xl border border-white/[0.08] bg-[#0c0f14] p-4 sm:p-5"
+                  className="flex flex-col justify-between rounded-xl border border-[rgba(36,56,46,0.10)] bg-[#f6f1e7] p-4 sm:p-5"
                 >
                   <div className="space-y-3">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <strong translate="no" className="text-[18px] font-bold text-[#f3f5f8]">
+                        <strong translate="no" className="text-[18px] font-bold text-[#1c2822]">
                           {m.symbol}
                         </strong>
-                        <span className="ml-2 text-[13px] text-[#8b95a7]">{m.company}</span>
+                        <span className="ml-2 text-[13px] text-[#5c6a63]">{m.company}</span>
                       </div>
                       <span className={`shrink-0 text-[12px] font-semibold ${dilTextCls}`}>
                         {tr(lang, '增發風險 ', 'Dilution: ')}
@@ -797,46 +797,46 @@ export function ScreenerTab({
 
                     <div className="flex items-baseline justify-between tabular-nums">
                       <span className="inline-flex items-baseline gap-2">
-                        <strong className="text-[18px] font-bold text-[#f3f5f8]">
+                        <strong className="text-[18px] font-bold text-[#1c2822]">
                           <TickPrice symbol={m.symbol} value={px} prefix="$" decimals={2} />
                         </strong>
-                        <span className={`text-[13px] font-semibold ${m.change_pct >= 0 ? 'text-[#34d399]' : 'text-[#f87171]'}`}>
+                        <span className={`text-[13px] font-semibold ${m.change_pct >= 0 ? 'text-[#178445]' : 'text-[#c2413a]'}`}>
                           <SlidingNumber value={Number(m.change_pct)} showSign suffix="%" decimals={2} />
                         </span>
                       </span>
-                      <span className="text-[13px] text-[#b8c1cf]">
+                      <span className="text-[13px] text-[#3d4c45]">
                         {tr(lang, '量比', 'RVOL')} {m.projected_rvol ?? m.rvol}x
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-3 gap-3 border-y border-white/[0.08] py-3 tabular-nums">
+                    <div className="grid grid-cols-3 gap-3 border-y border-[rgba(36,56,46,0.10)] py-3 tabular-nums">
                       <div>
-                        <span className="block text-[12px] font-medium text-[#f87171]">
+                        <span className="block text-[12px] font-medium text-[#c2413a]">
                           {tr(lang, `止損 -${stopPct.toFixed(1)}%`, `Stop -${stopPct.toFixed(1)}%`)}
                         </span>
-                        <strong className="mt-0.5 block text-[14px] font-semibold text-[#f3f5f8]">
+                        <strong className="mt-0.5 block text-[14px] font-semibold text-[#1c2822]">
                           ${estStop.toFixed(2)}
                         </strong>
                       </div>
                       <div>
-                        <span className="block text-[12px] font-medium text-[#b8c1cf]">
+                        <span className="block text-[12px] font-medium text-[#3d4c45]">
                           {tr(lang, '+1R 保本', '+1R BE')}
                         </span>
-                        <strong className="mt-0.5 block text-[14px] font-semibold text-[#f3f5f8]">
+                        <strong className="mt-0.5 block text-[14px] font-semibold text-[#1c2822]">
                           ${t1r.toFixed(2)}
                         </strong>
                       </div>
                       <div>
-                        <span className="block text-[12px] font-medium text-[#34d399]">
+                        <span className="block text-[12px] font-medium text-[#178445]">
                           {tr(lang, '+2R 目標', '+2R Target')}
                         </span>
-                        <strong className="mt-0.5 block text-[14px] font-semibold text-[#34d399]">
+                        <strong className="mt-0.5 block text-[14px] font-semibold text-[#178445]">
                           ${t2r.toFixed(2)}
                         </strong>
                       </div>
                     </div>
 
-                    <p className="text-[13px] leading-relaxed text-[#b8c1cf]">{loc(lang, dil.label_zh || '')}</p>
+                    <p className="text-[13px] leading-relaxed text-[#3d4c45]">{loc(lang, dil.label_zh || '')}</p>
                   </div>
 
                   <div className="mt-4 flex justify-end gap-2">
@@ -845,7 +845,7 @@ export function ScreenerTab({
                       onClick={() => onOpenChart(m.symbol)}
                       className="ev-btn-secondary inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px]"
                     >
-                      <LineChart className="h-3.5 w-3.5 text-[#38bdf8]" aria-hidden="true" />
+                      <LineChart className="h-3.5 w-3.5 text-[#1f7a45]" aria-hidden="true" />
                       {tr(lang, '看 K 線', 'Chart')}
                     </button>
                     <button
@@ -867,10 +867,10 @@ export function ScreenerTab({
   return (
     <section className="ev-panel rounded-2xl p-5 sm:p-6">
       <div className="mb-4">
-        <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[#f3f5f8]">
+        <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[#1c2822]">
           {tr(lang, '深度選股池與資金熱力圖', 'Screener & Sector Heatmap')}
         </h2>
-        <p className="mt-0.5 text-[13px] text-[#8b95a7]">
+        <p className="mt-0.5 text-[13px] text-[#5c6a63]">
           {tr(lang, '將全部掃描候選分成 3 個視圖，方便按板塊、領頭強弱或短線催化深入篩選', 'Explore all screened opportunities across 3 focused views')}
         </p>
       </div>
@@ -975,16 +975,16 @@ export function TrackRecordToolsTab({
   const countGuard =
     openTrades.length > 10
       ? {
-          cls: 'text-[#f87171]',
+          cls: 'text-[#c2413a]',
           text: tr(lang, `持倉過散 (${openTrades.length} 檔) · 嚴防大市跳空重傷`, `Over-diversified (${openTrades.length}) · gap risk`),
         }
       : openTrades.length >= 7
         ? {
-            cls: 'text-[#fbbf24]',
+            cls: 'text-[#a16207]',
             text: tr(lang, `持倉偏多 (${openTrades.length} 檔) · 控制總曝險`, `Elevated count (${openTrades.length}) · watch gaps`),
           }
         : {
-            cls: 'text-[#34d399]',
+            cls: 'text-[#178445]',
             text: tr(lang, `集中可控 (${openTrades.length} / 6 檔)`, `Focused (${openTrades.length} / 6)`),
           };
 
@@ -993,23 +993,23 @@ export function TrackRecordToolsTab({
       {/* Verified Public Track Record KPI Row */}
       <section className="space-y-4">
         <div>
-          <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[#f3f5f8]">
+          <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[#1c2822]">
             {tr(lang, '公開可驗證歷史戰績', 'Verified Public Track Record')}
           </h2>
-          <p className="mt-0.5 text-[13px] text-[#8b95a7]">
+          <p className="mt-0.5 text-[13px] text-[#5c6a63]">
             {tr(lang, '系統每日收盤自動回填 T+1 / T+5 / T+10 真實表現，絕不事後修改', 'Auto-backfilled daily at market close with zero cherry-picking')}
           </p>
         </div>
 
         <BentoGrid>
           <BentoGridItem className="md:col-span-4">
-            <span className="text-[13px] font-medium text-[#8b95a7]">
+            <span className="text-[13px] font-medium text-[#5c6a63]">
               {tr(lang, '已實盤追蹤訊號數', 'Total Tracked Signals')}
             </span>
-            <div className="mt-2 text-[32px] font-bold leading-none tracking-tight tabular-nums text-[#f3f5f8]">
+            <div className="mt-2 text-[32px] font-bold leading-none tracking-tight tabular-nums text-[#1c2822]">
               <SlidingNumber value={Number(led.total_signals || 0)} decimals={0} />
             </div>
-            <span className="mt-2 text-[13px] text-[#8b95a7]">
+            <span className="mt-2 text-[13px] text-[#5c6a63]">
               {led.first_date
                 ? tr(lang, `自 ${led.first_date} 起連續記錄`, `Logged continuously since ${led.first_date}`)
                 : tr(lang, '持續累積中', 'Accumulating live runs')}
@@ -1017,17 +1017,17 @@ export function TrackRecordToolsTab({
           </BentoGridItem>
 
           <BentoGridItem tone="mint" className="md:col-span-4">
-            <span className="text-[13px] font-medium text-[#8b95a7]">
+            <span className="text-[13px] font-medium text-[#5c6a63]">
               {tr(lang, 'T+5 交易日勝率', 'T+5 Session Win Rate')}
             </span>
-            <div className="mt-2 text-[32px] font-bold leading-none tracking-tight tabular-nums text-[#34d399]">
+            <div className="mt-2 text-[32px] font-bold leading-none tracking-tight tabular-nums text-[#178445]">
               {allStats.win_rate_t5 != null ? (
                 <SlidingNumber value={Number(allStats.win_rate_t5)} decimals={1} suffix="%" />
               ) : (
                 tr(lang, '累積中', 'Tracking')
               )}
             </div>
-            <span className="mt-2 text-[13px] tabular-nums text-[#b8c1cf]">
+            <span className="mt-2 text-[13px] tabular-nums text-[#3d4c45]">
               {tr(lang, '達標 2R：', 'Hit Target: ')}
               {allStats.hit_2r ?? 0} · {tr(lang, '觸止損：', 'Stopped: ')}
               {allStats.hit_stop ?? 0}
@@ -1035,16 +1035,16 @@ export function TrackRecordToolsTab({
           </BentoGridItem>
 
           <BentoGridItem tone="blue" className="md:col-span-4">
-            <span className="text-[13px] font-medium text-[#8b95a7]">
+            <span className="text-[13px] font-medium text-[#5c6a63]">
               {tr(lang, '大盤 9 項廣度健康度', '9-Signal Market Breadth')}
             </span>
             <div className="mt-2 flex items-baseline gap-1.5 leading-none tracking-tight tabular-nums">
-              <span className="text-[32px] font-bold text-[#38bdf8]">
+              <span className="text-[32px] font-bold text-[#1f7a45]">
                 <SlidingNumber value={reg ? Number(reg.score) : null} decimals={1} />
               </span>
-              <span className="text-[16px] font-medium text-[#8b95a7]">/ 100</span>
+              <span className="text-[16px] font-medium text-[#5c6a63]">/ 100</span>
             </div>
-            <span className="mt-2 text-[13px] tabular-nums text-[#b8c1cf]">
+            <span className="mt-2 text-[13px] tabular-nums text-[#3d4c45]">
               {tr(lang, '站上 50 日均線板塊：', 'ETFs > 50SMA: ')}
               {reg?.breadth?.etfs_above_50sma_pct ?? '--'}%
             </span>
@@ -1056,10 +1056,10 @@ export function TrackRecordToolsTab({
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <section id="risk-sizer-card" className="ev-panel space-y-4 rounded-2xl p-5 sm:p-6">
           <div>
-            <h3 className="text-[17px] font-semibold tracking-tight text-[#f3f5f8]">
+            <h3 className="text-[17px] font-semibold tracking-tight text-[#1c2822]">
               {tr(lang, '精細風險算倉器（含單股上限）', 'Precision Risk Sizer (Single-Stock Cap)')}
             </h3>
-            <p className="mt-0.5 text-[13px] tabular-nums text-[#8b95a7]">
+            <p className="mt-0.5 text-[13px] tabular-nums text-[#5c6a63]">
               {tr(
                 lang,
                 `總資金基準 $${accountEquityUsd.toLocaleString('en-US')}（右上設定可改）· 窄止損自動受單股上限保護`,
@@ -1069,9 +1069,9 @@ export function TrackRecordToolsTab({
           </div>
 
           {/* Quick Risk % & Max Position Cap Controls */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#0c0f14] px-3.5 py-2.5 text-[13px]">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[rgba(36,56,46,0.10)] bg-[#f6f1e7] px-3.5 py-2.5 text-[13px]">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[#8b95a7]">{tr(lang, '單筆風險', 'Risk %')}</span>
+              <span className="text-[#5c6a63]">{tr(lang, '單筆風險', 'Risk %')}</span>
               {[0.3, 0.5, 1.0].map((pct) => {
                 const usd = Math.max(50, Math.round(accountEquityUsd * (pct / 100)));
                 const isAct = Math.abs(riskBudgetUsd - usd) <= 25;
@@ -1084,8 +1084,8 @@ export function TrackRecordToolsTab({
                     onClick={() => onChangeRiskBudget(usd)}
                     className={`rounded-md px-2.5 py-1 text-[12px] font-semibold tabular-nums transition-colors duration-150 ${
                       isAct
-                        ? 'bg-[#38bdf8]/20 text-[#38bdf8]'
-                        : 'text-[#8b95a7] hover:bg-white/[0.05] hover:text-[#f3f5f8]'
+                        ? 'bg-[#1f7a45]/20 text-[#1f7a45]'
+                        : 'text-[#5c6a63] hover:bg-[rgba(36,56,46,0.06)] hover:text-[#1c2822]'
                     }`}
                   >
                     {pct}%
@@ -1095,7 +1095,7 @@ export function TrackRecordToolsTab({
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[#8b95a7]">{tr(lang, '單股上限', 'Max pos')}</span>
+              <span className="text-[#5c6a63]">{tr(lang, '單股上限', 'Max pos')}</span>
               {[22, 25, 30].map((cap) => (
                 <button
                   key={cap}
@@ -1105,8 +1105,8 @@ export function TrackRecordToolsTab({
                   onClick={() => setMaxPosPct(cap)}
                   className={`rounded-md px-2.5 py-1 text-[12px] font-semibold tabular-nums transition-colors duration-150 ${
                     maxPosPct === cap
-                      ? 'bg-[#fbbf24]/18 text-[#fbbf24]'
-                      : 'text-[#8b95a7] hover:bg-white/[0.05] hover:text-[#f3f5f8]'
+                      ? 'bg-[#a16207]/18 text-[#a16207]'
+                      : 'text-[#5c6a63] hover:bg-[rgba(36,56,46,0.06)] hover:text-[#1c2822]'
                   }`}
                 >
                   {cap}%
@@ -1118,7 +1118,7 @@ export function TrackRecordToolsTab({
           <form onSubmit={handleLog} className="space-y-4">
             <div className="grid grid-cols-1 gap-3.5 text-[13px] sm:grid-cols-2">
               <div className="space-y-1.5">
-                <label htmlFor={`${formId}-sym`} className="block font-medium text-[#b8c1cf]">
+                <label htmlFor={`${formId}-sym`} className="block font-medium text-[#3d4c45]">
                   {tr(lang, '股票代號', 'Ticker')}
                 </label>
                 <input
@@ -1135,7 +1135,7 @@ export function TrackRecordToolsTab({
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor={`${formId}-risk`} className="block font-medium text-[#b8c1cf]">
+                <label htmlFor={`${formId}-risk`} className="block font-medium text-[#3d4c45]">
                   {tr(lang, '單筆願承擔最大虧損 ($)', 'Max Loss ($)')}
                 </label>
                 <input
@@ -1147,12 +1147,12 @@ export function TrackRecordToolsTab({
                   step="50"
                   value={riskBudgetUsd}
                   onChange={(e) => onChangeRiskBudget(Math.max(50, Number(e.target.value) || 300))}
-                  className="ev-input w-full rounded-lg px-3 py-2 text-[14px] font-semibold tabular-nums text-[#38bdf8]"
+                  className="ev-input w-full rounded-lg px-3 py-2 text-[14px] font-semibold tabular-nums text-[#1f7a45]"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor={`${formId}-entry`} className="block font-medium text-[#b8c1cf]">
+                <label htmlFor={`${formId}-entry`} className="block font-medium text-[#3d4c45]">
                   {tr(lang, '預計買入價 ($)', 'Entry Price ($)')}
                 </label>
                 <input
@@ -1170,7 +1170,7 @@ export function TrackRecordToolsTab({
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor={`${formId}-stop`} className="block font-medium text-[#b8c1cf]">
+                <label htmlFor={`${formId}-stop`} className="block font-medium text-[#3d4c45]">
                   {tr(lang, '停損退場價 ($)', 'Stop Price ($)')}
                 </label>
                 <input
@@ -1189,7 +1189,7 @@ export function TrackRecordToolsTab({
             </div>
 
             {hasInputs && !validCalc && (
-              <p role="alert" className="text-[13px] font-medium text-[#f87171]">
+              <p role="alert" className="text-[13px] font-medium text-[#c2413a]">
                 {tr(
                   lang,
                   '請確認買入價大於停損價，且兩者皆大於 0。',
@@ -1199,9 +1199,9 @@ export function TrackRecordToolsTab({
             )}
 
             {validCalc && sizing && (
-              <div className="space-y-3.5 rounded-xl border border-[#38bdf8]/30 bg-[#0c0f14] p-4">
+              <div className="space-y-3.5 rounded-xl border border-[#1f7a45]/30 bg-[#f6f1e7] p-4">
                 {sizing.capped && (
-                  <p className="text-[13px] font-medium text-[#fbbf24]">
+                  <p className="text-[13px] font-medium text-[#a16207]">
                     {tr(
                       lang,
                       `已受 ${maxPosPct}% 單股倉位上限封頂，實際單筆風險降為 $${sizing.actualRiskUsd.toLocaleString('en-US')} (${sizing.actualRiskPct}%)`,
@@ -1212,28 +1212,28 @@ export function TrackRecordToolsTab({
 
                 <div className="grid grid-cols-2 gap-3 tabular-nums sm:grid-cols-4">
                   <div>
-                    <span className="block text-[12px] text-[#8b95a7]">{tr(lang, '建議股數', 'Shares')}</span>
-                    <strong className="mt-0.5 block text-[18px] font-bold text-[#38bdf8]">
+                    <span className="block text-[12px] text-[#5c6a63]">{tr(lang, '建議股數', 'Shares')}</span>
+                    <strong className="mt-0.5 block text-[18px] font-bold text-[#1f7a45]">
                       <SlidingNumber value={recShares} decimals={0} />
                     </strong>
                   </div>
                   <div>
-                    <span className="block text-[12px] text-[#8b95a7]">
+                    <span className="block text-[12px] text-[#5c6a63]">
                       {tr(lang, `投入 (${sizing.posPctOfEquity}%)`, `Cost (${sizing.posPctOfEquity}%)`)}
                     </span>
-                    <strong className="mt-0.5 block text-[15px] font-semibold text-[#f3f5f8]">
+                    <strong className="mt-0.5 block text-[15px] font-semibold text-[#1c2822]">
                       <SlidingNumber value={investedUsd} prefix="$" decimals={0} />
                     </strong>
                   </div>
                   <div>
-                    <span className="block text-[12px] text-[#8b95a7]">{tr(lang, '止損幅度', 'Stop %')}</span>
-                    <strong className="mt-0.5 block text-[15px] font-semibold text-[#f87171]">
+                    <span className="block text-[12px] text-[#5c6a63]">{tr(lang, '止損幅度', 'Stop %')}</span>
+                    <strong className="mt-0.5 block text-[15px] font-semibold text-[#c2413a]">
                       -{stopPct.toFixed(1)}%
                     </strong>
                   </div>
                   <div>
-                    <span className="block text-[12px] text-[#8b95a7]">+2R / +3R</span>
-                    <strong className="mt-0.5 block text-[15px] font-semibold text-[#34d399]">
+                    <span className="block text-[12px] text-[#5c6a63]">+2R / +3R</span>
+                    <strong className="mt-0.5 block text-[15px] font-semibold text-[#178445]">
                       ${t1Px.toFixed(1)} / ${t2Px.toFixed(1)}
                     </strong>
                   </div>
@@ -1269,7 +1269,7 @@ export function TrackRecordToolsTab({
         {/* Active Plans Card */}
         <section id="active-plans-card" className="ev-panel space-y-4 rounded-2xl p-5 sm:p-6">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h3 className="text-[17px] font-semibold tracking-tight text-[#f3f5f8]">
+            <h3 className="text-[17px] font-semibold tracking-tight text-[#1c2822]">
               {tr(lang, `我的追蹤中部位 (${openTrades.length})`, `My Active Plans (${openTrades.length})`)}
             </h3>
             <span className={`text-[13px] font-semibold tabular-nums ${countGuard.cls}`}>
@@ -1277,20 +1277,20 @@ export function TrackRecordToolsTab({
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-xl border border-white/[0.08] bg-[#0c0f14] px-3.5 py-2.5 text-[13px] tabular-nums text-[#8b95a7]">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-xl border border-[rgba(36,56,46,0.10)] bg-[#f6f1e7] px-3.5 py-2.5 text-[13px] tabular-nums text-[#5c6a63]">
             <span>
               {tr(lang, '總持倉曝險 ', 'Invested ')}
-              <strong className="font-semibold text-[#f3f5f8]">{openInvestedPct}%</strong>
+              <strong className="font-semibold text-[#1c2822]">{openInvestedPct}%</strong>
             </span>
-            <span className="text-white/20" aria-hidden="true">|</span>
+            <span className="text-[rgba(36,56,46,0.28)]" aria-hidden="true">|</span>
             <span>
               {tr(lang, '總開放風險 ', 'Open risk ')}
-              <strong className="font-semibold text-[#f87171]">{fmtUsd(openRiskUsd)}</strong>
+              <strong className="font-semibold text-[#c2413a]">{fmtUsd(openRiskUsd)}</strong>
             </span>
           </div>
 
           {openTrades.length === 0 ? (
-            <p className="py-4 text-[14px] leading-relaxed text-[#8b95a7]">
+            <p className="py-4 text-[14px] leading-relaxed text-[#5c6a63]">
               {tr(
                 lang,
                 '尚未記錄任何部位。點選任一機會卡上的「細算倉位 →」即可自動帶入並儲存。',
@@ -1302,21 +1302,21 @@ export function TrackRecordToolsTab({
               {openTrades.map((t) => (
                 <li
                   key={t.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#0c0f14] p-3.5 text-[13px]"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[rgba(36,56,46,0.10)] bg-[#f6f1e7] p-3.5 text-[13px]"
                 >
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-baseline gap-2 tabular-nums">
-                      <strong translate="no" className="text-[15px] font-bold text-[#f3f5f8]">
+                      <strong translate="no" className="text-[15px] font-bold text-[#1c2822]">
                         {t.symbol}
                       </strong>
-                      <span className="font-semibold text-[#38bdf8]">
+                      <span className="font-semibold text-[#1f7a45]">
                         {t.shares} {tr(lang, '股', 'sh')}
                       </span>
-                      <span className="text-[#8b95a7]">
+                      <span className="text-[#5c6a63]">
                         · {tr(lang, '風險', 'Risk')} {fmtUsd(t.initial_risk_usd)}
                       </span>
                     </div>
-                    <div className="mt-1 tabular-nums text-[#8b95a7]">
+                    <div className="mt-1 tabular-nums text-[#5c6a63]">
                       {tr(lang, '進場', 'Entry')} ${t.entry_price.toFixed(2)} ·{' '}
                       {tr(lang, '止損', 'Stop')} ${t.current_stop.toFixed(2)}
                     </div>
@@ -1327,7 +1327,7 @@ export function TrackRecordToolsTab({
                       <button
                         type="button"
                         onClick={() => onMoveBe(t.id)}
-                        className="rounded-lg border border-[#34d399]/40 bg-[#34d399]/12 px-2.5 py-1.5 text-[12px] font-semibold text-[#34d399] transition-colors duration-150 hover:bg-[#34d399]/20"
+                        className="rounded-lg border border-[#178445]/40 bg-[#178445]/12 px-2.5 py-1.5 text-[12px] font-semibold text-[#178445] transition-colors duration-150 hover:bg-[#178445]/20"
                       >
                         {tr(lang, '移保本', 'Move BE')}
                       </button>
@@ -1336,7 +1336,7 @@ export function TrackRecordToolsTab({
                       type="button"
                       onClick={() => onDeleteTrade(t.id)}
                       aria-label={tr(lang, `刪除 ${t.symbol} 追蹤計畫`, `Delete ${t.symbol} active plan`)}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#f87171]/35 bg-[#f87171]/10 text-[#f87171] transition-colors duration-150 hover:bg-[#f87171]/20"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#c2413a]/35 bg-[#c2413a]/10 text-[#c2413a] transition-colors duration-150 hover:bg-[#c2413a]/20"
                     >
                       <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>

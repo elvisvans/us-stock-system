@@ -22,19 +22,19 @@ export interface BentoGridItemProps {
 }
 
 const TONE_ACCENT: Record<NonNullable<BentoGridItemProps['tone']>, string> = {
-  default: 'border-white/[0.09]',
-  alert: 'border-[#f87171]/30',
-  caution: 'border-[#fbbf24]/28',
-  mint: 'border-[#34d399]/28',
-  blue: 'border-[#38bdf8]/30',
+  default: 'border-[rgba(36,56,46,0.12)]',
+  alert: 'border-[#c2413a]/30',
+  caution: 'border-[#a16207]/28',
+  mint: 'border-[#178445]/28',
+  blue: 'border-[#1f7a45]/30',
 };
 
 const TONE_TOP_BAR: Record<NonNullable<BentoGridItemProps['tone']>, string> = {
   default: '',
-  alert: 'bg-[#f87171]/75',
-  caution: 'bg-[#fbbf24]/75',
-  mint: 'bg-[#34d399]/75',
-  blue: 'bg-[#38bdf8]/75',
+  alert: 'bg-[#c2413a]/75',
+  caution: 'bg-[#a16207]/75',
+  mint: 'bg-[#178445]/75',
+  blue: 'bg-[#1f7a45]/75',
 };
 
 export function BentoGridItem({
@@ -44,14 +44,14 @@ export function BentoGridItem({
   children,
 }: BentoGridItemProps) {
   const showTopLine = featuredBeam || tone !== 'default';
-  const topLineColor = featuredBeam ? 'bg-[#38bdf8]' : TONE_TOP_BAR[tone];
+  const topLineColor = featuredBeam ? 'bg-[#1f7a45]' : TONE_TOP_BAR[tone];
 
   return (
     <div
       className={cn(
-        'ev-panel relative flex min-w-0 flex-col rounded-2xl p-5 transition-[border-color,background-color] duration-200',
+        'ev-panel relative flex min-w-0 flex-col rounded-[28px] p-5 transition-[border-color,background-color] duration-200',
         TONE_ACCENT[tone],
-        featuredBeam && 'border-[#38bdf8]/40',
+        featuredBeam && 'border-[#1f7a45]/40',
         className
       )}
     >

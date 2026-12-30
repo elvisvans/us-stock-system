@@ -139,9 +139,9 @@ export function ChartModal({
     >
       {symbol && (
         <div className="flex h-full flex-col p-4 sm:p-5">
-          <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2.5 border-b border-white/[0.08] pb-3">
+          <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2.5 border-b border-[rgba(36,56,46,0.10)] pb-3">
             <div className="flex flex-wrap items-center gap-2.5">
-              <h2 id={titleId} className="text-[18px] font-bold tracking-tight text-[#f3f5f8]">
+              <h2 id={titleId} className="text-[18px] font-bold tracking-tight text-[#1c2822]">
                 <span translate="no">{cleanSym}</span> · {tr(lang, '即時互動 K 線圖', 'Live Interactive Chart')}
               </h2>
 
@@ -149,7 +149,7 @@ export function ChartModal({
                 id="chart-interval-switch"
                 role="group"
                 aria-label={tr(lang, 'K 線週期', 'Chart timeframe')}
-                className="inline-flex items-center rounded-lg border border-white/[0.1] bg-[#0c0f14] p-0.5 tabular-nums"
+                className="inline-flex items-center rounded-lg border border-[rgba(36,56,46,0.12)] bg-[#f6f1e7] p-0.5 tabular-nums"
               >
                 {intervals.map((iv) => (
                   <button
@@ -160,8 +160,8 @@ export function ChartModal({
                     onClick={() => setInterval(iv.id)}
                     className={`rounded-md px-2.5 py-1 text-[12px] font-semibold transition-colors duration-150 ${
                       interval === iv.id
-                        ? 'bg-[#161c24] text-[#f3f5f8]'
-                        : 'text-[#8b95a7] hover:text-[#f3f5f8]'
+                        ? 'bg-[#ffffff] text-[#1c2822]'
+                        : 'text-[#5c6a63] hover:text-[#1c2822]'
                     }`}
                   >
                     {iv.label}
@@ -175,7 +175,7 @@ export function ChartModal({
                     href={`https://finviz.com/quote.ashx?t=${encodeURIComponent(symbol)}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="ev-btn-secondary inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[12px] text-[#38bdf8]"
+                    className="ev-btn-secondary inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[12px] text-[#1f7a45]"
                   >
                     <span>FINVIZ</span>
                     <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
@@ -184,7 +184,7 @@ export function ChartModal({
                     href={`https://www.sec.gov/edgar/browse/?CIK=${encodeURIComponent(symbol)}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="ev-btn-secondary inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[12px] text-[#38bdf8]"
+                    className="ev-btn-secondary inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[12px] text-[#1f7a45]"
                   >
                     <span>SEC</span>
                     <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
@@ -205,7 +205,7 @@ export function ChartModal({
 
           <div
             ref={containerRef}
-            className="tv-chart-shell min-h-0 flex-1 overflow-hidden rounded-xl border border-white/[0.08]"
+            className="tv-chart-shell min-h-0 flex-1 overflow-hidden rounded-xl border border-[rgba(36,56,46,0.10)]"
           />
         </div>
       )}
@@ -281,10 +281,10 @@ export function XrayModal({
         <div className="p-5 sm:p-6">
           <div className="mb-4 flex items-center justify-between gap-3">
             <div>
-              <h2 id={titleId} className="text-[18px] font-bold tracking-tight text-[#f3f5f8]">
+              <h2 id={titleId} className="text-[18px] font-bold tracking-tight text-[#1c2822]">
                 {tr(lang, '全域代號快搜與透視', 'Spotlight Ticker Search')}
               </h2>
-              <p className="mt-0.5 text-[13px] text-[#8b95a7]">
+              <p className="mt-0.5 text-[13px] text-[#5c6a63]">
                 {tr(lang, '快速檢視即時報價、主力流向與交易計畫', 'Inspect live quotes, order flow & trade plan')}
               </p>
             </div>
@@ -304,7 +304,7 @@ export function XrayModal({
               {tr(lang, '搜尋美股代號', 'Search US ticker symbol')}
             </label>
             <Search
-              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8b95a7]"
+              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5c6a63]"
               aria-hidden="true"
             />
             <input
@@ -333,8 +333,8 @@ export function XrayModal({
                 onClick={() => setQuery(s)}
                 className={`rounded-lg border px-2.5 py-1 text-[13px] font-semibold transition-colors duration-150 ${
                   sym === s
-                    ? 'border-[#38bdf8]/55 bg-[#38bdf8]/15 text-[#f3f5f8]'
-                    : 'border-white/[0.08] bg-[#0c0f14] text-[#b8c1cf] hover:border-white/20 hover:text-[#f3f5f8]'
+                    ? 'border-[#1f7a45]/55 bg-[#1f7a45]/15 text-[#1c2822]'
+                    : 'border-[rgba(36,56,46,0.10)] bg-[#f6f1e7] text-[#3d4c45] hover:border-[rgba(36,56,46,0.20)] hover:text-[#1c2822]'
                 }`}
               >
                 <span translate="no">{s}</span>
@@ -342,11 +342,11 @@ export function XrayModal({
             ))}
           </div>
 
-          <div className="rounded-xl border border-white/[0.08] bg-[#0c0f14] p-4">
-            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/[0.08] pb-3.5">
+          <div className="rounded-xl border border-[rgba(36,56,46,0.10)] bg-[#f6f1e7] p-4">
+            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[rgba(36,56,46,0.10)] pb-3.5">
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <span translate="no" className="text-[22px] font-bold tracking-tight text-[#f3f5f8]">
+                  <span translate="no" className="text-[22px] font-bold tracking-tight text-[#1c2822]">
                     {sym}
                   </span>
                   <button
@@ -358,12 +358,12 @@ export function XrayModal({
                         : tr(lang, `加入自選 ${sym}`, `Add ${sym} to watchlist`)
                     }
                     aria-pressed={starred}
-                    className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-white/[0.1] bg-[#10141a] text-[#fbbf24] transition-colors duration-150 hover:border-[#fbbf24]/50"
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-[rgba(36,56,46,0.12)] bg-[#fbf8f2] text-[#a16207] transition-colors duration-150 hover:border-[#a16207]/50"
                   >
-                    <Star className={`h-4 w-4 ${starred ? 'fill-[#fbbf24]' : ''}`} aria-hidden="true" />
+                    <Star className={`h-4 w-4 ${starred ? 'fill-[#a16207]' : ''}`} aria-hidden="true" />
                   </button>
                 </div>
-                <p className="mt-1 text-[13px] text-[#8b95a7]">
+                <p className="mt-1 text-[13px] text-[#5c6a63]">
                   {loc(lang, pick?.name || etf?.name || tr(lang, '美股標的', 'US Equity'))}
                 </p>
                 {(pick?.futu_main_flow_usd != null ||
@@ -374,8 +374,8 @@ export function XrayModal({
                       <span
                         className={
                           pick.futu_main_flow_usd >= 0
-                            ? 'font-medium text-[#34d399]'
-                            : 'font-medium text-[#f87171]'
+                            ? 'font-medium text-[#178445]'
+                            : 'font-medium text-[#c2413a]'
                         }
                       >
                         {pick.futu_main_flow_usd >= 0
@@ -384,12 +384,12 @@ export function XrayModal({
                       </span>
                     )}
                     {pick?.futu_spread_pct != null && (
-                      <span className="font-medium text-[#fbbf24]">
+                      <span className="font-medium text-[#a16207]">
                         {tr(lang, '買賣價差', 'Spread')} {Number(pick.futu_spread_pct).toFixed(2)}%
                       </span>
                     )}
                     {pick?.futu_turnover_usd != null && pick.futu_turnover_usd > 0 && (
-                      <span className="font-medium text-[#38bdf8]">
+                      <span className="font-medium text-[#1f7a45]">
                         {tr(lang, '成交額', 'Turnover')} {fmtCompactUsd(pick.futu_turnover_usd)}
                       </span>
                     )}
@@ -398,13 +398,13 @@ export function XrayModal({
               </div>
 
               <div className="shrink-0 text-right tabular-nums">
-                <div className="text-[22px] font-bold text-[#f3f5f8]">
+                <div className="text-[22px] font-bold text-[#1c2822]">
                   {price != null ? <TickPrice symbol={sym} value={Number(price)} prefix="$" decimals={2} /> : '--'}
                 </div>
                 {chg != null && (
                   <div
                     className={`mt-0.5 text-[13px] font-semibold ${
-                      Number(chg) >= 0 ? 'text-[#34d399]' : 'text-[#f87171]'
+                      Number(chg) >= 0 ? 'text-[#178445]' : 'text-[#c2413a]'
                     }`}
                   >
                     <SlidingNumber value={Number(chg)} showSign suffix="%" decimals={2} />
@@ -519,7 +519,7 @@ export function SettingsModal({
       {open && (
         <form onSubmit={submit} className="p-5 sm:p-6">
           <div className="mb-5 flex items-center justify-between gap-3">
-            <h2 id={titleId} className="text-[18px] font-bold tracking-tight text-[#f3f5f8]">
+            <h2 id={titleId} className="text-[18px] font-bold tracking-tight text-[#1c2822]">
               {tr(lang, '帳戶與即時報價設定', 'Account & Live Quote Settings')}
             </h2>
             <button
@@ -534,7 +534,7 @@ export function SettingsModal({
 
           <div className="grid grid-cols-1 gap-4 text-[13px] sm:grid-cols-2">
             <div className="space-y-1.5">
-              <label htmlFor={`${baseId}-eq`} className="block font-medium text-[#b8c1cf]">
+              <label htmlFor={`${baseId}-eq`} className="block font-medium text-[#3d4c45]">
                 {tr(lang, '總操作資金 (USD)', 'Total Equity (USD)')}
               </label>
               <input
@@ -550,7 +550,7 @@ export function SettingsModal({
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor={`${baseId}-core`} className="block font-medium text-[#b8c1cf]">
+              <label htmlFor={`${baseId}-core`} className="block font-medium text-[#3d4c45]">
                 {tr(lang, '主帳戶配比 (%)', 'Core Allocation (%)')}
               </label>
               <input
@@ -566,7 +566,7 @@ export function SettingsModal({
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor={`${baseId}-b1`} className="block font-medium text-[#b8c1cf]">
+              <label htmlFor={`${baseId}-b1`} className="block font-medium text-[#3d4c45]">
                 {tr(lang, '常用券商 A', 'Primary Broker')}
               </label>
               <input
@@ -582,7 +582,7 @@ export function SettingsModal({
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor={`${baseId}-b2`} className="block font-medium text-[#b8c1cf]">
+              <label htmlFor={`${baseId}-b2`} className="block font-medium text-[#3d4c45]">
                 {tr(lang, '常用券商 B', 'Secondary Broker')}
               </label>
               <input
@@ -598,12 +598,12 @@ export function SettingsModal({
             </div>
           </div>
 
-          <div className="mt-5 space-y-3 rounded-xl border border-white/[0.08] bg-[#0c0f14] p-3.5">
+          <div className="mt-5 space-y-3 rounded-xl border border-[rgba(36,56,46,0.10)] bg-[#f6f1e7] p-3.5">
             <div>
-              <div className="text-[13px] font-semibold text-[#f3f5f8]">
+              <div className="text-[13px] font-semibold text-[#1c2822]">
                 {tr(lang, '即時報價來源', 'Live quote sources')}
               </div>
-              <p className="mt-1 text-[12px] leading-relaxed text-[#8b95a7]">
+              <p className="mt-1 text-[12px] leading-relaxed text-[#5c6a63]">
                 {tr(
                   lang,
                   '盤中以 Finnhub WebSocket 跳動；盤前／盤後與斷線時改由 Worker 每 10 秒補抓。自訂 Key 與 Worker URL 只存在此瀏覽器。',
@@ -611,7 +611,7 @@ export function SettingsModal({
                 )}
               </p>
               {(quoteSettings.usingDefaultFinnhubKey || !finnhubKey.trim()) && (
-                <p className="mt-1.5 text-[12px] leading-relaxed text-[#7dd3fc]">
+                <p className="mt-1.5 text-[12px] leading-relaxed text-[#166b3a]">
                   {tr(
                     lang,
                     '目前使用內建免費 Finnhub Key。若要改用自己的額度，可在下方輸入並儲存。',
@@ -621,7 +621,7 @@ export function SettingsModal({
               )}
             </div>
             <div className="space-y-1.5">
-              <label htmlFor={`${baseId}-finnhub`} className="block font-medium text-[#b8c1cf]">
+              <label htmlFor={`${baseId}-finnhub`} className="block font-medium text-[#3d4c45]">
                 {tr(lang, 'Finnhub API Key', 'Finnhub API Key')}
               </label>
               <input
@@ -639,13 +639,13 @@ export function SettingsModal({
                 href="https://finnhub.io/register"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-block text-[12px] text-[#38bdf8] hover:underline"
+                className="inline-block text-[12px] text-[#1f7a45] hover:underline"
               >
                 {tr(lang, '免費申請 Finnhub Key', 'Get a free Finnhub key')}
               </a>
             </div>
             <div className="space-y-1.5">
-              <label htmlFor={`${baseId}-worker`} className="block font-medium text-[#b8c1cf]">
+              <label htmlFor={`${baseId}-worker`} className="block font-medium text-[#3d4c45]">
                 {tr(lang, 'Cloudflare Worker URL（選填）', 'Cloudflare Worker URL (optional)')}
               </label>
               <input
@@ -662,7 +662,7 @@ export function SettingsModal({
             </div>
           </div>
 
-          <div className="mt-6 flex justify-end gap-2.5 border-t border-white/[0.08] pt-4">
+          <div className="mt-6 flex justify-end gap-2.5 border-t border-[rgba(36,56,46,0.10)] pt-4">
             <button
               type="button"
               onClick={onClose}

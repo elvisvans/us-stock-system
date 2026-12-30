@@ -146,10 +146,10 @@ export function MarketWidthPanel({
     <section id="market-width-section" className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[#f3f5f8]">
+          <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[#1c2822]">
             {tr(lang, '市場寬度對比與大盤廣度', 'Market Width & Breadth Diagnostics')}
           </h2>
-          <p className="mt-0.5 text-[13px] text-[#8b95a7]">
+          <p className="mt-0.5 text-[13px] text-[#5c6a63]">
             {tr(
               lang,
               '對比等權指數（QQQE / RSP）與權值指數（QQQ / SPY）升跌幅，一眼辨識真普漲或巨頭獨撐',
@@ -161,7 +161,7 @@ export function MarketWidthPanel({
         <div
           role="tablist"
           aria-label={tr(lang, '市場寬度週期', 'Market width timeframe')}
-          className="relative inline-flex items-center rounded-lg border border-white/[0.1] bg-[#0c0f14] p-0.5"
+          className="relative inline-flex items-center rounded-lg border border-[rgba(36,56,46,0.12)] bg-[#f6f1e7] p-0.5"
         >
           {tfOptions.map((opt, idx) => {
             const active = tf === opt.id;
@@ -179,13 +179,13 @@ export function MarketWidthPanel({
                 onClick={() => setTf(opt.id)}
                 onKeyDown={(e) => handleTfKeyDown(e, idx)}
                 className={`relative z-10 rounded-md px-3 py-1.5 text-[13px] font-medium tabular-nums transition-colors duration-150 ${
-                  active ? 'text-[#f3f5f8]' : 'text-[#8b95a7] hover:text-[#f3f5f8]'
+                  active ? 'text-[#1c2822]' : 'text-[#5c6a63] hover:text-[#1c2822]'
                 }`}
               >
                 {active && (
                   <motion.span
                     layoutId="width-tf-pill"
-                    className="absolute inset-0 rounded-md bg-[#161c24] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
+                    className="absolute inset-0 rounded-md bg-[#ffffff] shadow-[inset_0_1px_0_rgba(36,56,46,0.10)]"
                     transition={layoutSpring(reduced)}
                   />
                 )}
@@ -225,12 +225,12 @@ export function MarketWidthPanel({
 
           const verdictTextCls =
             spread == null
-              ? 'text-[#8b95a7]'
+              ? 'text-[#5c6a63]'
               : spread > 0.05
-                ? 'text-[#34d399]'
+                ? 'text-[#178445]'
                 : spread < -0.05
-                  ? 'text-[#f87171]'
-                  : 'text-[#b8c1cf]';
+                  ? 'text-[#c2413a]'
+                  : 'text-[#3d4c45]';
 
           const rows = [
             {
@@ -252,7 +252,7 @@ export function MarketWidthPanel({
           return (
             <BentoGridItem key={pair.id} tone={tone} className="p-4 sm:p-5">
               <div className="flex items-baseline justify-between gap-2">
-                <h3 className="text-[14px] font-semibold text-[#f3f5f8]">
+                <h3 className="text-[14px] font-semibold text-[#1c2822]">
                   {tr(lang, pair.titleZh, pair.titleEn)}
                 </h3>
                 <span className={`shrink-0 text-[12px] font-semibold ${verdictTextCls}`}>
@@ -260,19 +260,19 @@ export function MarketWidthPanel({
                 </span>
               </div>
 
-              <div className="mt-2.5 flex items-baseline justify-between border-b border-white/[0.08] pb-3 tabular-nums">
-                <span className="text-[13px] text-[#8b95a7]">
+              <div className="mt-2.5 flex items-baseline justify-between border-b border-[rgba(36,56,46,0.10)] pb-3 tabular-nums">
+                <span className="text-[13px] text-[#5c6a63]">
                   {pair.leftSym} − {pair.rightSym}
                 </span>
                 <span
                   className={`text-[22px] font-bold tracking-tight ${
                     spread == null
-                      ? 'text-[#8b95a7]'
+                      ? 'text-[#5c6a63]'
                       : spread > 0.05
-                        ? 'text-[#34d399]'
+                        ? 'text-[#178445]'
                         : spread < -0.05
-                          ? 'text-[#f87171]'
-                          : 'text-[#f3f5f8]'
+                          ? 'text-[#c2413a]'
+                          : 'text-[#1c2822]'
                   }`}
                 >
                   <SlidingNumber value={spread} showSign suffix="%" decimals={2} />
@@ -294,16 +294,16 @@ export function MarketWidthPanel({
                             type="button"
                             onClick={() => onOpenChart(row.sym)}
                             aria-label={tr(lang, `開啟 ${row.sym} 即時 K 線`, `Open ${row.sym} live chart`)}
-                            className="inline-flex items-center gap-1 font-semibold text-[#f3f5f8] transition-colors duration-150 hover:text-[#38bdf8]"
+                            className="inline-flex items-center gap-1 font-semibold text-[#1c2822] transition-colors duration-150 hover:text-[#1f7a45]"
                           >
                             <span translate="no">{row.sym}</span>
-                            <LineChart className="h-3.5 w-3.5 text-[#38bdf8]/80" aria-hidden="true" />
+                            <LineChart className="h-3.5 w-3.5 text-[#1f7a45]/80" aria-hidden="true" />
                           </button>
-                          <span className="truncate text-[#8b95a7]">{row.role}</span>
+                          <span className="truncate text-[#5c6a63]">{row.role}</span>
                           {row.above50 != null && (
                             <span
                               className={`text-[12px] font-semibold tabular-nums ${
-                                row.above50 ? 'text-[#34d399]' : 'text-[#f87171]'
+                                row.above50 ? 'text-[#178445]' : 'text-[#c2413a]'
                               }`}
                             >
                               {row.above50 ? '>50' : '<50'}
@@ -313,16 +313,16 @@ export function MarketWidthPanel({
                         <span
                           className={`shrink-0 font-semibold tabular-nums ${
                             ret == null
-                              ? 'text-[#8b95a7]'
+                              ? 'text-[#5c6a63]'
                               : isPos
-                                ? 'text-[#34d399]'
-                                : 'text-[#f87171]'
+                                ? 'text-[#178445]'
+                                : 'text-[#c2413a]'
                           }`}
                         >
                           <SlidingNumber value={ret} showSign suffix="%" decimals={2} />
                         </span>
                       </div>
-                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.07]">
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[rgba(36,56,46,0.07)]">
                         <motion.div
                           initial={false}
                           animate={{ width: `${pctWidth.toFixed(1)}%` }}
@@ -334,9 +334,9 @@ export function MarketWidthPanel({
                           className={`h-full rounded-full ${
                             isPos
                               ? row.isEqual
-                                ? 'bg-[#34d399]'
-                                : 'bg-[#38bdf8]'
-                              : 'bg-[#f87171]'
+                                ? 'bg-[#178445]'
+                                : 'bg-[#1f7a45]'
+                              : 'bg-[#c2413a]'
                           }`}
                         />
                       </div>
@@ -352,18 +352,18 @@ export function MarketWidthPanel({
       {/* 9-Signal Market Breadth Matrix */}
       {reg && (
         <div id="breadth-9-signals" className="ev-panel rounded-2xl p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[rgba(36,56,46,0.10)] pb-3.5">
             <div className="flex flex-wrap items-baseline gap-3">
-              <h3 className="text-[15px] font-semibold text-[#f3f5f8]">
+              <h3 className="text-[15px] font-semibold text-[#1c2822]">
                 {tr(lang, '完整 9 項大盤廣度明細', '9-Signal Market Breadth Checklist')}
               </h3>
               <span
                 className={`text-[13px] font-semibold tabular-nums ${
                   passedCount >= 6
-                    ? 'text-[#34d399]'
+                    ? 'text-[#178445]'
                     : passedCount >= 4
-                      ? 'text-[#fbbf24]'
-                      : 'text-[#f87171]'
+                      ? 'text-[#a16207]'
+                      : 'text-[#c2413a]'
                 }`}
               >
                 {tr(
@@ -375,23 +375,23 @@ export function MarketWidthPanel({
             </div>
 
             {br50 != null && br200 != null && (
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] tabular-nums text-[#8b95a7]">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] tabular-nums text-[#5c6a63]">
                 <span>
                   {tr(lang, '50SMA 以上 ', '>50SMA ')}
-                  <strong className={Number(br50) >= 50 ? 'text-[#34d399]' : 'text-[#f87171]'}>
+                  <strong className={Number(br50) >= 50 ? 'text-[#178445]' : 'text-[#c2413a]'}>
                     {br50}%
                   </strong>
                 </span>
-                <span className="text-white/20" aria-hidden="true">|</span>
+                <span className="text-[rgba(36,56,46,0.28)]" aria-hidden="true">|</span>
                 <span>
                   {tr(lang, '200SMA 以上 ', '>200SMA ')}
-                  <strong className={Number(br200) >= 50 ? 'text-[#34d399]' : 'text-[#fbbf24]'}>
+                  <strong className={Number(br200) >= 50 ? 'text-[#178445]' : 'text-[#a16207]'}>
                     {br200}%
                   </strong>
                 </span>
                 {totalEtfs != null && (
                   <>
-                    <span className="hidden text-white/20 sm:inline" aria-hidden="true">|</span>
+                    <span className="hidden text-[rgba(36,56,46,0.28)] sm:inline" aria-hidden="true">|</span>
                     <span className="hidden sm:inline">
                       {tr(lang, `${totalEtfs} 檔板塊 ETF`, `${totalEtfs} sector ETFs`)}
                     </span>
@@ -407,16 +407,16 @@ export function MarketWidthPanel({
                 key={k}
                 className={`flex items-center gap-2.5 rounded-lg border px-3.5 py-2.5 text-[13px] font-medium ${
                   v
-                    ? 'border-[#34d399]/22 bg-[#34d399]/[0.06] text-[#f3f5f8]'
-                    : 'border-white/[0.07] bg-[#0c0f14] text-[#b8c1cf]'
+                    ? 'border-[#178445]/22 bg-[#178445]/[0.06] text-[#1c2822]'
+                    : 'border-[rgba(36,56,46,0.10)] bg-[#f6f1e7] text-[#3d4c45]'
                 }`}
               >
                 <span
                   aria-hidden="true"
                   className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
                     v
-                      ? 'bg-[#34d399]/18 text-[#34d399]'
-                      : 'bg-[#f87171]/16 text-[#f87171]'
+                      ? 'bg-[#178445]/18 text-[#178445]'
+                      : 'bg-[#c2413a]/16 text-[#c2413a]'
                   }`}
                 >
                   {v ? <Check className="h-3.5 w-3.5" /> : <X className="h-3.5 w-3.5" />}

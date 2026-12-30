@@ -14,28 +14,28 @@ const PALETTES: Record<
   { core: string; halo: string; glow: string }
 > = {
   scanning: {
-    core: 'from-[#38bdf8] via-[#0ea5e9] to-[#34d399]',
-    halo: 'conic-gradient(from 0deg, #38bdf8, #0ea5e9, #34d399, #38bdf8)',
-    glow: '0 0 14px rgba(56, 189, 248, 0.45)',
+    core: 'from-[#1f7a45] via-[#146c3a] to-[#178445]',
+    halo: 'conic-gradient(from 0deg, #1f7a45, #146c3a, #178445, #1f7a45)',
+    glow: '0 0 14px rgba(31, 122, 69, 0.28)',
   },
   live: {
-    core: 'from-[#34d399] to-[#10b981]',
-    halo: 'conic-gradient(from 0deg, #34d399, #38bdf8, #34d399)',
-    glow: '0 0 10px rgba(52, 211, 153, 0.45)',
+    core: 'from-[#178445] to-[#157a3e]',
+    halo: 'conic-gradient(from 0deg, #178445, #1f7a45, #178445)',
+    glow: '0 0 10px rgba(23, 132, 69, 0.30)',
   },
   done: {
-    core: 'from-[#34d399] to-[#38bdf8]',
-    halo: 'conic-gradient(from 0deg, #34d399, #38bdf8, #34d399)',
-    glow: '0 0 10px rgba(52, 211, 153, 0.35)',
+    core: 'from-[#178445] to-[#1f7a45]',
+    halo: 'conic-gradient(from 0deg, #178445, #1f7a45, #178445)',
+    glow: '0 0 10px rgba(23, 132, 69, 0.28)',
   },
   error: {
-    core: 'from-[#f87171] to-[#ef4444]',
-    halo: 'conic-gradient(from 0deg, #f87171, #fbbf24, #f87171)',
-    glow: '0 0 12px rgba(248, 113, 113, 0.45)',
+    core: 'from-[#c2413a] to-[#b42318]',
+    halo: 'conic-gradient(from 0deg, #c2413a, #a16207, #c2413a)',
+    glow: '0 0 12px rgba(194, 65, 58, 0.28)',
   },
   idle: {
-    core: 'from-[#8b95a7] to-[#64748b]',
-    halo: 'conic-gradient(from 0deg, rgba(255,255,255,0.2), rgba(255,255,255,0.06), rgba(255,255,255,0.2))',
+    core: 'from-[#5c6a63] to-[#6b7871]',
+    halo: 'conic-gradient(from 0deg, rgba(36,56,46,0.22), rgba(36,56,46,0.08), rgba(36,56,46,0.22))',
     glow: 'none',
   },
 };

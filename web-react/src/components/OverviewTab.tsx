@@ -42,13 +42,13 @@ function HelpTip({ text, label }: { text: string; label: string }) {
       <button
         type="button"
         aria-label={label}
-        className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-white/15 bg-white/[0.04] text-[13px] font-semibold leading-none text-[#8b95a7] transition-[border-color,color,background-color] duration-150 hover:border-white/35 hover:bg-white/[0.08] hover:text-[#f3f5f8]"
+        className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-[rgba(36,56,46,0.16)] bg-[rgba(36,56,46,0.05)] text-[13px] font-semibold leading-none text-[#5c6a63] transition-[border-color,color,background-color] duration-150 hover:border-[rgba(36,56,46,0.32)] hover:bg-[rgba(36,56,46,0.08)] hover:text-[#1c2822]"
       >
         ?
       </button>
       <span
         role="tooltip"
-        className="ev-tip-box rounded-xl border border-white/15 bg-[#161c24] p-3 text-left text-[13px] font-normal leading-relaxed text-[#f3f5f8] shadow-2xl"
+        className="ev-tip-box rounded-xl border border-[rgba(36,56,46,0.16)] bg-[#ffffff] p-3 text-left text-[13px] font-normal leading-relaxed text-[#1c2822] shadow-2xl"
       >
         {text}
       </span>
@@ -64,7 +64,7 @@ function mapStyleMeta(lang: Lang, engineType: string, reclaimMa?: string) {
         ? tr(lang, `回調收回 ${reclaimMa}`, `Pullback ${reclaimMa}`)
         : tr(lang, '強勢回調低吸', 'Pullback Reclaim'),
       horizon: tr(lang, '窄止損波段', 'Tight-stop swing'),
-      textCls: 'text-[#38bdf8]',
+      textCls: 'text-[#1f7a45]',
     };
   }
   if (engineType === 'ETF_DEEMER') {
@@ -72,7 +72,7 @@ function mapStyleMeta(lang: Lang, engineType: string, reclaimMa?: string) {
       key: 'ETF' as const,
       label: tr(lang, '穩健板塊 ETF', 'Steady Sector ETF'),
       horizon: tr(lang, '建議持有 1 週至 1 個月', 'Horizon: 1W to 1M'),
-      textCls: 'text-[#38bdf8]',
+      textCls: 'text-[#1f7a45]',
     };
   }
   if (engineType === 'VCP_SWING') {
@@ -80,7 +80,7 @@ function mapStyleMeta(lang: Lang, engineType: string, reclaimMa?: string) {
       key: 'SWING' as const,
       label: tr(lang, '波段突破股', 'Swing Breakout'),
       horizon: tr(lang, '建議持有 3 天至 4 週', 'Horizon: 3D to 4W'),
-      textCls: 'text-[#34d399]',
+      textCls: 'text-[#178445]',
     };
   }
   return {
@@ -90,7 +90,7 @@ function mapStyleMeta(lang: Lang, engineType: string, reclaimMa?: string) {
         ? tr(lang, '業績跳空催化', 'Earnings Gap')
         : tr(lang, '短線爆發股', 'Fast Momentum'),
     horizon: tr(lang, '開盤首 2 小時 · 不留過夜', 'First 2h intraday · no overnight'),
-    textCls: 'text-[#fbbf24]',
+    textCls: 'text-[#a16207]',
   };
 }
 
@@ -222,10 +222,10 @@ export function OverviewTab({
       <section id="curated-trade-plans" className="space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0">
-            <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[#f3f5f8]">
+            <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[#1c2822]">
               {tr(lang, '今日精選機會與交易計畫', "Today's Curated Trade Plans")}
             </h2>
-            <p className="mt-0.5 text-[13px] text-[#8b95a7]">
+            <p className="mt-0.5 text-[13px] text-[#5c6a63]">
               {tr(
                 lang,
                 '按策略風格切換；調整下方單筆風險金額，全頁建議股數立即同步重算',
@@ -239,7 +239,7 @@ export function OverviewTab({
         <div
           role="tablist"
           aria-label={tr(lang, '交易風格篩選', 'Trading style filter')}
-          className="no-scrollbar flex max-w-full items-center gap-1 overflow-x-auto border-b border-white/[0.08]"
+          className="no-scrollbar flex max-w-full items-center gap-1 overflow-x-auto border-b border-[rgba(36,56,46,0.10)]"
         >
           {filterItems.map(([k, lbl, cnt], idx) => {
             const active = styleFilter === k;
@@ -263,9 +263,9 @@ export function OverviewTab({
                 className={`relative inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap px-3.5 py-2.5 text-[13px] font-medium transition-colors duration-150 ${
                   active
                     ? isAvoid
-                      ? 'text-[#f87171]'
-                      : 'text-[#f3f5f8]'
-                    : 'text-[#8b95a7] hover:text-[#f3f5f8]'
+                      ? 'text-[#c2413a]'
+                      : 'text-[#1c2822]'
+                    : 'text-[#5c6a63] hover:text-[#1c2822]'
                 }`}
               >
                 <span>{lbl}</span>
@@ -273,9 +273,9 @@ export function OverviewTab({
                   className={`tabular-nums text-[12px] ${
                     active
                       ? isAvoid
-                        ? 'font-semibold text-[#f87171]'
-                        : 'font-semibold text-[#38bdf8]'
-                      : 'text-[#8b95a7]'
+                        ? 'font-semibold text-[#c2413a]'
+                        : 'font-semibold text-[#1f7a45]'
+                      : 'text-[#5c6a63]'
                   }`}
                 >
                   {cnt}
@@ -285,7 +285,7 @@ export function OverviewTab({
                     layoutId="style-filter-underline"
                     aria-hidden="true"
                     className={`absolute inset-x-0 bottom-0 h-[2px] ${
-                      isAvoid ? 'bg-[#f87171]' : 'bg-[#38bdf8]'
+                      isAvoid ? 'bg-[#c2413a]' : 'bg-[#1f7a45]'
                     }`}
                     transition={layoutSpring(reducedMotion)}
                   />
@@ -298,8 +298,8 @@ export function OverviewTab({
         {/* Interactive Personal Risk Budget Bar */}
         <div className="ev-panel flex flex-col gap-3 rounded-xl px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 items-center gap-2 text-[13px]">
-            <SlidersHorizontal className="h-4 w-4 shrink-0 text-[#38bdf8]" aria-hidden="true" />
-            <label htmlFor="risk-budget-slider" className="font-semibold text-[#f3f5f8]">
+            <SlidersHorizontal className="h-4 w-4 shrink-0 text-[#1f7a45]" aria-hidden="true" />
+            <label htmlFor="risk-budget-slider" className="font-semibold text-[#1c2822]">
               {tr(lang, '單筆最大風險上限', 'Max risk per trade')}
             </label>
             <HelpTip
@@ -316,7 +316,7 @@ export function OverviewTab({
             <div
               role="group"
               aria-label={tr(lang, '帳戶比例快捷風險', 'Risk percentage presets')}
-              className="relative inline-flex items-center rounded-lg border border-white/[0.1] bg-[#0c0f14] p-0.5 tabular-nums"
+              className="relative inline-flex items-center rounded-lg border border-[rgba(36,56,46,0.12)] bg-[#f6f1e7] p-0.5 tabular-nums"
             >
               {[0.3, 0.5, 1.0].map((pct) => {
                 const targetUsd = Math.max(50, Math.round((accountEquityUsd * (pct / 100)) / 50) * 50);
@@ -328,13 +328,13 @@ export function OverviewTab({
                     aria-pressed={isAct}
                     onClick={() => onChangeRiskBudget(targetUsd)}
                     className={`relative z-10 rounded-md px-2.5 py-1 text-[12px] font-semibold transition-colors duration-150 ${
-                      isAct ? 'text-[#38bdf8]' : 'text-[#8b95a7] hover:text-[#f3f5f8]'
+                      isAct ? 'text-[#1f7a45]' : 'text-[#5c6a63] hover:text-[#1c2822]'
                     }`}
                   >
                     {isAct && (
                       <motion.span
                         layoutId="risk-preset-pill"
-                        className="absolute inset-0 rounded-md bg-[#38bdf8]/20"
+                        className="absolute inset-0 rounded-md bg-[#1f7a45]/20"
                         transition={layoutSpring(reducedMotion)}
                       />
                     )}
@@ -357,7 +357,7 @@ export function OverviewTab({
                 className="ev-range min-w-0 flex-1 cursor-pointer sm:w-44 sm:flex-none"
               />
 
-              <div className="min-w-[80px] shrink-0 rounded-lg border border-white/[0.12] bg-[#0c0f14] px-3 py-1 text-right text-[14px] font-bold tabular-nums text-[#38bdf8]">
+              <div className="min-w-[80px] shrink-0 rounded-lg border border-[rgba(36,56,46,0.14)] bg-[#f6f1e7] px-3 py-1 text-right text-[14px] font-bold tabular-nums text-[#1f7a45]">
                 <SlidingNumber value={riskBudgetUsd} prefix="$" decimals={0} />
               </div>
             </div>
@@ -367,7 +367,7 @@ export function OverviewTab({
         {/* Cards Grid: High-Risk Avoid List OR Curated Trade Plan Cards */}
         {styleFilter === 'AVOID' ? (
           visibleTraps.length === 0 ? (
-            <div className="ev-panel rounded-2xl p-8 text-center text-[14px] text-[#8b95a7]">
+            <div className="ev-panel rounded-2xl p-8 text-center text-[14px] text-[#5c6a63]">
               {tr(lang, '目前沒有需要特別警示的高風險地雷標的。', 'No high-risk traps flagged in the current scan.')}
             </div>
           ) : (
@@ -377,29 +377,29 @@ export function OverviewTab({
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-baseline gap-2.5">
-                        <span translate="no" className="text-[20px] font-bold tracking-tight text-[#f3f5f8]">
+                        <span translate="no" className="text-[20px] font-bold tracking-tight text-[#1c2822]">
                           {t.symbol}
                         </span>
-                        <span className="inline-flex items-center gap-1 text-[13px] font-semibold text-[#f87171]">
+                        <span className="inline-flex items-center gap-1 text-[13px] font-semibold text-[#c2413a]">
                           <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
                           {loc(lang, t.trap_type)}
                         </span>
                       </div>
-                      <p className="mt-0.5 text-[13px] text-[#8b95a7]">
+                      <p className="mt-0.5 text-[13px] text-[#5c6a63]">
                         {tr(lang, '自動風險黑名單 · 避開高機率虧損陷阱', 'Automated risk shield · high-risk trap')}
                       </p>
                     </div>
-                    <div className="shrink-0 text-[16px] font-bold tabular-nums text-[#f3f5f8]">
+                    <div className="shrink-0 text-[16px] font-bold tabular-nums text-[#1c2822]">
                       <TickPrice symbol={t.symbol} value={Number(t.price || 0)} prefix="$" decimals={2} />
                     </div>
                   </div>
 
-                  <p className="mt-3.5 border-y border-white/[0.08] py-3.5 text-[14px] leading-relaxed text-[#d5dce6]">
+                  <p className="mt-3.5 border-y border-[rgba(36,56,46,0.10)] py-3.5 text-[14px] leading-relaxed text-[#2a3832]">
                     {loc(lang, t.reason)}
                   </p>
 
                   <div className="mt-auto flex items-center justify-between gap-3 pt-3.5 text-[13px]">
-                    <span className="font-semibold text-[#f87171]">
+                    <span className="font-semibold text-[#c2413a]">
                       {tr(lang, '建議動作：跳過觀察、切勿追高', 'Action: Pass and avoid chasing')}
                     </span>
                     <button
@@ -407,7 +407,7 @@ export function OverviewTab({
                       onClick={() => onOpenChart(t.symbol)}
                       className="ev-btn-secondary inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px]"
                     >
-                      <LineChart className="h-3.5 w-3.5 text-[#38bdf8]" aria-hidden="true" />
+                      <LineChart className="h-3.5 w-3.5 text-[#1f7a45]" aria-hidden="true" />
                       {tr(lang, '看 K 線', 'Chart')}
                     </button>
                   </div>
@@ -416,7 +416,7 @@ export function OverviewTab({
             </div>
           )
         ) : visibleIdeas.length === 0 ? (
-          <div className="ev-panel rounded-2xl p-8 text-center text-[14px] text-[#8b95a7]">
+          <div className="ev-panel rounded-2xl p-8 text-center text-[14px] text-[#5c6a63]">
             {tr(lang, '此分類目前沒有符合條件的標的，可切換其他風格查看。', 'No qualifying setups in this style right now. Switch filters to inspect other opportunities.')}
           </div>
         ) : (
@@ -449,7 +449,7 @@ export function OverviewTab({
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                           <h3
                             translate="no"
-                            className="text-[22px] font-bold leading-none tracking-[-0.02em] text-[#f3f5f8]"
+                            className="text-[22px] font-bold leading-none tracking-[-0.02em] text-[#1c2822]"
                           >
                             {p.symbol}
                           </h3>
@@ -464,23 +464,23 @@ export function OverviewTab({
                           />
                           <span className="inline-flex items-baseline gap-1.5 text-[13px]">
                             <span className={`font-semibold ${meta.textCls}`}>{meta.label}</span>
-                            <span className="font-semibold tabular-nums text-[#b8c1cf]">
+                            <span className="font-semibold tabular-nums text-[#3d4c45]">
                               {p.confidence} {tr(lang, '分', 'pts')}
                             </span>
                           </span>
                         </div>
-                        <p className="mt-1 truncate text-[13px] text-[#8b95a7]">
+                        <p className="mt-1 truncate text-[13px] text-[#5c6a63]">
                           {loc(lang, p.name)} · {meta.horizon}
                         </p>
                         {(rsRank != null || dollarVolM != null) && (
                           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                             {rsRank != null && (
-                              <span className="inline-flex items-center rounded-md border border-[#38bdf8]/35 bg-[#38bdf8]/12 px-2 py-0.5 text-[13px] font-bold tabular-nums text-[#7dd3fc]">
+                              <span className="inline-flex items-center rounded-md border border-[#1f7a45]/35 bg-[#1f7a45]/12 px-2 py-0.5 text-[13px] font-bold tabular-nums text-[#166b3a]">
                                 RS {rsRank}
                               </span>
                             )}
                             {dollarVolM != null && (
-                              <span className="inline-flex items-center rounded-md border border-[#34d399]/30 bg-[#34d399]/10 px-2 py-0.5 text-[13px] font-bold tabular-nums text-[#6ee7b7]">
+                              <span className="inline-flex items-center rounded-md border border-[#178445]/30 bg-[#178445]/10 px-2 py-0.5 text-[13px] font-bold tabular-nums text-[#146c38]">
                                 {tr(lang, '日成交額', 'ADV')} ${Math.round(dollarVolM)}M
                               </span>
                             )}
@@ -489,12 +489,12 @@ export function OverviewTab({
                       </div>
 
                       <div className="shrink-0 text-right tabular-nums">
-                        <div className="text-[22px] font-bold leading-none tracking-[-0.02em] text-[#f3f5f8]">
+                        <div className="text-[22px] font-bold leading-none tracking-[-0.02em] text-[#1c2822]">
                           <TickPrice symbol={p.symbol} value={Number(p.price)} prefix="$" decimals={2} />
                         </div>
                         <div
                           className={`mt-1 text-[13px] font-semibold ${
-                            Number(p.ret_1d) >= 0 ? 'text-[#34d399]' : 'text-[#f87171]'
+                            Number(p.ret_1d) >= 0 ? 'text-[#178445]' : 'text-[#c2413a]'
                           }`}
                         >
                           <SlidingNumber value={Number(p.ret_1d || 0)} showSign suffix="%" decimals={2} />
@@ -508,7 +508,7 @@ export function OverviewTab({
                         {p.futu_main_flow_usd != null && Math.abs(p.futu_main_flow_usd) >= 10000 && (
                           <span
                             className={`inline-flex items-center font-medium ${
-                              p.futu_main_flow_usd >= 0 ? 'text-[#34d399]' : 'text-[#f87171]'
+                              p.futu_main_flow_usd >= 0 ? 'text-[#178445]' : 'text-[#c2413a]'
                             }`}
                           >
                             {p.futu_main_flow_usd >= 0
@@ -527,7 +527,7 @@ export function OverviewTab({
                         {p.futu_spread_pct != null && (
                           <span
                             className={`inline-flex items-center font-medium ${
-                              p.futu_spread_pct >= 1.5 ? 'text-[#fbbf24]' : 'text-[#b8c1cf]'
+                              p.futu_spread_pct >= 1.5 ? 'text-[#a16207]' : 'text-[#3d4c45]'
                             }`}
                           >
                             {p.futu_spread_pct >= 1.5
@@ -567,8 +567,8 @@ export function OverviewTab({
                   </div>
 
                   {/* Card Footer */}
-                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.08] pt-3">
-                    <span className="text-[13px] tabular-nums text-[#8b95a7]">
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[rgba(36,56,46,0.10)] pt-3">
+                    <span className="text-[13px] tabular-nums text-[#5c6a63]">
                       {loc(lang, p.sector_tag || '')}
                     </span>
 
@@ -578,7 +578,7 @@ export function OverviewTab({
                         onClick={() => onOpenChart(p.symbol, 'D')}
                         className="ev-btn-secondary inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px]"
                       >
-                        <LineChart className="h-3.5 w-3.5 text-[#38bdf8]" aria-hidden="true" />
+                        <LineChart className="h-3.5 w-3.5 text-[#1f7a45]" aria-hidden="true" />
                         {tr(lang, '看 K 線', 'Chart')}
                       </button>
                       <button

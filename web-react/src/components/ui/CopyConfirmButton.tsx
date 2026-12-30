@@ -38,7 +38,7 @@ export function CopyConfirmButton({
       onClick={handleClick}
       className={cn(
         'ev-btn-secondary inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3.5 py-2 text-[13px]',
-        copied && 'border-[#34d399]/45 text-[#34d399]',
+        copied && 'border-[#178445]/45 text-[#178445]',
         className
       )}
     >
@@ -53,7 +53,7 @@ export function CopyConfirmButton({
               transition={{ duration: motionDuration(reduced, 0.16), ease: EV_EASE }}
               className="absolute inset-0 flex items-center justify-center"
             >
-              <Check className="h-3.5 w-3.5 text-[#34d399]" />
+              <Check className="h-3.5 w-3.5 text-[#178445]" />
             </motion.span>
           ) : (
             <motion.span
@@ -64,7 +64,7 @@ export function CopyConfirmButton({
               transition={{ duration: motionDuration(reduced, 0.16), ease: EV_EASE }}
               className="absolute inset-0 flex items-center justify-center"
             >
-              <Copy className="h-3.5 w-3.5 text-[#8b95a7]" />
+              <Copy className="h-3.5 w-3.5 text-[#5c6a63]" />
             </motion.span>
           )}
         </AnimatePresence>
