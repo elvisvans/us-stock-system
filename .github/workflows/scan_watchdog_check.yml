@@ -1,0 +1,29 @@
+name: Scan watchdog check
+
+on:
+  pull_request:
+  push:
+    branches: ["main"]
+    paths:
+      - ".github/workflows/hourly_scan.yml"
+      - ".github/workflows/scan_watchdog_check.yml"
+      - "tests/test_scan_watchdog.py"
+
+permissions:
+  contents: read
+
+jobs:
+  watchdog-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check the scan watchdog can identify the repository and restart a stopped loop
+        run: python -m unittest tests.test_scan_watchdog

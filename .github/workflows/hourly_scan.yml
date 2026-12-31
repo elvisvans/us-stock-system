@@ -25,6 +25,7 @@ jobs:
       - name: Restart the scan loop only when it is not already running
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
           loops=$(gh run list --workflow hourly_scan.yml --limit 30 --json status,event \
