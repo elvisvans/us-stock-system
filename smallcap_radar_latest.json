@@ -1,0 +1,4474 @@
+{
+  "status": "ok",
+  "mode": "live",
+  "generated_at": "2027-01-02T20:35:35.625001+00:00",
+  "market_session": {
+    "session": "CLOSED",
+    "label_zh": "美股週末休市",
+    "et_time": "2027-01-02 15:35 ET",
+    "hkt_time": "2027-01-03 04:35 HKT",
+    "is_dst": false,
+    "minutes_elapsed_regular": 0,
+    "volume_pace_multiplier": 1.0
+  },
+  "total_found": 15,
+  "movers": [
+    {
+      "symbol": "TGB",
+      "company": "Trekor Metals Limited",
+      "price": 7.19,
+      "change_pct": 24.18,
+      "ext_price": 6.79,
+      "ext_change_pct": 17.27,
+      "ext_label": "盤前",
+      "volume": 22710212,
+      "avg_volume": 4135238,
+      "rvol": 5.49,
+      "projected_rvol": 5.49,
+      "market_cap_m": 2637.1,
+      "day_high": 7.33,
+      "day_low": 6.84,
+      "setup_type": "C2_EPISODIC_PIVOT (業績/催化跳空候選)",
+      "setup_action": "確認財報/重磅合約催化；5m ORB 進場、LOD 設止損，收強可轉短波段",
+      "readiness_score": 83.7,
+      "dilution": {
+        "symbol": "TGB",
+        "risk_level": "LOW",
+        "label_zh": "近期無明顯稀釋申報 (過去1年無 S-3/424B5/S-1)",
+        "recent_offering_90d": false,
+        "active_shelf_365d": false,
+        "filings": [],
+        "edgar_url": "https://www.sec.gov/edgar/browse/?CIK=0000878518",
+        "cik": "0000878518"
+      },
+      "news": [],
+      "checklist_warnings": [
+        "未偵測到最新催化劑新聞，請手動確認是否有實質利好（無新聞拉升易回落）。"
+      ],
+      "sector_name": "Basic Materials",
+      "industry": "Copper",
+      "sector_source": "finviz"
+    },
+    {
+      "symbol": "SEAT",
+      "company": "Vivid Seats Inc.",
+      "price": 1.77,
+      "change_pct": 24.65,
+      "ext_price": 1.83,
+      "ext_change_pct": 3.31,
+      "ext_label": "盤後",
+      "volume": 346375,
+      "avg_volume": 2251664,
+      "rvol": 0.15,
+      "projected_rvol": 0.15,
+      "market_cap_m": 20.7,
+      "day_high": 1.81,
+      "day_low": 1.35,
+      "setup_type": "C1_LOW_FLOAT_RUNNER (小體量催化爆升)",
+      "setup_action": "僅限開盤首 2 小時日內操作（5m ORB / 回踩 VWAP），+1.5R 減半，原則不過夜",
+      "readiness_score": 70.2,
+      "dilution": {
+        "symbol": "SEAT",
+        "risk_level": "LOW",
+        "label_zh": "近期無明顯稀釋申報 (過去1年無 S-3/424B5/S-1)",
+        "recent_offering_90d": false,
+        "active_shelf_365d": false,
+        "filings": [],
+        "edgar_url": "https://www.sec.gov/edgar/browse/?CIK=0001856031",
+        "cik": "0001856031"
+      },
+      "news": [],
+      "checklist_warnings": [
+        "未偵測到最新催化劑新聞，請手動確認是否有實質利好（無新聞拉升易回落）。",
+        "預估相對成交量僅 0.15x（低於 2.5x–3x 爆量門檻），動能延續性較弱。"
+      ],
+      "sector_name": "Communication Services",
+      "industry": "Internet Content & Information",
+      "sector_source": "finviz"
+    },
+    {
+      "symbol": "TONX",
+      "company": "TON Strategy Company",
+      "price": 1.92,
+      "change_pct": 41.18,
+      "ext_price": 1.84,
+      "ext_change_pct": 34.93,
+      "ext_label": "盤前",
+      "volume": 16414848,
+      "avg_volume": 0,
+      "rvol": 1.0,
+      "projected_rvol": 1.0,
+      "market_cap_m": null,
+      "day_high": null,
+      "day_low": null,
+      "setup_type": "C1_LOW_FLOAT_RUNNER (小體量催化爆升)",
+      "setup_action": "僅限開盤首 2 小時日內操作（5m ORB / 回踩 VWAP），+1.5R 減半，原則不過夜",
+      "readiness_score": 69.8,
+      "dilution": {
+        "symbol": "TONX",
+        "risk_level": "LOW",
+        "label_zh": "近期無明顯稀釋申報 (過去1年無 S-3/424B5/S-1)",
+        "recent_offering_90d": false,
+        "active_shelf_365d": false,
+        "filings": [],
+        "edgar_url": "https://www.sec.gov/edgar/browse/?CIK=0001566610",
+        "cik": "0001566610"
+      },
+      "news": [],
+      "checklist_warnings": [
+        "未偵測到最新催化劑新聞，請手動確認是否有實質利好（無新聞拉升易回落）。",
+        "預估相對成交量僅 1.0x（低於 2.5x–3x 爆量門檻），動能延續性較弱。"
+      ],
+      "sector_name": "Technology",
+      "industry": "Software - Application",
+      "sector_source": "finviz"
+    },
+    {
+      "symbol": "STLU",
+      "company": "2x Stellar ETF",
+      "price": 4.18,
+      "change_pct": 0.0,
+      "ext_price": 4.93,
+      "ext_change_pct": 17.94,
+      "ext_label": "隔夜",
+      "volume": 6931,
+      "avg_volume": 0,
+      "rvol": 1.0,
+      "projected_rvol": 1.0,
+      "market_cap_m": null,
+      "day_high": null,
+      "day_low": null,
+      "setup_type": "C1_LOW_FLOAT_RUNNER (小體量催化爆升)",
+      "setup_action": "僅限開盤首 2 小時日內操作（5m ORB / 回踩 VWAP），+1.5R 減半，原則不過夜",
+      "readiness_score": 56.0,
+      "dilution": {
+        "symbol": "STLU",
+        "risk_level": "UNKNOWN",
+        "label_zh": "無法查詢 (離線或非美股申報實體)",
+        "recent_offering_90d": false,
+        "active_shelf_365d": false,
+        "filings": [],
+        "edgar_url": "https://www.sec.gov/edgar/browse/?CIK=STLU"
+      },
+      "news": [],
+      "checklist_warnings": [
+        "未偵測到最新催化劑新聞，請手動確認是否有實質利好（無新聞拉升易回落）。",
+        "預估相對成交量僅 1.0x（低於 2.5x–3x 爆量門檻），動能延續性較弱。"
+      ]
+    },
+    {
+      "symbol": "DFLI",
+      "company": "Dragonfly Energy Holdings Corp",
+      "price": 5.15,
+      "change_pct": 28.75,
+      "ext_price": 5.22,
+      "ext_change_pct": 30.5,
+      "ext_label": "盤前",
+      "volume": 34397193,
+      "avg_volume": 0,
+      "rvol": 1.0,
+      "projected_rvol": 1.0,
+      "market_cap_m": null,
+      "day_high": null,
+      "day_low": null,
+      "setup_type": "C1_LOW_FLOAT_RUNNER (小體量催化爆升)",
+      "setup_action": "僅限開盤首 2 小時日內操作（5m ORB / 回踩 VWAP），+1.5R 減半，原則不過夜",
+      "readiness_score": 49.1,
+      "dilution": {
+        "symbol": "DFLI",
+        "risk_level": "MEDIUM",
+        "label_zh": "貨架註冊警戒 (1年內有 S-3/F-3/EFFECT — 拉高慎防盤中砸盤增發)",
+        "recent_offering_90d": false,
+        "active_shelf_365d": true,
+        "filings": [
+          {
+            "form": "S-3",
+            "date": "2026-11-20",
+            "days_ago": 43,
+            "description": "S-3",
+            "severity": "SHELF",
+            "url": "https://www.sec.gov/Archives/edgar/data/1847986/000149315226053516/"
+          },
+          {
+            "form": "424B5",
+            "date": "2026-01-30",
+            "days_ago": 337,
+            "description": "424B5",
+            "severity": "HIGH",
+            "url": "https://www.sec.gov/Archives/edgar/data/1847986/000149315226004480/"
+          }
+        ],
+        "edgar_url": "https://www.sec.gov/edgar/browse/?CIK=0001847986",
+        "cik": "0001847986"
+      },
+      "news": [],
+      "checklist_warnings": [
+        "存在有效 S-3/F-3 貨架註冊，拉高需提防突發增發，務必分批落袋。",
+        "未偵測到最新催化劑新聞，請手動確認是否有實質利好（無新聞拉升易回落）。",
+        "預估相對成交量僅 1.0x（低於 2.5x–3x 爆量門檻），動能延續性較弱。"
+      ],
+      "sector_name": "Industrials",
+      "industry": "Electrical Equipment & Parts",
+      "sector_source": "finviz"
+    },
+    {
+      "symbol": "GUNN",
+      "company": "Gunnison Copper Corp.",
+      "price": 7.56,
+      "change_pct": 29.45,
+      "ext_price": 6.9,
+      "ext_change_pct": 18.15,
+      "ext_label": "盤前",
+      "volume": 191245,
+      "avg_volume": 0,
+      "rvol": 1.0,
+      "projected_rvol": 1.0,
+      "market_cap_m": null,
+      "day_high": null,
+      "day_low": null,
+      "setup_type": "C1_LOW_FLOAT_RUNNER (小體量催化爆升)",
+      "setup_action": "僅限開盤首 2 小時日內操作（5m ORB / 回踩 VWAP），+1.5R 減半，原則不過夜",
+      "readiness_score": 48.9,
+      "dilution": {
+        "symbol": "GUNN",
+        "risk_level": "MEDIUM",
+        "label_zh": "貨架註冊警戒 (1年內有 S-3/F-3/EFFECT — 拉高慎防盤中砸盤增發)",
+        "recent_offering_90d": false,
+        "active_shelf_365d": true,
+        "filings": [
+          {
+            "form": "EFFECT",
+            "date": "2026-11-18",
+            "days_ago": 45,
+            "description": "EFFECT",
+            "severity": "SHELF",
+            "url": "https://www.sec.gov/Archives/edgar/data/1514860/999999999526003579/"
+          }
+        ],
+        "edgar_url": "https://www.sec.gov/edgar/browse/?CIK=0001514860",
+        "cik": "0001514860"
+      },
+      "news": [],
+      "checklist_warnings": [
+        "存在有效 S-3/F-3 貨架註冊，拉高需提防突發增發，務必分批落袋。",
+        "未偵測到最新催化劑新聞，請手動確認是否有實質利好（無新聞拉升易回落）。",
+        "預估相對成交量僅 1.0x（低於 2.5x–3x 爆量門檻），動能延續性較弱。"
+      ],
+      "sector_name": "Basic Materials",
+      "industry": "Copper",
+      "sector_source": "finviz"
+    },
+    {
+      "symbol": "VEEA",
+      "company": "Veea Inc.",
+      "price": 2.11,
+      "change_pct": -7.05,
+      "ext_price": 2.91,
+      "ext_change_pct": 28.19,
+      "ext_label": "盤前",
+      "volume": 16571010,
+      "avg_volume": 0,
+      "rvol": 1.0,
+      "projected_rvol": 1.0,
+      "market_cap_m": null,
+      "day_high": null,
+      "day_low": null,
+      "setup_type": "C1_LOW_FLOAT_RUNNER (小體量催化爆升)",
+      "setup_action": "僅限開盤首 2 小時日內操作（5m ORB / 回踩 VWAP），+1.5R 減半，原則不過夜",
+      "readiness_score": 48.5,
+      "dilution": {
+        "symbol": "VEEA",
+        "risk_level": "MEDIUM",
+        "label_zh": "貨架註冊警戒 (1年內有 S-3/F-3/EFFECT — 拉高慎防盤中砸盤增發)",
+        "recent_offering_90d": false,
+        "active_shelf_365d": true,
+        "filings": [
+          {
+            "form": "424B5",
+            "date": "2026-08-13",
+            "days_ago": 142,
+            "description": "PROSPECTUS SUPPLEMENT",
+            "severity": "HIGH",
+            "url": "https://www.sec.gov/Archives/edgar/data/1840317/000121390026088706/"
+          },
+          {
+            "form": "EFFECT",
+            "date": "2026-07-01",
+            "days_ago": 185,
+            "description": "EFFECT",
+            "severity": "SHELF",
+            "url": "https://www.sec.gov/Archives/edgar/data/1840317/999999999526002184/"
+          },
+          {
+            "form": "S-3",
+            "date": "2026-06-26",
+            "days_ago": 190,
+            "description": "REGISTRATION STATEMENT",
+            "severity": "SHELF",
+            "url": "https://www.sec.gov/Archives/edgar/data/1840317/000121390026072701/"
+          },
+          {
+            "form": "EFFECT",
+            "date": "2026-05-12",
+            "days_ago": 235,
+            "description": "EFFECT",
+            "severity": "SHELF",
+            "url": "https://www.sec.gov/Archives/edgar/data/1840317/999999999526001585/"
+          },
+          {
+            "form": "EFFECT",
+            "date": "2026-05-12",
+            "days_ago": 235,
+            "description": "EFFECT",
+            "severity": "SHELF",
+            "url": "https://www.sec.gov/Archives/edgar/data/1840317/999999999526001582/"
+          },
+          {
+            "form": "EFFECT",
+            "date": "2026-05-12",
+            "days_ago": 235,
+            "description": "EFFECT",
+            "severity": "SHELF",
+            "url": "https://www.sec.gov/Archives/edgar/data/1840317/999999999526001581/"
+          },
+          {
+            "form": "S-1/A",
+            "date": "2026-05-08",
+            "days_ago": 239,
+            "description": "AMENDMENT NO. 1 TO FORM S-1",
+            "severity": "HIGH",
+            "url": "https://www.sec.gov/Archives/edgar/data/1840317/000121390026053967/"
+          },
+          {
+            "form": "S-1",
+            "date": "2026-02-17",
+            "days_ago": 319,
+            "description": "REGISTRATION STATEMENT",
+            "severity": "HIGH",
+            "url": "https://www.sec.gov/Archives/edgar/data/1840317/000121390026017472/"
+          }
+        ],
+        "edgar_url": "https://www.sec.gov/edgar/browse/?CIK=0001840317",
+        "cik": "0001840317"
+      },
+      "news": [],
+      "checklist_warnings": [
+        "存在有效 S-3/F-3 貨架註冊，拉高需提防突發增發，務必分批落袋。",
+        "未偵測到最新催化劑新聞，請手動確認是否有實質利好（無新聞拉升易回落）。",
+        "預估相對成交量僅 1.0x（低於 2.5x–3x 爆量門檻），動能延續性較弱。"
+      ],
+      "sector_name": "Technology",
+      "industry": "Information Technology Services",
+      "sector_source": "finviz"
+    },
+    {
+      "symbol": "POAS",
+      "company": "Phaos Technology Holdings (Caym",
+      "price": 1.38,
+      "change_pct": 33.98,
+      "ext_price": 1.37,
+      "ext_change_pct": 33.01,
+      "ext_label": "盤前",
+      "volume": 12695838,
+      "avg_volume": 0,
+      "rvol": 1.0,
+      "projected_rvol": 1.0,
+      "market_cap_m": null,
+      "day_high": null,
+      "day_low": null,
+      "setup_type": "DILUTION_TRAP_WARNING (高稀釋陷阱警戒)",
+      "setup_action": "建議跳過；若強勢博弈僅用半倉、+1.5R 速退、絕不留過夜",
+      "readiness_score": 25.0,
+      "dilution": {
+        "symbol": "POAS",
+        "risk_level": "HIGH",
+        "label_zh": "高稀釋警報 (90天內有 424B5/S-1 增發或 ATM 申報 — 嚴禁留隔夜!)",
+        "recent_offering_90d": true,
+        "active_shelf_365d": true,
+        "filings": [
+          {
+            "form": "F-1/A",
+            "date": "2026-12-10",
+            "days_ago": 23,
+            "description": "F-1/A",
+            "severity": "HIGH",
+            "url": "https://www.sec.gov/Archives/edgar/data/2024258/000149315226056196/"
+          },
+          {
+            "form": "EFFECT",
+            "date": "2026-11-30",
+            "days_ago": 33,
+            "description": "EFFECT",
+            "severity": "SHELF",
+            "url": "https://www.sec.gov/Archives/edgar/data/2024258/999999999526003659/"
+          },
+          {
+            "form": "F-1",
+            "date": "2026-11-20",
+            "days_ago": 43,
+            "description": "F-1",
+            "severity": "HIGH",
+            "url": "https://www.sec.gov/Archives/edgar/data/2024258/000149315226053494/"
+          },
+          {
+            "form": "F-1/A",
+            "date": "2026-08-11",
+            "days_ago": 144,
+            "description": "F-1/A",
+            "severity": "HIGH",
+            "url": "https://www.sec.gov/Archives/edgar/data/2024258/000149315226037122/"
+          },
+          {
+            "form": "F-1/A",
+            "date": "2026-07-22",
+            "days_ago": 164,
+            "description": "F-1/A",
+            "severity": "HIGH",
+            "url": "https://www.sec.gov/Archives/edgar/data/2024258/000149315226034227/"
+          },
+          {
+            "form": "F-1",
+            "date": "2026-05-18",
+            "days_ago": 229,
+            "description": "F-1",
+            "severity": "HIGH",
+            "url": "https://www.sec.gov/Archives/edgar/data/2024258/000149315226024238/"
+          }
+        ],
+        "edgar_url": "https://www.sec.gov/edgar/browse/?CIK=0002024258",
+        "cik": "0002024258"
+      },
+      "news": [],
+      "checklist_warnings": [
+        "SEC 90天內有 424B5/S-1 增發紀錄，慎防盤中 ATM 砸盤，絕不留隔夜！",
+        "未偵測到最新催化劑新聞，請手動確認是否有實質利好（無新聞拉升易回落）。",
+        "預估相對成交量僅 1.0x（低於 2.5x–3x 爆量門檻），動能延續性較弱。"
+      ],
+      "sector_name": "Healthcare",
+      "industry": "Medical Devices",
+      "sector_source": "finviz"
+    },
+    {
+      "symbol": "LICN",
+      "company": "Lichen International Limited",
+      "price": 1.25,
+      "change_pct": 17.92,
+      "ext_price": 1.31,
+      "ext_change_pct": 23.59,
+      "ext_label": "盤前",
+      "volume": 8209583,
+      "avg_volume": 0,
+      "rvol": 1.0,
+      "projected_rvol": 1.0,
+      "market_cap_m": null,
+      "day_high": null,
+      "day_low": null,
+      "setup_type": "DILUTION_TRAP_WARNING (高稀釋陷阱警戒)",
+      "setup_action": "建議跳過；若強勢博弈僅用半倉、+1.5R 速退、絕不留過夜",
+      "readiness_score": 22.4,
+      "dilution": {
+        "symbol": "LICN",
+        "risk_level": "HIGH",
+        "label_zh": "高稀釋警報 (90天內有 424B5/S-1 增發或 ATM 申報 — 嚴禁留隔夜!)",
+        "recent_offering_90d": true,
+        "active_shelf_365d": true,
+        "filings": [
+          {
+            "form": "424B5",
+            "date": "2026-11-10",
+            "days_ago": 53,
+            "description": "FORM 424B5",
+            "severity": "HIGH",
+            "url": "https://www.sec.gov/Archives/edgar/data/1876766/000118518526005284/"
+          }
+        ],
+        "edgar_url": "https://www.sec.gov/edgar/browse/?CIK=0001876766",
+        "cik": "0001876766"
+      },
+      "news": [],
+      "checklist_warnings": [
+        "SEC 90天內有 424B5/S-1 增發紀錄，慎防盤中 ATM 砸盤，絕不留隔夜！",
+        "未偵測到最新催化劑新聞，請手動確認是否有實質利好（無新聞拉升易回落）。",
+        "預估相對成交量僅 1.0x（低於 2.5x–3x 爆量門檻），動能延續性較弱。"
+      ],
+      "sector_name": "Industrials",
+      "industry": "Specialty Business Services",
+      "sector_source": "finviz"
+    },
+    {
+      "symbol": "OMSW",
+      "company": "Ohmyswift Limited",
+      "price": 1.87,
+      "change_pct": 20.18,
+      "ext_price": 1.87,
+      "ext_change_pct": 20.18,
+      "ext_label": "盤前",
+      "volume": 6460185,
+      "avg_volume": 0,
+      "rvol": 1.0,
+      "projected_rvol": 1.0,
+      "market_cap_m": null,
+      "day_high": null,
+      "day_low": null,
+      "setup_type": "DILUTION_TRAP_WARNING (高稀釋陷阱警戒)",
+      "setup_action": "建議跳過；若強勢博弈僅用半倉、+1.5R 速退、絕不留過夜",
+      "readiness_score": 21.5,
+      "dilution": {
+        "symbol": "OMSW",
+        "risk_level": "HIGH",
+        "label_zh": "高稀釋警報 (90天內有 424B5/S-1 增發或 ATM 申報 — 嚴禁留隔夜!)",
+        "recent_offering_90d": true,
+        "active_shelf_365d": true,
+        "filings": [
+          {
+            "form": "424B5",
+            "date": "2026-12-22",
+            "days_ago": 11,
+            "description": "PROSPECTUS SUPPLEMENT",
+            "severity": "HIGH",
+            "url": "https://www.sec.gov/Archives/edgar/data/1944902/000121390026131671/"
+          },
+          {
+            "form": "424B5",
+            "date": "2026-12-01",
+            "days_ago": 32,
+            "description": "PROSPECTUS SUPPLEMENT",
+            "severity": "HIGH",
+            "url": "https://www.sec.gov/Archives/edgar/data/1944902/000121390026125231/"
+          },
+          {
+            "form": "EFFECT",
+            "date": "2026-11-30",
+            "days_ago": 33,
+            "description": "EFFECT",
+            "severity": "SHELF",
+            "url": "https://www.sec.gov/Archives/edgar/data/1944902/999999999526003649/"
+          },
+          {
+            "form": "424B5",
+            "date": "2026-10-07",
+            "days_ago": 87,
+            "description": "PROSPECTUS SUPPLEMENT",
+            "severity": "HIGH",
+            "url": "https://www.sec.gov/Archives/edgar/data/1944902/000121390026107501/"
+          },
+          {
+            "form": "424B5",
+            "date": "2026-07-28",
+            "days_ago": 158,
+            "description": "PROSPECTUS SUPPLEMENT",
+            "severity": "HIGH",
+            "url": "https://www.sec.gov/Archives/edgar/data/1944902/000121390026082050/"
+          }
+        ],
+        "edgar_url": "https://www.sec.gov/edgar/browse/?CIK=0001944902",
+        "cik": "0001944902"
+      },
+      "news": [],
+      "checklist_warnings": [
+        "SEC 90天內有 424B5/S-1 增發紀錄，慎防盤中 ATM 砸盤，絕不留隔夜！",
+        "未偵測到最新催化劑新聞，請手動確認是否有實質利好（無新聞拉升易回落）。",
+        "預估相對成交量僅 1.0x（低於 2.5x–3x 爆量門檻），動能延續性較弱。"
+      ],
+      "sector_name": "Communication Services",
+      "industry": "Advertising Agencies",
+      "sector_source": "finviz"
+    },
+    {
+      "symbol": "NCI",
+      "company": "Neo-Concept International Group",
+      "price": 2.13,
+      "change_pct": 18.99,
+      "ext_price": 2.13,
+      "ext_change_pct": 18.99,
+      "ext_label": "盤後",
+      "volume": 72300,
+      "avg_volume": 0,
+      "rvol": 1.0,
+      "projected_rvol": 1.0,
+      "market_cap_m": null,
+      "day_high": null,
+      "day_low": null,
+      "setup_type": "DILUTION_TRAP_WARNING (高稀釋陷阱警戒)",
+      "setup_action": "建議跳過；若強勢博弈僅用半倉、+1.5R 速退、絕不留過夜",
+      "readiness_score": 21.2,
+      "dilution": {
+        "symbol": "NCI",
+        "risk_level": "HIGH",
+        "label_zh": "高稀釋警報 (90天內有 424B5/S-1 增發或 ATM 申報 — 嚴禁留隔夜!)",
+        "recent_offering_90d": true,
+        "active_shelf_365d": true,
+        "filings": [
+          {
+            "form": "424B3",
+            "date": "2026-11-17",
+            "days_ago": 46,
+            "description": "FORM 424B3",
+            "severity": "HIGH",
+            "url": "https://www.sec.gov/Archives/edgar/data/1916331/000118518526005498/"
+          },
+          {
+            "form": "EFFECT",
+            "date": "2026-11-16",
+            "days_ago": 47,
+            "description": "EFFECT",
+            "severity": "SHELF",
+            "url": "https://www.sec.gov/Archives/edgar/data/1916331/999999999526003555/"
+          },
+          {
+            "form": "F-1",
+            "date": "2026-11-06",
+            "days_ago": 57,
+            "description": "FORM F-1",
+            "severity": "HIGH",
+            "url": "https://www.sec.gov/Archives/edgar/data/1916331/000118518526005219/"
+          },
+          {
+            "form": "424B5",
+            "date": "2026-10-01",
+            "days_ago": 93,
+            "description": "FORM 424B5",
+            "severity": "HIGH",
+            "url": "https://www.sec.gov/Archives/edgar/data/1916331/000118518526004478/"
+          },
+          {
+            "form": "EFFECT",
+            "date": "2026-07-30",
+            "days_ago": 156,
+            "description": "EFFECT",
+            "severity": "SHELF",
+            "url": "https://www.sec.gov/Archives/edgar/data/1916331/999999999526002501/"
+          },
+          {
+            "form": "F-3/A",
+            "date": "2026-07-30",
+            "days_ago": 156,
+            "description": "FORM F-3/A",
+            "severity": "SHELF",
+            "url": "https://www.sec.gov/Archives/edgar/data/1916331/000118518526003174/"
+          },
+          {
+            "form": "F-3",
+            "date": "2026-07-23",
+            "days_ago": 163,
+            "description": "FORM F-3",
+            "severity": "SHELF",
+            "url": "https://www.sec.gov/Archives/edgar/data/1916331/000118518526003102/"
+          },
+          {
+            "form": "EFFECT",
+            "date": "2026-06-17",
+            "days_ago": 199,
+            "description": "EFFECT",
+            "severity": "SHELF",
+            "url": "https://www.sec.gov/Archives/edgar/data/1916331/999999999526002055/"
+          }
+        ],
+        "edgar_url": "https://www.sec.gov/edgar/browse/?CIK=0001916331",
+        "cik": "0001916331"
+      },
+      "news": [],
+      "checklist_warnings": [
+        "SEC 90天內有 424B5/S-1 增發紀錄，慎防盤中 ATM 砸盤，絕不留隔夜！",
+        "未偵測到最新催化劑新聞，請手動確認是否有實質利好（無新聞拉升易回落）。",
+        "預估相對成交量僅 1.0x（低於 2.5x–3x 爆量門檻），動能延續性較弱。"
+      ],
+      "sector_name": "Consumer Cyclical",
+      "industry": "Apparel Manufacturing",
+      "sector_source": "finviz"
+    },
+    {
+      "symbol": "ETHK",
+      "company": "3x Ether ETF",
+      "price": 55.93,
+      "change_pct": 4.44,
+      "ext_price": 63.18,
+      "ext_change_pct": 17.98,
+      "ext_label": "隔夜",
+      "volume": 16497,
+      "avg_volume": 0,
+      "rvol": 1.0,
+      "projected_rvol": 1.0,
+      "market_cap_m": null,
+      "day_high": null,
+      "day_low": null,
+      "setup_type": "DILUTION_TRAP_WARNING (高稀釋陷阱警戒)",
+      "setup_action": "建議跳過；若強勢博弈僅用半倉、+1.5R 速退、絕不留過夜",
+      "readiness_score": 21.0,
+      "dilution": {
+        "symbol": "ETHK",
+        "risk_level": "HIGH",
+        "label_zh": "高稀釋警報 (90天內有 424B5/S-1 增發或 ATM 申報 — 嚴禁留隔夜!)",
+        "recent_offering_90d": true,
+        "active_shelf_365d": true,
+        "filings": [
+          {
+            "form": "EFFECT",
+            "date": "2026-12-09",
+            "days_ago": 24,
+            "description": "EFFECT",
+            "severity": "SHELF",
+            "url": "https://www.sec.gov/Archives/edgar/data/1793497/999999999526003773/"
+          },
+          {
+            "form": "424B3",
+            "date": "2026-12-09",
+            "days_ago": 24,
+            "description": "PROSPECTUS",
+            "severity": "HIGH",
+            "url": "https://www.sec.gov/Archives/edgar/data/1793497/000121390026127949/"
+          },
+          {
+            "form": "S-1/A",
+            "date": "2026-12-02",
+            "days_ago": 31,
+            "description": "AMENDMENT NO. 3 TO FORM S-1",
+            "severity": "HIGH",
+            "url": "https://www.sec.gov/Archives/edgar/data/1793497/000121390026126104/"
+          },
+          {
+            "form": "S-1/A",
+            "date": "2026-10-30",
+            "days_ago": 64,
+            "description": "AMENDMENT NO. 2 TO FORM S-1",
+            "severity": "HIGH",
+            "url": "https://www.sec.gov/Archives/edgar/data/1793497/000121390026113954/"
+          },
+          {
+            "form": "S-1/A",
+            "date": "2026-10-07",
+            "days_ago": 87,
+            "description": "AMENDMENT NO.1 TO FORM S-1",
+            "severity": "HIGH",
+            "url": "https://www.sec.gov/Archives/edgar/data/1793497/000121390026107622/"
+          },
+          {
+            "form": "424B3",
+            "date": "2026-09-15",
+            "days_ago": 109,
+            "description": "PROSPECTUS",
+            "severity": "HIGH",
+            "url": "https://www.sec.gov/Archives/edgar/data/1793497/000121390026099813/"
+          },
+          {
+            "form": "S-1",
+            "date": "2026-08-17",
+            "days_ago": 138,
+            "description": "FILING FEE TABLE",
+            "severity": "HIGH",
+            "url": "https://www.sec.gov/Archives/edgar/data/1793497/000121390026090839/"
+          }
+        ],
+        "edgar_url": "https://www.sec.gov/edgar/browse/?CIK=0001793497",
+        "cik": "0001793497"
+      },
+      "news": [],
+      "checklist_warnings": [
+        "SEC 90天內有 424B5/S-1 增發紀錄，慎防盤中 ATM 砸盤，絕不留隔夜！",
+        "未偵測到最新催化劑新聞，請手動確認是否有實質利好（無新聞拉升易回落）。",
+        "預估相對成交量僅 1.0x（低於 2.5x–3x 爆量門檻），動能延續性較弱。"
+      ]
+    },
+    {
+      "symbol": "TREO",
+      "company": "Tactical Resources Corp.",
+      "price": 3.64,
+      "change_pct": 12.69,
+      "ext_price": 3.75,
+      "ext_change_pct": 16.1,
+      "ext_label": "盤前",
+      "volume": 68442,
+      "avg_volume": 0,
+      "rvol": 1.0,
+      "projected_rvol": 1.0,
+      "market_cap_m": null,
+      "day_high": null,
+      "day_low": null,
+      "setup_type": "DILUTION_TRAP_WARNING (高稀釋陷阱警戒)",
+      "setup_action": "建議跳過；若強勢博弈僅用半倉、+1.5R 速退、絕不留過夜",
+      "readiness_score": 20.5,
+      "dilution": {
+        "symbol": "TREO",
+        "risk_level": "HIGH",
+        "label_zh": "高稀釋警報 (90天內有 424B5/S-1 增發或 ATM 申報 — 嚴禁留隔夜!)",
+        "recent_offering_90d": true,
+        "active_shelf_365d": true,
+        "filings": [
+          {
+            "form": "F-1",
+            "date": "2026-11-20",
+            "days_ago": 43,
+            "description": "REGISTRATION STATEMENT",
+            "severity": "HIGH",
+            "url": "https://www.sec.gov/Archives/edgar/data/2041208/000121390026122721/"
+          }
+        ],
+        "edgar_url": "https://www.sec.gov/edgar/browse/?CIK=0002041208",
+        "cik": "0002041208"
+      },
+      "news": [],
+      "checklist_warnings": [
+        "SEC 90天內有 424B5/S-1 增發紀錄，慎防盤中 ATM 砸盤，絕不留隔夜！",
+        "未偵測到最新催化劑新聞，請手動確認是否有實質利好（無新聞拉升易回落）。",
+        "預估相對成交量僅 1.0x（低於 2.5x–3x 爆量門檻），動能延續性較弱。"
+      ],
+      "sector_name": "Basic Materials",
+      "industry": "Other Industrial Metals & Mining",
+      "sector_source": "finviz"
+    },
+    {
+      "symbol": "WNW",
+      "company": "Meiwu Technology Company Limite",
+      "price": 5.25,
+      "change_pct": 763.35,
+      "ext_price": 1.07,
+      "ext_change_pct": 75.96,
+      "ext_label": "盤前",
+      "volume": 77869013,
+      "avg_volume": 0,
+      "rvol": 1.0,
+      "projected_rvol": 1.0,
+      "market_cap_m": null,
+      "day_high": null,
+      "day_low": null,
+      "setup_type": "DILUTION_TRAP_WARNING (高稀釋陷阱警戒)",
+      "setup_action": "建議跳過；若強勢博弈僅用半倉、+1.5R 速退、絕不留過夜",
+      "readiness_score": 15.0,
+      "dilution": {
+        "symbol": "WNW",
+        "risk_level": "HIGH",
+        "label_zh": "高稀釋警報 (90天內有 424B5/S-1 增發或 ATM 申報 — 嚴禁留隔夜!)",
+        "recent_offering_90d": true,
+        "active_shelf_365d": true,
+        "filings": [
+          {
+            "form": "424B5",
+            "date": "2026-12-02",
+            "days_ago": 31,
+            "description": "424B5",
+            "severity": "HIGH",
+            "url": "https://www.sec.gov/Archives/edgar/data/1787803/000149315226055033/"
+          },
+          {
+            "form": "424B5",
+            "date": "2026-03-18",
+            "days_ago": 290,
+            "description": "424B5",
+            "severity": "HIGH",
+            "url": "https://www.sec.gov/Archives/edgar/data/1787803/000149315226011043/"
+          },
+          {
+            "form": "EFFECT",
+            "date": "2026-02-24",
+            "days_ago": 312,
+            "description": "EFFECT",
+            "severity": "SHELF",
+            "url": "https://www.sec.gov/Archives/edgar/data/1787803/999999999526000654/"
+          },
+          {
+            "form": "F-3/A",
+            "date": "2026-02-23",
+            "days_ago": 313,
+            "description": "F-3/A",
+            "severity": "SHELF",
+            "url": "https://www.sec.gov/Archives/edgar/data/1787803/000149315226007705/"
+          },
+          {
+            "form": "424B4",
+            "date": "2026-01-27",
+            "days_ago": 340,
+            "description": "424B4",
+            "severity": "HIGH",
+            "url": "https://www.sec.gov/Archives/edgar/data/1787803/000149315226003788/"
+          },
+          {
+            "form": "F-3/A",
+            "date": "2026-01-26",
+            "days_ago": 341,
+            "description": "F-3/A",
+            "severity": "SHELF",
+            "url": "https://www.sec.gov/Archives/edgar/data/1787803/000149315226003624/"
+          },
+          {
+            "form": "EFFECT",
+            "date": "2026-01-22",
+            "days_ago": 345,
+            "description": "EFFECT",
+            "severity": "SHELF",
+            "url": "https://www.sec.gov/Archives/edgar/data/1787803/999999999526000250/"
+          },
+          {
+            "form": "F-3/A",
+            "date": "2026-01-14",
+            "days_ago": 353,
+            "description": "F-3/A",
+            "severity": "SHELF",
+            "url": "https://www.sec.gov/Archives/edgar/data/1787803/000149315226002259/"
+          }
+        ],
+        "edgar_url": "https://www.sec.gov/edgar/browse/?CIK=0001787803",
+        "cik": "0001787803"
+      },
+      "news": [],
+      "checklist_warnings": [
+        "SEC 90天內有 424B5/S-1 增發紀錄，慎防盤中 ATM 砸盤，絕不留隔夜！",
+        "未偵測到最新催化劑新聞，請手動確認是否有實質利好（無新聞拉升易回落）。",
+        "漲幅已極度延伸 (>80%)，切勿盲目追高，僅等待回踩 VWAP 或放棄。",
+        "預估相對成交量僅 1.0x（低於 2.5x–3x 爆量門檻），動能延續性較弱。"
+      ],
+      "sector_name": "Consumer Cyclical",
+      "industry": "Internet Retail",
+      "sector_source": "finviz"
+    },
+    {
+      "symbol": "JEM",
+      "company": "707 Cayman Holdings Limited",
+      "price": 5.83,
+      "change_pct": 73.51,
+      "ext_price": 4.83,
+      "ext_change_pct": 43.75,
+      "ext_label": "盤前",
+      "volume": 18425096,
+      "avg_volume": 0,
+      "rvol": 1.0,
+      "projected_rvol": 1.0,
+      "market_cap_m": null,
+      "day_high": null,
+      "day_low": null,
+      "setup_type": "DILUTION_TRAP_WARNING (高稀釋陷阱警戒)",
+      "setup_action": "建議跳過；若強勢博弈僅用半倉、+1.5R 速退、絕不留過夜",
+      "readiness_score": 15.0,
+      "dilution": {
+        "symbol": "JEM",
+        "risk_level": "HIGH",
+        "label_zh": "高稀釋警報 (90天內有 424B5/S-1 增發或 ATM 申報 — 嚴禁留隔夜!)",
+        "recent_offering_90d": true,
+        "active_shelf_365d": true,
+        "filings": [
+          {
+            "form": "424B4",
+            "date": "2026-11-13",
+            "days_ago": 50,
+            "description": "424B4",
+            "severity": "HIGH",
+            "url": "https://www.sec.gov/Archives/edgar/data/2018222/000149315226051641/"
+          },
+          {
+            "form": "EFFECT",
+            "date": "2026-11-12",
+            "days_ago": 51,
+            "description": "EFFECT",
+            "severity": "SHELF",
+            "url": "https://www.sec.gov/Archives/edgar/data/2018222/999999999526003515/"
+          },
+          {
+            "form": "F-1/A",
+            "date": "2026-11-05",
+            "days_ago": 58,
+            "description": "F-1/A",
+            "severity": "HIGH",
+            "url": "https://www.sec.gov/Archives/edgar/data/2018222/000149315226050177/"
+          },
+          {
+            "form": "F-1/A",
+            "date": "2026-10-28",
+            "days_ago": 66,
+            "description": "F-1/A",
+            "severity": "HIGH",
+            "url": "https://www.sec.gov/Archives/edgar/data/2018222/000149315226049083/"
+          },
+          {
+            "form": "F-1/A",
+            "date": "2026-10-08",
+            "days_ago": 86,
+            "description": "F-1/A",
+            "severity": "HIGH",
+            "url": "https://www.sec.gov/Archives/edgar/data/2018222/000149315226046365/"
+          },
+          {
+            "form": "F-1/A",
+            "date": "2026-09-23",
+            "days_ago": 101,
+            "description": "F-1/A",
+            "severity": "HIGH",
+            "url": "https://www.sec.gov/Archives/edgar/data/2018222/000149315226043972/"
+          },
+          {
+            "form": "F-1",
+            "date": "2026-07-15",
+            "days_ago": 171,
+            "description": "F-1",
+            "severity": "HIGH",
+            "url": "https://www.sec.gov/Archives/edgar/data/2018222/000149315226033305/"
+          },
+          {
+            "form": "EFFECT",
+            "date": "2026-04-23",
+            "days_ago": 254,
+            "description": "EFFECT",
+            "severity": "SHELF",
+            "url": "https://www.sec.gov/Archives/edgar/data/2018222/999999999526001310/"
+          }
+        ],
+        "edgar_url": "https://www.sec.gov/edgar/browse/?CIK=0002018222",
+        "cik": "0002018222"
+      },
+      "news": [],
+      "checklist_warnings": [
+        "SEC 90天內有 424B5/S-1 增發紀錄，慎防盤中 ATM 砸盤，絕不留隔夜！",
+        "未偵測到最新催化劑新聞，請手動確認是否有實質利好（無新聞拉升易回落）。",
+        "預估相對成交量僅 1.0x（低於 2.5x–3x 爆量門檻），動能延續性較弱。"
+      ],
+      "sector_name": "Consumer Cyclical",
+      "industry": "Apparel Retail",
+      "sector_source": "finviz"
+    }
+  ],
+  "fresh_scans": {
+    "generated_at": "2027-01-02T20:35:28.403518+00:00",
+    "news": {
+      "status": "ok",
+      "kind": "news",
+      "kind_zh": "新聞",
+      "max_age_hours": 24,
+      "sources_ok": [
+        "Yahoo Finance RSS",
+        "Google News",
+        "Yahoo Finance Search",
+        "Finviz News",
+        "Yahoo Trending News"
+      ],
+      "sources_failed": [],
+      "headline_count": 188,
+      "dropped_stale": 225,
+      "items": [
+        {
+          "title": "Tesla's Fourth-Quarter Deliveries Easily Beat Wall Street Estimates. Is the Stock a Buy?",
+          "publisher": "Motley Fool",
+          "source": "Motley Fool",
+          "feed": "Yahoo Finance Search",
+          "link": "https://finance.yahoo.com/markets/stocks/articles/teslas-fourth-quarter-deliveries-easily-201631903.html",
+          "published_ts": 1798920991.0,
+          "published_iso": "2027-01-02T20:16:31+00:00",
+          "published": "01/03 04:16 HKT",
+          "tickers": [
+            "TSLA",
+            "NVDA"
+          ],
+          "kind": "news",
+          "kind_zh": "新聞"
+        },
+        {
+          "title": "Newmont (NEM): Record Gold Prices Mask an 8.4% Drop in Output",
+          "publisher": "Yahoo Finance RSS",
+          "source": "Yahoo Finance RSS",
+          "feed": "Yahoo Finance RSS",
+          "link": "https://finance.yahoo.com/markets/commodities/articles/newmont-nem-record-gold-prices-194214391.html?.tsrc=rss",
+          "published_ts": 1798918934.0,
+          "published_iso": "2027-01-02T19:42:14+00:00",
+          "published": "01/03 03:42 HKT",
+          "tickers": [
+            "NEM"
+          ],
+          "kind": "news",
+          "kind_zh": "新聞"
+        },
+        {
+          "title": "Teradyne (TER): AI Testing Drove a 70% Revenue Jump, and Robots Barely Helped",
+          "publisher": "Yahoo Finance RSS",
+          "source": "Yahoo Finance RSS",
+          "feed": "Yahoo Finance RSS",
+          "link": "https://finance.yahoo.com/markets/stocks/articles/teradyne-ter-ai-testing-drove-194202214.html?.tsrc=rss",
+          "published_ts": 1798918922.0,
+          "published_iso": "2027-01-02T19:42:02+00:00",
+          "published": "01/03 03:42 HKT",
+          "tickers": [
+            "TER"
+          ],
+          "kind": "news",
+          "kind_zh": "新聞"
+        },
+        {
+          "title": "General Dynamics (GD): A Record $220.3 Billion Backlog",
+          "publisher": "Yahoo Finance RSS",
+          "source": "Yahoo Finance RSS",
+          "feed": "Yahoo Finance RSS",
+          "link": "https://finance.yahoo.com/markets/stocks/articles/general-dynamics-gd-record-220-194152509.html?.tsrc=rss",
+          "published_ts": 1798918912.0,
+          "published_iso": "2027-01-02T19:41:52+00:00",
+          "published": "01/03 03:41 HKT",
+          "tickers": [
+            "GD"
+          ],
+          "kind": "news",
+          "kind_zh": "新聞"
+        },
+        {
+          "title": "ConocoPhillips (COP): Earnings More Than Doubled, but Output Fell",
+          "publisher": "Yahoo Finance RSS",
+          "source": "Yahoo Finance RSS",
+          "feed": "Yahoo Finance RSS",
+          "link": "https://finance.yahoo.com/energy/articles/conocophillips-cop-earnings-more-doubled-194141070.html?.tsrc=rss",
+          "published_ts": 1798918901.0,
+          "published_iso": "2027-01-02T19:41:41+00:00",
+          "published": "01/03 03:41 HKT",
+          "tickers": [
+            "COP"
+          ],
+          "kind": "news",
+          "kind_zh": "新聞"
+        },
+        {
+          "title": "ConocoPhillips (COP): Earnings More Than Doubled, but Output Fell - Yahoo Finance",
+          "publisher": "Yahoo Finance",
+          "source": "Yahoo Finance",
+          "feed": "Google News",
+          "link": "https://news.google.com/rss/articles/CBMingFBVV95cUxPVHgzbktLb0hKU21YRjlJeXZ4M3Q1U244a3NEYy11ZjBOZWxIT0dNZk0xNmFCQ2g1dnFWenhmTGdiYWZFQ3lhM0hWazNrX2xGamFLcDM5V1ZraGNISFAwWGlDRDBSRGNaVTliQlEzYnBMQXFNalV3dDk0ZnQydTZsRi1lSmtKRExTMWxWNUtCZkhrRmxGMEVVSEpRcHhEZw?oc=5",
+          "published_ts": 1798918901.0,
+          "published_iso": "2027-01-02T19:41:41+00:00",
+          "published": "01/03 03:41 HKT",
+          "tickers": [
+            "COP"
+          ],
+          "kind": "news",
+          "kind_zh": "新聞"
+        },
+        {
+          "title": "Valero (VLO): Refining Margins Nearly Tripled, and That Is the Risk",
+          "publisher": "Yahoo Finance RSS",
+          "source": "Yahoo Finance RSS",
+          "feed": "Yahoo Finance RSS",
+          "link": "https://finance.yahoo.com/energy/articles/valero-vlo-refining-margins-nearly-194133246.html?.tsrc=rss",
+          "published_ts": 1798918893.0,
+          "published_iso": "2027-01-02T19:41:33+00:00",
+          "published": "01/03 03:41 HKT",
+          "tickers": [
+            "VLO"
+          ],
+          "kind": "news",
+          "kind_zh": "新聞"
+        },
+        {
+          "title": "Skydance Corporation (SKYD) Looks Undervalued as Insiders Bet Over $20 Million - Yahoo Finance",
+          "publisher": "Yahoo Finance",
+          "source": "Yahoo Finance",
+          "feed": "Google News",
+          "link": "https://news.google.com/rss/articles/CBMirAFBVV95cUxQWW9Ec1BaY1h6ZGVQM3N5dkd2YVNpUHJoZVU3RlBUWmZGT3kyNGxjRTRNamwxbU42MWl3SmwyaUNmYXZ5MzJoYTJOTjE3VHVuR1JKckxDYm9oUmg1TzFETDRPVWhicUpENmtuOHRkbG5Ca1cydUJNaklEcEQxZl9PcGVYb2N3b3lvcGlDRWUwLXZoWm43NE9XXzkwQkliYU1FdXByVTRyclRJQURZ?oc=5",
+          "published_ts": 1798918675.0,
+          "published_iso": "2027-01-02T19:37:55+00:00",
+          "published": "01/03 03:37 HKT",
+          "tickers": [
+            "SKYD"
+          ],
+          "kind": "news",
+          "kind_zh": "新聞"
+        },
+        {
+          "title": "Cathie Wood dumps $10.4 million of popular tech stocks",
+          "publisher": "TheStreet",
+          "source": "TheStreet",
+          "feed": "Yahoo Finance Search",
+          "link": "https://finance.yahoo.com/markets/stocks/articles/cathie-wood-dumps-10-4-191700277.html",
+          "published_ts": 1798917420.0,
+          "published_iso": "2027-01-02T19:17:00+00:00",
+          "published": "01/03 03:17 HKT",
+          "tickers": [
+            "TSLA",
+            "COIN",
+            "CRCL",
+            "AMZN",
+            "NVDA",
+            "BLSH"
+          ],
+          "kind": "news",
+          "kind_zh": "新聞"
+        },
+        {
+          "title": "Atmos Energy (ATO): A 9% Dividend Increase Funded by Regulated Spending",
+          "publisher": "Yahoo Finance RSS",
+          "source": "Yahoo Finance RSS",
+          "feed": "Yahoo Finance RSS",
+          "link": "https://finance.yahoo.com/markets/stocks/articles/atmos-energy-ato-9-dividend-191523953.html?.tsrc=rss",
+          "published_ts": 1798917323.0,
+          "published_iso": "2027-01-02T19:15:23+00:00",
+          "published": "01/03 03:15 HKT",
+          "tickers": [
+            "ATO"
+          ],
+          "kind": "news",
+          "kind_zh": "新聞"
+        },
+        {
+          "title": "Rivian Is Following Tesla's Playbook. Can It Replicate Its Success?",
+          "publisher": "Motley Fool",
+          "source": "Motley Fool",
+          "feed": "Yahoo Finance Search",
+          "link": "https://finance.yahoo.com/markets/stocks/articles/rivian-following-teslas-playbook-replicate-190401296.html",
+          "published_ts": 1798916641.0,
+          "published_iso": "2027-01-02T19:04:01+00:00",
+          "published": "01/03 03:04 HKT",
+          "tickers": [
+            "RIVN",
+            "TSLA",
+            "NVDA"
+          ],
+          "kind": "news",
+          "kind_zh": "新聞"
+        },
+        {
+          "title": "Anthropic's CEO says the China chip law should ease fears of AI rules — and Google could win big: Chart of the Day",
+          "publisher": "Yahoo Finance",
+          "source": "Yahoo Finance",
+          "feed": "Yahoo Finance Search",
+          "link": "https://finance.yahoo.com/markets/article/anthropics-ceo-says-the-china-chip-law-should-ease-fears-of-ai-rules--and-google-could-win-big-chart-of-the-day-190357379.html",
+          "published_ts": 1798916637.0,
+          "published_iso": "2027-01-02T19:03:57+00:00",
+          "published": "01/03 03:03 HKT",
+          "tickers": [
+            "ANT",
+            "GOOGN"
+          ],
+          "kind": "news",
+          "kind_zh": "新聞"
+        },
+        {
+          "title": "Oil Futures, ETFs Rise As Zohran Mamdani Joins Kamala Harris, Gavin Newsom to Slam Trump's Attack on Cuba: 'Horrifying Consequences'",
+          "publisher": "Benzinga",
+          "source": "Benzinga",
+          "feed": "Yahoo Finance Search",
+          "link": "https://finance.yahoo.com/energy/articles/oil-futures-etfs-rise-zohran-190008609.html",
+          "published_ts": 1798916408.0,
+          "published_iso": "2027-01-02T19:00:08+00:00",
+          "published": "01/03 03:00 HKT",
+          "tickers": [
+            "USO"
+          ],
+          "kind": "news",
+          "kind_zh": "新聞"
+        },
+        {
+          "title": "Gemini Examines Whether Cardano or Stellar Has More Room to Grow in 2027",
+          "publisher": "24/7 Wall St.",
+          "source": "24/7 Wall St.",
+          "feed": "Yahoo Finance Search",
+          "link": "https://finance.yahoo.com/markets/crypto/articles/gemini-examines-whether-cardano-stellar-183551825.html",
+          "published_ts": 1798914951.0,
+          "published_iso": "2027-01-02T18:35:51+00:00",
+          "published": "01/03 02:35 HKT",
+          "tickers": [
+            "GOOGN"
+          ],
+          "kind": "news",
+          "kind_zh": "新聞"
+        },
+        {
+          "title": "Tesla Investors Got a Record Quarter. Will It Lift the Stock Price?",
+          "publisher": "BeInCrypto",
+          "source": "BeInCrypto",
+          "feed": "Yahoo Finance Search",
+          "link": "https://finance.yahoo.com/markets/stocks/articles/tesla-investors-got-record-quarter-181811049.html",
+          "published_ts": 1798913891.0,
+          "published_iso": "2027-01-02T18:18:11+00:00",
+          "published": "01/03 02:18 HKT",
+          "tickers": [
+            "TSLA"
+          ],
+          "kind": "news",
+          "kind_zh": "新聞"
+        },
+        {
+          "title": "Not Nvidia. Not Tesla. Here's My Favorite Robotics Stock for 2027.",
+          "publisher": "Motley Fool",
+          "source": "Motley Fool",
+          "feed": "Yahoo Finance Search",
+          "link": "https://finance.yahoo.com/markets/stocks/articles/not-nvidia-not-tesla-heres-180501313.html",
+          "published_ts": 1798913101.0,
+          "published_iso": "2027-01-02T18:05:01+00:00",
+          "published": "01/03 02:05 HKT",
+          "tickers": [
+            "NVDA",
+            "TSLA"
+          ],
+          "kind": "news",
+          "kind_zh": "新聞"
+        },
+        {
+          "title": "NVIDIA Corporation (NVDA) stock price, news, quote and history - Yahoo Finance Australia",
+          "publisher": "Yahoo Finance Australia",
+          "source": "Yahoo Finance Australia",
+          "feed": "Google News",
+          "link": "https://news.google.com/rss/articles/CBMiUkFVX3lxTE9Nb3Qya2dEajFPaUk5dEVveFlBb0lMSjVhTXBHYldhYUI1TlAwUXYxZjFoZHhmRURWd3BRTjRZVDk1REF1NXNOUzRXWFhkT2d4b1E?oc=5",
+          "published_ts": 1798912438.0,
+          "published_iso": "2027-01-02T17:53:58+00:00",
+          "published": "01/03 01:53 HKT",
+          "tickers": [
+            "NVDA"
+          ],
+          "kind": "news",
+          "kind_zh": "新聞"
+        },
+        {
+          "title": "Opinion: Mag 7 Stocks “Could Go Up 20, 30 Percent” if 2027 Is Peak Capex, per Josh Brown",
+          "publisher": "TIKR",
+          "source": "TIKR",
+          "feed": "Yahoo Finance Search",
+          "link": "https://finance.yahoo.com/markets/stocks/articles/opinion-mag-7-stocks-could-172125136.html",
+          "published_ts": 1798910485.0,
+          "published_iso": "2027-01-02T17:21:25+00:00",
+          "published": "01/03 01:21 HKT",
+          "tickers": [
+            "MSFT",
+            "AMZN",
+            "GOOGN"
+          ],
+          "kind": "news",
+          "kind_zh": "新聞"
+        },
+        {
+          "title": "Tesla outstrips delivery estimates as European recovery drives growth",
+          "publisher": "Reuters",
+          "source": "Reuters",
+          "feed": "Yahoo Finance Search",
+          "link": "https://finance.yahoo.com/markets/stocks/articles/tesla-beats-quarterly-delivery-estimates-142139040.html",
+          "published_ts": 1798910361.0,
+          "published_iso": "2027-01-02T17:19:21+00:00",
+          "published": "01/03 01:19 HKT",
+          "tickers": [
+            "TSLA"
+          ],
+          "kind": "news",
+          "kind_zh": "新聞"
+        },
+        {
+          "title": "Want $12,000 in Annual Passive Income? Invest $200,000 in Each of These 2 Utility Stocks",
+          "publisher": "24/7 Wall St.",
+          "source": "24/7 Wall St.",
+          "feed": "Yahoo Finance Search",
+          "link": "https://finance.yahoo.com/markets/stocks/articles/want-12-000-annual-passive-171717015.html",
+          "published_ts": 1798910237.0,
+          "published_iso": "2027-01-02T17:17:17+00:00",
+          "published": "01/03 01:17 HKT",
+          "tickers": [
+            "SRE",
+            "ETR",
+            "META",
+            "GOOGN"
+          ],
+          "kind": "news",
+          "kind_zh": "新聞"
+        },
+        {
+          "title": "Figma Is 58% Below Its IPO Price at 4.9 Times Sales. Buy the Dip?",
+          "publisher": "24/7 Wall St.",
+          "source": "24/7 Wall St.",
+          "feed": "Yahoo Finance Search",
+          "link": "https://finance.yahoo.com/markets/stocks/articles/figma-58-below-ipo-price-165733931.html",
+          "published_ts": 1798909053.0,
+          "published_iso": "2027-01-02T16:57:33+00:00",
+          "published": "01/03 00:57 HKT",
+          "tickers": [
+            "FIG",
+            "GOOGN",
+            "ANT",
+            "ADBE",
+            "PIPR"
+          ],
+          "kind": "news",
+          "kind_zh": "新聞"
+        },
+        {
+          "title": "Tesla says sold record number of vehicles worldwide in 2026",
+          "publisher": "AFP",
+          "source": "AFP",
+          "feed": "Yahoo Finance Search",
+          "link": "https://finance.yahoo.com/markets/stocks/articles/tesla-says-sold-record-number-165658762.html",
+          "published_ts": 1798909018.0,
+          "published_iso": "2027-01-02T16:56:58+00:00",
+          "published": "01/03 00:56 HKT",
+          "tickers": [
+            "TSLA"
+          ],
+          "kind": "news",
+          "kind_zh": "新聞"
+        },
+        {
+          "title": "Short Sellers Piled Into Anthropic Stock Before Its $44 Billion Jan. 5 Unlock",
+          "publisher": "24/7 Wall St.",
+          "source": "24/7 Wall St.",
+          "feed": "Yahoo Finance Search",
+          "link": "https://finance.yahoo.com/markets/stocks/articles/short-sellers-piled-anthropic-stock-162704650.html",
+          "published_ts": 1798907224.0,
+          "published_iso": "2027-01-02T16:27:04+00:00",
+          "published": "01/03 00:27 HKT",
+          "tickers": [
+            "ANT",
+            "SPCX",
+            "AMZN",
+            "GOOG"
+          ],
+          "kind": "news",
+          "kind_zh": "新聞"
+        },
+        {
+          "title": "What MaxLinear (MXL) Bulls Got Right Before A 132% Jump - Simply Wall St",
+          "publisher": "Simply Wall St",
+          "source": "Simply Wall St",
+          "feed": "Google News",
+          "link": "https://news.google.com/rss/articles/CBMiwwFBVV95cUxQR0paLWs4cUZ3b1RwbnpPM0doWjB4bzlUcWtuSUQ2MmRULUxGLTc4LTdUcTJmM0RLaEJuRnNwX1JTVnFwWXYxTFBvOWNXOTRka1Jrb0t2d19lbU1ubllLZGhzRzRZb0h4RWcxaFlpcUdJbE9uWjE5UXRRNEVTcG1yRmdnVmVyYVRXSWVHajhiVGFuUUo0X0JuaW55bl9hOEdrbnRETU9TZm81RVR6WU5KaUVpU3A1dy14cHhuUGpqTXdmM3PSAcgBQVVfeXFMTWhlMjdsSWk2R3hOTkxpOUszanBqcm56SF80WGpoanhLRE9ocXE3eTFZSDlSUzhUMXhMcWE4dHZWTUQtLWRhcm5hMzFJNU9POHA1d1F5TmNZel9HVVg0TWFpODNneUh2c2dxMzFBdWd1WTJ6dzlYVGZUeEY2TWRmemhXUjhQb25kQkdjVlN6ZXV1cnN3S3BWT253bFduNkRGb0ZmRnU5QjM3OW5OWThIQXNBUkFRWkRVOUxCVGgxLXlFV1hiMnI5bU8?oc=5",
+          "published_ts": 1798906099.0,
+          "published_iso": "2027-01-02T16:08:19+00:00",
+          "published": "01/03 00:08 HKT",
+          "tickers": [
+            "MXL"
+          ],
+          "kind": "news",
+          "kind_zh": "新聞"
+        },
+        {
+          "title": "Healthcare ranks as second-best S&P 500 sector in 2026, led by Moderna (BSX) - Seeking Alpha",
+          "publisher": "Seeking Alpha",
+          "source": "Seeking Alpha",
+          "feed": "Google News",
+          "link": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxPRFU4dndKNnJoQWg5QjlHbTRjMFZmNXVhTWJhSUl5bzJKY2xJc2oxUlJjcDlKZDBZb2xaTzFGaVU5T0g2X1dPaFM0RGItb0ZzWkZTZ29nTHp1UVdVb3Fnb2ljSVUwTjRub2xwUTJxc1BhZU9CQzc1dnU0cVpEU2JERVFEbGNkaWMxQWo5ekdtS1JtUWtpUFNZWWk0OGh0SGZtMjk4RUM3VWhIUQ?oc=5",
+          "published_ts": 1798905924.0,
+          "published_iso": "2027-01-02T16:05:24+00:00",
+          "published": "01/03 00:05 HKT",
+          "tickers": [
+            "BSX"
+          ],
+          "kind": "news",
+          "kind_zh": "新聞"
+        },
+        {
+          "title": "Goldman Sees Amazon’s AWS AI Sales Nearly Quintupling to $137 Billion by 2028",
+          "publisher": "24/7 Wall St.",
+          "source": "24/7 Wall St.",
+          "feed": "Yahoo Finance Search",
+          "link": "https://finance.yahoo.com/technology/ai/articles/goldman-sees-amazon-aws-ai-155737854.html",
+          "published_ts": 1798905457.0,
+          "published_iso": "2027-01-02T15:57:37+00:00",
+          "published": "01/02 23:57 HKT",
+          "tickers": [
+            "AMZN",
+            "GS",
+            "GOOG",
+            "MSFT"
+          ],
+          "kind": "news",
+          "kind_zh": "新聞"
+        },
+        {
+          "title": "Every Dollar of AI Capex Brings \"a Five, Six Dollar Multiply,\" per Dan Ives. Nvidia Isn't the Only Winner",
+          "publisher": "TIKR",
+          "source": "TIKR",
+          "feed": "Yahoo Finance Search",
+          "link": "https://finance.yahoo.com/technology/ai/articles/every-dollar-ai-capex-brings-154245566.html",
+          "published_ts": 1798904565.0,
+          "published_iso": "2027-01-02T15:42:45+00:00",
+          "published": "01/02 23:42 HKT",
+          "tickers": [
+            "NVDA",
+            "MSFT",
+            "META",
+            "GOOGN",
+            "AMZN"
+          ],
+          "kind": "news",
+          "kind_zh": "新聞"
+        },
+        {
+          "title": "Barron’s Says Occidental Is an Acquisition Target With OXY Stock Down 20% Since March",
+          "publisher": "24/7 Wall St.",
+          "source": "24/7 Wall St.",
+          "feed": "Yahoo Finance Search",
+          "link": "https://finance.yahoo.com/markets/stocks/articles/barron-says-occidental-acquisition-target-153801209.html",
+          "published_ts": 1798904281.0,
+          "published_iso": "2027-01-02T15:38:01+00:00",
+          "published": "01/02 23:38 HKT",
+          "tickers": [
+            "OXY",
+            "XOM",
+            "CVX",
+            "DVN"
+          ],
+          "kind": "news",
+          "kind_zh": "新聞"
+        },
+        {
+          "title": "iShares Bitcoin Trust ETF (IBIT): Financials, Ownership & News - MLQ.ai",
+          "publisher": "MLQ.ai",
+          "source": "MLQ.ai",
+          "feed": "Google News",
+          "link": "https://news.google.com/rss/articles/CBMiUkFVX3lxTE4zbnJJSXZKdUVvSm5abzNqc1pBRUxaUFhrdGVsc3NsbDdBQVB0NmU2eEZTRzdKcDRZU05kRUZzWGszeXRBeWlXTzM4UFFneXVKS0E?oc=5",
+          "published_ts": 1798903112.0,
+          "published_iso": "2027-01-02T15:18:32+00:00",
+          "published": "01/02 23:18 HKT",
+          "tickers": [
+            "IBIT"
+          ],
+          "kind": "news",
+          "kind_zh": "新聞"
+        },
+        {
+          "title": "MU Stock $680: Nine Straight Losses, First Since 2015 - FinanceFeeds",
+          "publisher": "FinanceFeeds",
+          "source": "FinanceFeeds",
+          "feed": "Google News",
+          "link": "https://news.google.com/rss/articles/CBMijgFBVV95cUxOakVQQzByMllYdWtIbGJTYy1kWGN2S09ubnlHZ09wZEhxM3FId2QxendJaXRvTDEtWEp4UnhLYmRFTnMwR29pbnQ0WnNpSEppdHBURk55SkoxVmF3YXlUR0xQM0xOUDVnN1BLTW5PcVFDU21QNTUteWdRWGxkT0VJWk9JdXgyS3Qyb0tNbXNR?oc=5",
+          "published_ts": 1798899148.0,
+          "published_iso": "2027-01-02T14:12:28+00:00",
+          "published": "01/02 22:12 HKT",
+          "tickers": [
+            "MU"
+          ],
+          "kind": "news",
+          "kind_zh": "新聞"
+        },
+        {
+          "title": "Carpenter Technology (CRS) Stock May Be 22% Undervalued On Cash Flow - Yahoo Finance",
+          "publisher": "Yahoo Finance",
+          "source": "Yahoo Finance",
+          "feed": "Google News",
+          "link": "https://news.google.com/rss/articles/CBMioAFBVV95cUxOby02NWg5YWdnMFRpeUhuRjFYV1BKNUpoVWtyVC1pUGNvWXZEVVgxai1jeDZoeF9XQjJzZ3hhUVBXOWhnQnlvbmpTSjRMVjd3ekdrVGRZZTNiNjdiUUM1bHlIVDlQOWpfbWJnSkhHYVphZ0ZfODdRQWU1R3lxUUNGa0FXd2NvTDRkT0ZzN01CSTZ3bW5Lb0pyV191c3dUTjFr?oc=5",
+          "published_ts": 1798898783.0,
+          "published_iso": "2027-01-02T14:06:23+00:00",
+          "published": "01/02 22:06 HKT",
+          "tickers": [
+            "CRS"
+          ],
+          "kind": "news",
+          "kind_zh": "新聞"
+        },
+        {
+          "title": "Teradyne (NASDAQ:TER) Clears All Eight High-Growth Tests as Earnings and Cash Flow Surge - ChartMill",
+          "publisher": "ChartMill",
+          "source": "ChartMill",
+          "feed": "Google News",
+          "link": "https://news.google.com/rss/articles/CBMi0gFBVV95cUxNMUowaTJvYVpvTC01Q1NXUjFVMGxXUVBHckV3S251ZWFDTEY4ZGJZOVlvMURxNmVWQ0tSRkw5NC10b2xxYzItcTQyN1ZDanFNZlNubEExSGdZTkIxb1U2bWtJTmlVZzJHVVFSbEd6ZUFGUXdzdUUwMC1zMG00Y09icUt3VzYtN0ZhaG5Dc0F5QVlxZkJCTExXUWg0SXFNZ3hoSy13VFAybDBMWXA3MlZpc1MzTEktcTBLT3BHU05xbHd5R2EzWTBGcUNZNUxPMFY1TEE?oc=5",
+          "published_ts": 1798897252.0,
+          "published_iso": "2027-01-02T13:40:52+00:00",
+          "published": "01/02 21:40 HKT",
+          "tickers": [
+            "TER"
+          ],
+          "kind": "news",
+          "kind_zh": "新聞"
+        },
+        {
+          "title": "Zoom Communications (ZM) Could Be 9% Overvalued Following Its Earnings Beat - Simply Wall St",
+          "publisher": "Simply Wall St",
+          "source": "Simply Wall St",
+          "feed": "Google News",
+          "link": "https://news.google.com/rss/articles/CBMi0gFBVV95cUxNY0gxTlNmT1k5SWVST2xwcHFnOG9ib0pvV2dGOXhlWWVudXVtbDc0clBnLVRZajRIbm5MemFuZ1p2WC13N1RsRHlHN25NWlFWLTd1YVpLcGl2Z204Z0lpdTQzN1Rma05aSjB0WTJuaW16bjhrTFNHV2RTckhpcUd5ZjJQaDQwUDdWOHRrbU13Yl9LX1pUaW1oTWtCc2o2Szk5TnI4SHAya0JNYmlyclZTdFBfZERkZjRLODMxbF9uUHd5amY3eG1aSXlnTFJyVTREU0HSAdcBQVVfeXFMTk1jYnUwN1dpa2U2OVlpTWRzTzZGcTdxYTJyRnVRcU9XRTN2WEREMEY2dG1udnJYdWFpY3FoNUI1QU16aEhaV3MzVkRFNFBvUXVESEZWaEpqM2MzNl93S3BCY3R2ZEpZcnk3ZEdFLUFzN0JuRTltVjVLUFhwa21pVkRIYjQ0b215djZiSEVjR1ItZ04ybkJoRElkNHVqb3VxMFV6VDhhb1JtUk96ay1xUWM5N05TZW5GQVEweTVlcDBWRHB6NDFpcmxIVWFQSV9pbkEzeDdJZnc?oc=5",
+          "published_ts": 1798895261.0,
+          "published_iso": "2027-01-02T13:07:41+00:00",
+          "published": "01/02 21:07 HKT",
+          "tickers": [
+            "ZM"
+          ],
+          "kind": "news",
+          "kind_zh": "新聞"
+        },
+        {
+          "title": "Oscar Health (NYSE:OSCR): High Growth and Improving Fundamentals - ChartMill",
+          "publisher": "ChartMill",
+          "source": "ChartMill",
+          "feed": "Google News",
+          "link": "https://news.google.com/rss/articles/CBMisgFBVV95cUxNNjBwczRycUtRVWpOa0JGSWQ4b0tZVFJPUzQ4TjQ3ZkZudzh2Yi1MbktfWEZWcjduTWJEMTBKY1pNYWVNSzFfRTVJYVREb01EY2gySHZ6S2x5RDNZTXNCVUd0eVRxWWJSV0E5c1MxV3hxcWJRTmV0SVUzTC1sekhMV1JhUDJyVFVuS2lkWDhyVU0wSWRqMmxNX2VEWWZFc25PSE5pVGhCb3V0TG9BOXBXQ3h3?oc=5",
+          "published_ts": 1798892464.0,
+          "published_iso": "2027-01-02T12:21:04+00:00",
+          "published": "01/02 20:21 HKT",
+          "tickers": [
+            "OSCR"
+          ],
+          "kind": "news",
+          "kind_zh": "新聞"
+        },
+        {
+          "title": "NeuroPace’s Head Start Is Measured In Years Of Brain Recordings (NASDAQ:NPCE) - Seeking Alpha",
+          "publisher": "Seeking Alpha",
+          "source": "Seeking Alpha",
+          "feed": "Google News",
+          "link": "https://news.google.com/rss/articles/CBMioAFBVV95cUxPZU02MzYwTC1TaW4tQ3JvRF92dlRBaUdyZ1I4Y0hoNXlNUFIwTGZxQWFVekhUOThlLVBXSXFLNVIwMlVNekpIRGZwczUwU09lU1RvTS1vNTdiV2FJQU5oSjlQRGtzUjR0VHN5M1F2UlpTaHIwcnc5bklROXFjTVpHd19oQ3Rqb0FYMGphaDAxUVBQQTV5TjgyNDl1SFkya3BZ?oc=5",
+          "published_ts": 1798891370.0,
+          "published_iso": "2027-01-02T12:02:50+00:00",
+          "published": "01/02 20:02 HKT",
+          "tickers": [
+            "NPCE"
+          ],
+          "kind": "news",
+          "kind_zh": "新聞"
+        },
+        {
+          "title": "The U.S. Has 38% Less Emergency Oil to Hold Prices Down Than When the Spring 2026 Iran War Began",
+          "publisher": "24/7 Wall St.",
+          "source": "24/7 Wall St.",
+          "feed": "Yahoo Finance Search",
+          "link": "https://finance.yahoo.com/energy/articles/u-38-less-emergency-oil-120209233.html",
+          "published_ts": 1798891329.0,
+          "published_iso": "2027-01-02T12:02:09+00:00",
+          "published": "01/02 20:02 HKT",
+          "tickers": [
+            "XOM",
+            "CVX",
+            "USO"
+          ],
+          "kind": "news",
+          "kind_zh": "新聞"
+        },
+        {
+          "title": "Tsakos Energy Navigation (NYSE:TEN) Clears All Eight Growth Tests - ChartMill",
+          "publisher": "ChartMill",
+          "source": "ChartMill",
+          "feed": "Google News",
+          "link": "https://news.google.com/rss/articles/CBMiswFBVV95cUxPUEhaVm8yYThBZE1VR1lEb3RNVWdJdlhPZ3BrMThkSGxPdEFqLUpKTFBRVEdkNlNDUmoxRUYtSEFCUldmTVdTUmR6T2NFZXNYMWZNc1NsZVlPVzByXzBYaXBBc3RlZUZzTTBjYU1OSU43cHh5UTZFcjVxdzZqT19wRjZNcmk5d3hVYTVoZHNvUmcwZXhOSW42aldUMDNOZ1REcTN2RFJwM3RSWFlTcDl0MlljRQ?oc=5",
+          "published_ts": 1798891284.0,
+          "published_iso": "2027-01-02T12:01:24+00:00",
+          "published": "01/02 20:01 HKT",
+          "tickers": [
+            "TEN"
+          ],
+          "kind": "news",
+          "kind_zh": "新聞"
+        },
+        {
+          "title": "Phillips 66 (NYSE:PSX) Passes the Minervini Trend Template With High-Growth Momentum, but Its Setup Rating Signals a Wait for a Better Entry - ChartMill",
+          "publisher": "ChartMill",
+          "source": "ChartMill",
+          "feed": "Google News",
+          "link": "https://news.google.com/rss/articles/CBMilgJBVV95cUxPaWRSb3ZOQVg5V2Y2RnVhbGEwUTRFcm9xTTk0b3NjTmtZUnlESnJsU2JVUHFjTXB0Q0V2bFZ4dDZ6YnpSMm12NHFXUjl1TE92VzdnSlo2bUNhU0o4cGsyWkdjeXdYTkwxemNmNHF6QjVwVV9UcHdMSkM3bU9pbTUzMDF0WC1SVWZIdEVfQUg0cUJTOXBKaTB0X2hpNkluVEMzZmhudEFXUjFORWRxU3NzTFdyYnZuY29GMktXZHl2cUs3UTBkY29fQ0Z6dUhNWWpZNXZHeVB4YzR3cGtDMWdmVlQtbWR4Ml9naHcyWGt0SVAwa2VHUW55U0k3WXVVbGVROGVnN2JCQWwyaHVKb3pxZGc5cnZjdw?oc=5",
+          "published_ts": 1798888864.0,
+          "published_iso": "2027-01-02T11:21:04+00:00",
+          "published": "01/02 19:21 HKT",
+          "tickers": [
+            "PSX"
+          ],
+          "kind": "news",
+          "kind_zh": "新聞"
+        },
+        {
+          "title": "Monolithic Power Systems (NASDAQ:MPWR) Combines Strong Growth With a Constructive Technical Setup - ChartMill",
+          "publisher": "ChartMill",
+          "source": "ChartMill",
+          "feed": "Google News",
+          "link": "https://news.google.com/rss/articles/CBMi3wFBVV95cUxPVk9xZm9OeFg1eEhqTzNNa0ZGV3pYVGxmVFExRnc5WWw0bGRjblRkTTh6dFRwbG8xTTRoVVhLM0RJRURTZDhERVhNVlVCZ3hrNng0M3N0eFEwTHQ2VjF6WlB2dlk0TEM0TDZXSjF6X2h6bE9FUkdQaFpuVGZYSm1jM0ZCZTVxRWlUdW05a3pWekljMS1naTE0Y1NqMlFodzV1NVlQY2wxY1dhSlFQeDQ0NkZSTGRDNzRpTV9nWlBlYkx0ZEt1MWZNR3lCMzVsb0FxU0RfZC10NktMMHVfUmlv?oc=5",
+          "published_ts": 1798886464.0,
+          "published_iso": "2027-01-02T10:41:04+00:00",
+          "published": "01/02 18:41 HKT",
+          "tickers": [
+            "MPWR"
+          ],
+          "kind": "news",
+          "kind_zh": "新聞"
+        },
+        {
+          "title": "NovaGold Corporation (NG) Stock Price, News, Quote & History - Yahoo! Finance Canada",
+          "publisher": "Yahoo! Finance Canada",
+          "source": "Yahoo! Finance Canada",
+          "feed": "Google News",
+          "link": "https://news.google.com/rss/articles/CBMiT0FVX3lxTE05V3Z5eXl6bEFaR2xTUmVod0RORmRzWFYtVjRrSkIzb2NmMloxTDdlVk5wLUMzOG5qWUNKNV9oTGR3N1dOTUJSZWdOZVRiYWM?oc=5",
+          "published_ts": 1798882330.0,
+          "published_iso": "2027-01-02T09:32:10+00:00",
+          "published": "01/02 17:32 HKT",
+          "tickers": [
+            "NG"
+          ],
+          "kind": "news",
+          "kind_zh": "新聞"
+        }
+      ],
+      "tickers": [
+        "ABVX",
+        "ADBE",
+        "AMD",
+        "AMZN",
+        "ANT",
+        "ATO",
+        "BLSH",
+        "BSX",
+        "COIN",
+        "COP",
+        "CPB",
+        "CRCL",
+        "CRS",
+        "CVX",
+        "DNN",
+        "DVN",
+        "ETR",
+        "FIG",
+        "GD",
+        "GEL",
+        "GOOG",
+        "GOOGN",
+        "GS",
+        "IBIT",
+        "KO",
+        "META",
+        "MPWR",
+        "MSFT",
+        "MSGE",
+        "MTXL",
+        "MU",
+        "MXL",
+        "NEM",
+        "NG",
+        "NPCE",
+        "NVDA",
+        "ONC",
+        "OSCR",
+        "OXY",
+        "PBT",
+        "PEP",
+        "PIPR",
+        "PM",
+        "PSX",
+        "PTGX",
+        "RIVN",
+        "SKYD",
+        "SPCX",
+        "SRE",
+        "TEN",
+        "TER",
+        "TJX",
+        "TKO",
+        "TSLA",
+        "USO",
+        "VLO",
+        "XOM",
+        "ZM"
+      ],
+      "by_ticker": {
+        "TSLA": [
+          {
+            "title": "Tesla's Fourth-Quarter Deliveries Easily Beat Wall Street Estimates. Is the Stock a Buy?",
+            "publisher": "Motley Fool",
+            "source": "Motley Fool",
+            "feed": "Yahoo Finance Search",
+            "link": "https://finance.yahoo.com/markets/stocks/articles/teslas-fourth-quarter-deliveries-easily-201631903.html",
+            "published_ts": 1798920991.0,
+            "published_iso": "2027-01-02T20:16:31+00:00",
+            "published": "01/03 04:16 HKT",
+            "tickers": [
+              "TSLA",
+              "NVDA"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          },
+          {
+            "title": "Cathie Wood dumps $10.4 million of popular tech stocks",
+            "publisher": "TheStreet",
+            "source": "TheStreet",
+            "feed": "Yahoo Finance Search",
+            "link": "https://finance.yahoo.com/markets/stocks/articles/cathie-wood-dumps-10-4-191700277.html",
+            "published_ts": 1798917420.0,
+            "published_iso": "2027-01-02T19:17:00+00:00",
+            "published": "01/03 03:17 HKT",
+            "tickers": [
+              "TSLA",
+              "COIN",
+              "CRCL",
+              "AMZN",
+              "NVDA",
+              "BLSH"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          },
+          {
+            "title": "Rivian Is Following Tesla's Playbook. Can It Replicate Its Success?",
+            "publisher": "Motley Fool",
+            "source": "Motley Fool",
+            "feed": "Yahoo Finance Search",
+            "link": "https://finance.yahoo.com/markets/stocks/articles/rivian-following-teslas-playbook-replicate-190401296.html",
+            "published_ts": 1798916641.0,
+            "published_iso": "2027-01-02T19:04:01+00:00",
+            "published": "01/03 03:04 HKT",
+            "tickers": [
+              "RIVN",
+              "TSLA",
+              "NVDA"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          }
+        ],
+        "NVDA": [
+          {
+            "title": "Tesla's Fourth-Quarter Deliveries Easily Beat Wall Street Estimates. Is the Stock a Buy?",
+            "publisher": "Motley Fool",
+            "source": "Motley Fool",
+            "feed": "Yahoo Finance Search",
+            "link": "https://finance.yahoo.com/markets/stocks/articles/teslas-fourth-quarter-deliveries-easily-201631903.html",
+            "published_ts": 1798920991.0,
+            "published_iso": "2027-01-02T20:16:31+00:00",
+            "published": "01/03 04:16 HKT",
+            "tickers": [
+              "TSLA",
+              "NVDA"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          },
+          {
+            "title": "Cathie Wood dumps $10.4 million of popular tech stocks",
+            "publisher": "TheStreet",
+            "source": "TheStreet",
+            "feed": "Yahoo Finance Search",
+            "link": "https://finance.yahoo.com/markets/stocks/articles/cathie-wood-dumps-10-4-191700277.html",
+            "published_ts": 1798917420.0,
+            "published_iso": "2027-01-02T19:17:00+00:00",
+            "published": "01/03 03:17 HKT",
+            "tickers": [
+              "TSLA",
+              "COIN",
+              "CRCL",
+              "AMZN",
+              "NVDA",
+              "BLSH"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          },
+          {
+            "title": "Rivian Is Following Tesla's Playbook. Can It Replicate Its Success?",
+            "publisher": "Motley Fool",
+            "source": "Motley Fool",
+            "feed": "Yahoo Finance Search",
+            "link": "https://finance.yahoo.com/markets/stocks/articles/rivian-following-teslas-playbook-replicate-190401296.html",
+            "published_ts": 1798916641.0,
+            "published_iso": "2027-01-02T19:04:01+00:00",
+            "published": "01/03 03:04 HKT",
+            "tickers": [
+              "RIVN",
+              "TSLA",
+              "NVDA"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          }
+        ],
+        "NEM": [
+          {
+            "title": "Newmont (NEM): Record Gold Prices Mask an 8.4% Drop in Output",
+            "publisher": "Yahoo Finance RSS",
+            "source": "Yahoo Finance RSS",
+            "feed": "Yahoo Finance RSS",
+            "link": "https://finance.yahoo.com/markets/commodities/articles/newmont-nem-record-gold-prices-194214391.html?.tsrc=rss",
+            "published_ts": 1798918934.0,
+            "published_iso": "2027-01-02T19:42:14+00:00",
+            "published": "01/03 03:42 HKT",
+            "tickers": [
+              "NEM"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          }
+        ],
+        "TER": [
+          {
+            "title": "Teradyne (TER): AI Testing Drove a 70% Revenue Jump, and Robots Barely Helped",
+            "publisher": "Yahoo Finance RSS",
+            "source": "Yahoo Finance RSS",
+            "feed": "Yahoo Finance RSS",
+            "link": "https://finance.yahoo.com/markets/stocks/articles/teradyne-ter-ai-testing-drove-194202214.html?.tsrc=rss",
+            "published_ts": 1798918922.0,
+            "published_iso": "2027-01-02T19:42:02+00:00",
+            "published": "01/03 03:42 HKT",
+            "tickers": [
+              "TER"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          },
+          {
+            "title": "Teradyne (NASDAQ:TER) Clears All Eight High-Growth Tests as Earnings and Cash Flow Surge - ChartMill",
+            "publisher": "ChartMill",
+            "source": "ChartMill",
+            "feed": "Google News",
+            "link": "https://news.google.com/rss/articles/CBMi0gFBVV95cUxNMUowaTJvYVpvTC01Q1NXUjFVMGxXUVBHckV3S251ZWFDTEY4ZGJZOVlvMURxNmVWQ0tSRkw5NC10b2xxYzItcTQyN1ZDanFNZlNubEExSGdZTkIxb1U2bWtJTmlVZzJHVVFSbEd6ZUFGUXdzdUUwMC1zMG00Y09icUt3VzYtN0ZhaG5Dc0F5QVlxZkJCTExXUWg0SXFNZ3hoSy13VFAybDBMWXA3MlZpc1MzTEktcTBLT3BHU05xbHd5R2EzWTBGcUNZNUxPMFY1TEE?oc=5",
+            "published_ts": 1798897252.0,
+            "published_iso": "2027-01-02T13:40:52+00:00",
+            "published": "01/02 21:40 HKT",
+            "tickers": [
+              "TER"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          }
+        ],
+        "GD": [
+          {
+            "title": "General Dynamics (GD): A Record $220.3 Billion Backlog",
+            "publisher": "Yahoo Finance RSS",
+            "source": "Yahoo Finance RSS",
+            "feed": "Yahoo Finance RSS",
+            "link": "https://finance.yahoo.com/markets/stocks/articles/general-dynamics-gd-record-220-194152509.html?.tsrc=rss",
+            "published_ts": 1798918912.0,
+            "published_iso": "2027-01-02T19:41:52+00:00",
+            "published": "01/03 03:41 HKT",
+            "tickers": [
+              "GD"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          }
+        ],
+        "COP": [
+          {
+            "title": "ConocoPhillips (COP): Earnings More Than Doubled, but Output Fell",
+            "publisher": "Yahoo Finance RSS",
+            "source": "Yahoo Finance RSS",
+            "feed": "Yahoo Finance RSS",
+            "link": "https://finance.yahoo.com/energy/articles/conocophillips-cop-earnings-more-doubled-194141070.html?.tsrc=rss",
+            "published_ts": 1798918901.0,
+            "published_iso": "2027-01-02T19:41:41+00:00",
+            "published": "01/03 03:41 HKT",
+            "tickers": [
+              "COP"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          },
+          {
+            "title": "ConocoPhillips (COP): Earnings More Than Doubled, but Output Fell - Yahoo Finance",
+            "publisher": "Yahoo Finance",
+            "source": "Yahoo Finance",
+            "feed": "Google News",
+            "link": "https://news.google.com/rss/articles/CBMingFBVV95cUxPVHgzbktLb0hKU21YRjlJeXZ4M3Q1U244a3NEYy11ZjBOZWxIT0dNZk0xNmFCQ2g1dnFWenhmTGdiYWZFQ3lhM0hWazNrX2xGamFLcDM5V1ZraGNISFAwWGlDRDBSRGNaVTliQlEzYnBMQXFNalV3dDk0ZnQydTZsRi1lSmtKRExTMWxWNUtCZkhrRmxGMEVVSEpRcHhEZw?oc=5",
+            "published_ts": 1798918901.0,
+            "published_iso": "2027-01-02T19:41:41+00:00",
+            "published": "01/03 03:41 HKT",
+            "tickers": [
+              "COP"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          }
+        ],
+        "VLO": [
+          {
+            "title": "Valero (VLO): Refining Margins Nearly Tripled, and That Is the Risk",
+            "publisher": "Yahoo Finance RSS",
+            "source": "Yahoo Finance RSS",
+            "feed": "Yahoo Finance RSS",
+            "link": "https://finance.yahoo.com/energy/articles/valero-vlo-refining-margins-nearly-194133246.html?.tsrc=rss",
+            "published_ts": 1798918893.0,
+            "published_iso": "2027-01-02T19:41:33+00:00",
+            "published": "01/03 03:41 HKT",
+            "tickers": [
+              "VLO"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          }
+        ],
+        "SKYD": [
+          {
+            "title": "Skydance Corporation (SKYD) Looks Undervalued as Insiders Bet Over $20 Million - Yahoo Finance",
+            "publisher": "Yahoo Finance",
+            "source": "Yahoo Finance",
+            "feed": "Google News",
+            "link": "https://news.google.com/rss/articles/CBMirAFBVV95cUxQWW9Ec1BaY1h6ZGVQM3N5dkd2YVNpUHJoZVU3RlBUWmZGT3kyNGxjRTRNamwxbU42MWl3SmwyaUNmYXZ5MzJoYTJOTjE3VHVuR1JKckxDYm9oUmg1TzFETDRPVWhicUpENmtuOHRkbG5Ca1cydUJNaklEcEQxZl9PcGVYb2N3b3lvcGlDRWUwLXZoWm43NE9XXzkwQkliYU1FdXByVTRyclRJQURZ?oc=5",
+            "published_ts": 1798918675.0,
+            "published_iso": "2027-01-02T19:37:55+00:00",
+            "published": "01/03 03:37 HKT",
+            "tickers": [
+              "SKYD"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          }
+        ],
+        "COIN": [
+          {
+            "title": "Cathie Wood dumps $10.4 million of popular tech stocks",
+            "publisher": "TheStreet",
+            "source": "TheStreet",
+            "feed": "Yahoo Finance Search",
+            "link": "https://finance.yahoo.com/markets/stocks/articles/cathie-wood-dumps-10-4-191700277.html",
+            "published_ts": 1798917420.0,
+            "published_iso": "2027-01-02T19:17:00+00:00",
+            "published": "01/03 03:17 HKT",
+            "tickers": [
+              "TSLA",
+              "COIN",
+              "CRCL",
+              "AMZN",
+              "NVDA",
+              "BLSH"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          }
+        ],
+        "CRCL": [
+          {
+            "title": "Cathie Wood dumps $10.4 million of popular tech stocks",
+            "publisher": "TheStreet",
+            "source": "TheStreet",
+            "feed": "Yahoo Finance Search",
+            "link": "https://finance.yahoo.com/markets/stocks/articles/cathie-wood-dumps-10-4-191700277.html",
+            "published_ts": 1798917420.0,
+            "published_iso": "2027-01-02T19:17:00+00:00",
+            "published": "01/03 03:17 HKT",
+            "tickers": [
+              "TSLA",
+              "COIN",
+              "CRCL",
+              "AMZN",
+              "NVDA",
+              "BLSH"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          }
+        ],
+        "AMZN": [
+          {
+            "title": "Cathie Wood dumps $10.4 million of popular tech stocks",
+            "publisher": "TheStreet",
+            "source": "TheStreet",
+            "feed": "Yahoo Finance Search",
+            "link": "https://finance.yahoo.com/markets/stocks/articles/cathie-wood-dumps-10-4-191700277.html",
+            "published_ts": 1798917420.0,
+            "published_iso": "2027-01-02T19:17:00+00:00",
+            "published": "01/03 03:17 HKT",
+            "tickers": [
+              "TSLA",
+              "COIN",
+              "CRCL",
+              "AMZN",
+              "NVDA",
+              "BLSH"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          },
+          {
+            "title": "Opinion: Mag 7 Stocks “Could Go Up 20, 30 Percent” if 2027 Is Peak Capex, per Josh Brown",
+            "publisher": "TIKR",
+            "source": "TIKR",
+            "feed": "Yahoo Finance Search",
+            "link": "https://finance.yahoo.com/markets/stocks/articles/opinion-mag-7-stocks-could-172125136.html",
+            "published_ts": 1798910485.0,
+            "published_iso": "2027-01-02T17:21:25+00:00",
+            "published": "01/03 01:21 HKT",
+            "tickers": [
+              "MSFT",
+              "AMZN",
+              "GOOGN"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          },
+          {
+            "title": "Short Sellers Piled Into Anthropic Stock Before Its $44 Billion Jan. 5 Unlock",
+            "publisher": "24/7 Wall St.",
+            "source": "24/7 Wall St.",
+            "feed": "Yahoo Finance Search",
+            "link": "https://finance.yahoo.com/markets/stocks/articles/short-sellers-piled-anthropic-stock-162704650.html",
+            "published_ts": 1798907224.0,
+            "published_iso": "2027-01-02T16:27:04+00:00",
+            "published": "01/03 00:27 HKT",
+            "tickers": [
+              "ANT",
+              "SPCX",
+              "AMZN",
+              "GOOG"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          }
+        ],
+        "BLSH": [
+          {
+            "title": "Cathie Wood dumps $10.4 million of popular tech stocks",
+            "publisher": "TheStreet",
+            "source": "TheStreet",
+            "feed": "Yahoo Finance Search",
+            "link": "https://finance.yahoo.com/markets/stocks/articles/cathie-wood-dumps-10-4-191700277.html",
+            "published_ts": 1798917420.0,
+            "published_iso": "2027-01-02T19:17:00+00:00",
+            "published": "01/03 03:17 HKT",
+            "tickers": [
+              "TSLA",
+              "COIN",
+              "CRCL",
+              "AMZN",
+              "NVDA",
+              "BLSH"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          }
+        ],
+        "ATO": [
+          {
+            "title": "Atmos Energy (ATO): A 9% Dividend Increase Funded by Regulated Spending",
+            "publisher": "Yahoo Finance RSS",
+            "source": "Yahoo Finance RSS",
+            "feed": "Yahoo Finance RSS",
+            "link": "https://finance.yahoo.com/markets/stocks/articles/atmos-energy-ato-9-dividend-191523953.html?.tsrc=rss",
+            "published_ts": 1798917323.0,
+            "published_iso": "2027-01-02T19:15:23+00:00",
+            "published": "01/03 03:15 HKT",
+            "tickers": [
+              "ATO"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          }
+        ],
+        "RIVN": [
+          {
+            "title": "Rivian Is Following Tesla's Playbook. Can It Replicate Its Success?",
+            "publisher": "Motley Fool",
+            "source": "Motley Fool",
+            "feed": "Yahoo Finance Search",
+            "link": "https://finance.yahoo.com/markets/stocks/articles/rivian-following-teslas-playbook-replicate-190401296.html",
+            "published_ts": 1798916641.0,
+            "published_iso": "2027-01-02T19:04:01+00:00",
+            "published": "01/03 03:04 HKT",
+            "tickers": [
+              "RIVN",
+              "TSLA",
+              "NVDA"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          }
+        ],
+        "ANT": [
+          {
+            "title": "Anthropic's CEO says the China chip law should ease fears of AI rules — and Google could win big: Chart of the Day",
+            "publisher": "Yahoo Finance",
+            "source": "Yahoo Finance",
+            "feed": "Yahoo Finance Search",
+            "link": "https://finance.yahoo.com/markets/article/anthropics-ceo-says-the-china-chip-law-should-ease-fears-of-ai-rules--and-google-could-win-big-chart-of-the-day-190357379.html",
+            "published_ts": 1798916637.0,
+            "published_iso": "2027-01-02T19:03:57+00:00",
+            "published": "01/03 03:03 HKT",
+            "tickers": [
+              "ANT",
+              "GOOGN"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          },
+          {
+            "title": "Figma Is 58% Below Its IPO Price at 4.9 Times Sales. Buy the Dip?",
+            "publisher": "24/7 Wall St.",
+            "source": "24/7 Wall St.",
+            "feed": "Yahoo Finance Search",
+            "link": "https://finance.yahoo.com/markets/stocks/articles/figma-58-below-ipo-price-165733931.html",
+            "published_ts": 1798909053.0,
+            "published_iso": "2027-01-02T16:57:33+00:00",
+            "published": "01/03 00:57 HKT",
+            "tickers": [
+              "FIG",
+              "GOOGN",
+              "ANT",
+              "ADBE",
+              "PIPR"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          },
+          {
+            "title": "Short Sellers Piled Into Anthropic Stock Before Its $44 Billion Jan. 5 Unlock",
+            "publisher": "24/7 Wall St.",
+            "source": "24/7 Wall St.",
+            "feed": "Yahoo Finance Search",
+            "link": "https://finance.yahoo.com/markets/stocks/articles/short-sellers-piled-anthropic-stock-162704650.html",
+            "published_ts": 1798907224.0,
+            "published_iso": "2027-01-02T16:27:04+00:00",
+            "published": "01/03 00:27 HKT",
+            "tickers": [
+              "ANT",
+              "SPCX",
+              "AMZN",
+              "GOOG"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          }
+        ],
+        "GOOGN": [
+          {
+            "title": "Anthropic's CEO says the China chip law should ease fears of AI rules — and Google could win big: Chart of the Day",
+            "publisher": "Yahoo Finance",
+            "source": "Yahoo Finance",
+            "feed": "Yahoo Finance Search",
+            "link": "https://finance.yahoo.com/markets/article/anthropics-ceo-says-the-china-chip-law-should-ease-fears-of-ai-rules--and-google-could-win-big-chart-of-the-day-190357379.html",
+            "published_ts": 1798916637.0,
+            "published_iso": "2027-01-02T19:03:57+00:00",
+            "published": "01/03 03:03 HKT",
+            "tickers": [
+              "ANT",
+              "GOOGN"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          },
+          {
+            "title": "Gemini Examines Whether Cardano or Stellar Has More Room to Grow in 2027",
+            "publisher": "24/7 Wall St.",
+            "source": "24/7 Wall St.",
+            "feed": "Yahoo Finance Search",
+            "link": "https://finance.yahoo.com/markets/crypto/articles/gemini-examines-whether-cardano-stellar-183551825.html",
+            "published_ts": 1798914951.0,
+            "published_iso": "2027-01-02T18:35:51+00:00",
+            "published": "01/03 02:35 HKT",
+            "tickers": [
+              "GOOGN"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          },
+          {
+            "title": "Opinion: Mag 7 Stocks “Could Go Up 20, 30 Percent” if 2027 Is Peak Capex, per Josh Brown",
+            "publisher": "TIKR",
+            "source": "TIKR",
+            "feed": "Yahoo Finance Search",
+            "link": "https://finance.yahoo.com/markets/stocks/articles/opinion-mag-7-stocks-could-172125136.html",
+            "published_ts": 1798910485.0,
+            "published_iso": "2027-01-02T17:21:25+00:00",
+            "published": "01/03 01:21 HKT",
+            "tickers": [
+              "MSFT",
+              "AMZN",
+              "GOOGN"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          }
+        ],
+        "USO": [
+          {
+            "title": "Oil Futures, ETFs Rise As Zohran Mamdani Joins Kamala Harris, Gavin Newsom to Slam Trump's Attack on Cuba: 'Horrifying Consequences'",
+            "publisher": "Benzinga",
+            "source": "Benzinga",
+            "feed": "Yahoo Finance Search",
+            "link": "https://finance.yahoo.com/energy/articles/oil-futures-etfs-rise-zohran-190008609.html",
+            "published_ts": 1798916408.0,
+            "published_iso": "2027-01-02T19:00:08+00:00",
+            "published": "01/03 03:00 HKT",
+            "tickers": [
+              "USO"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          },
+          {
+            "title": "The U.S. Has 38% Less Emergency Oil to Hold Prices Down Than When the Spring 2026 Iran War Began",
+            "publisher": "24/7 Wall St.",
+            "source": "24/7 Wall St.",
+            "feed": "Yahoo Finance Search",
+            "link": "https://finance.yahoo.com/energy/articles/u-38-less-emergency-oil-120209233.html",
+            "published_ts": 1798891329.0,
+            "published_iso": "2027-01-02T12:02:09+00:00",
+            "published": "01/02 20:02 HKT",
+            "tickers": [
+              "XOM",
+              "CVX",
+              "USO"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          }
+        ],
+        "MSFT": [
+          {
+            "title": "Opinion: Mag 7 Stocks “Could Go Up 20, 30 Percent” if 2027 Is Peak Capex, per Josh Brown",
+            "publisher": "TIKR",
+            "source": "TIKR",
+            "feed": "Yahoo Finance Search",
+            "link": "https://finance.yahoo.com/markets/stocks/articles/opinion-mag-7-stocks-could-172125136.html",
+            "published_ts": 1798910485.0,
+            "published_iso": "2027-01-02T17:21:25+00:00",
+            "published": "01/03 01:21 HKT",
+            "tickers": [
+              "MSFT",
+              "AMZN",
+              "GOOGN"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          },
+          {
+            "title": "Goldman Sees Amazon’s AWS AI Sales Nearly Quintupling to $137 Billion by 2028",
+            "publisher": "24/7 Wall St.",
+            "source": "24/7 Wall St.",
+            "feed": "Yahoo Finance Search",
+            "link": "https://finance.yahoo.com/technology/ai/articles/goldman-sees-amazon-aws-ai-155737854.html",
+            "published_ts": 1798905457.0,
+            "published_iso": "2027-01-02T15:57:37+00:00",
+            "published": "01/02 23:57 HKT",
+            "tickers": [
+              "AMZN",
+              "GS",
+              "GOOG",
+              "MSFT"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          },
+          {
+            "title": "Every Dollar of AI Capex Brings \"a Five, Six Dollar Multiply,\" per Dan Ives. Nvidia Isn't the Only Winner",
+            "publisher": "TIKR",
+            "source": "TIKR",
+            "feed": "Yahoo Finance Search",
+            "link": "https://finance.yahoo.com/technology/ai/articles/every-dollar-ai-capex-brings-154245566.html",
+            "published_ts": 1798904565.0,
+            "published_iso": "2027-01-02T15:42:45+00:00",
+            "published": "01/02 23:42 HKT",
+            "tickers": [
+              "NVDA",
+              "MSFT",
+              "META",
+              "GOOGN",
+              "AMZN"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          }
+        ],
+        "SRE": [
+          {
+            "title": "Want $12,000 in Annual Passive Income? Invest $200,000 in Each of These 2 Utility Stocks",
+            "publisher": "24/7 Wall St.",
+            "source": "24/7 Wall St.",
+            "feed": "Yahoo Finance Search",
+            "link": "https://finance.yahoo.com/markets/stocks/articles/want-12-000-annual-passive-171717015.html",
+            "published_ts": 1798910237.0,
+            "published_iso": "2027-01-02T17:17:17+00:00",
+            "published": "01/03 01:17 HKT",
+            "tickers": [
+              "SRE",
+              "ETR",
+              "META",
+              "GOOGN"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          }
+        ],
+        "ETR": [
+          {
+            "title": "Want $12,000 in Annual Passive Income? Invest $200,000 in Each of These 2 Utility Stocks",
+            "publisher": "24/7 Wall St.",
+            "source": "24/7 Wall St.",
+            "feed": "Yahoo Finance Search",
+            "link": "https://finance.yahoo.com/markets/stocks/articles/want-12-000-annual-passive-171717015.html",
+            "published_ts": 1798910237.0,
+            "published_iso": "2027-01-02T17:17:17+00:00",
+            "published": "01/03 01:17 HKT",
+            "tickers": [
+              "SRE",
+              "ETR",
+              "META",
+              "GOOGN"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          }
+        ],
+        "META": [
+          {
+            "title": "Want $12,000 in Annual Passive Income? Invest $200,000 in Each of These 2 Utility Stocks",
+            "publisher": "24/7 Wall St.",
+            "source": "24/7 Wall St.",
+            "feed": "Yahoo Finance Search",
+            "link": "https://finance.yahoo.com/markets/stocks/articles/want-12-000-annual-passive-171717015.html",
+            "published_ts": 1798910237.0,
+            "published_iso": "2027-01-02T17:17:17+00:00",
+            "published": "01/03 01:17 HKT",
+            "tickers": [
+              "SRE",
+              "ETR",
+              "META",
+              "GOOGN"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          },
+          {
+            "title": "Every Dollar of AI Capex Brings \"a Five, Six Dollar Multiply,\" per Dan Ives. Nvidia Isn't the Only Winner",
+            "publisher": "TIKR",
+            "source": "TIKR",
+            "feed": "Yahoo Finance Search",
+            "link": "https://finance.yahoo.com/technology/ai/articles/every-dollar-ai-capex-brings-154245566.html",
+            "published_ts": 1798904565.0,
+            "published_iso": "2027-01-02T15:42:45+00:00",
+            "published": "01/02 23:42 HKT",
+            "tickers": [
+              "NVDA",
+              "MSFT",
+              "META",
+              "GOOGN",
+              "AMZN"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          }
+        ],
+        "FIG": [
+          {
+            "title": "Figma Is 58% Below Its IPO Price at 4.9 Times Sales. Buy the Dip?",
+            "publisher": "24/7 Wall St.",
+            "source": "24/7 Wall St.",
+            "feed": "Yahoo Finance Search",
+            "link": "https://finance.yahoo.com/markets/stocks/articles/figma-58-below-ipo-price-165733931.html",
+            "published_ts": 1798909053.0,
+            "published_iso": "2027-01-02T16:57:33+00:00",
+            "published": "01/03 00:57 HKT",
+            "tickers": [
+              "FIG",
+              "GOOGN",
+              "ANT",
+              "ADBE",
+              "PIPR"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          }
+        ],
+        "ADBE": [
+          {
+            "title": "Figma Is 58% Below Its IPO Price at 4.9 Times Sales. Buy the Dip?",
+            "publisher": "24/7 Wall St.",
+            "source": "24/7 Wall St.",
+            "feed": "Yahoo Finance Search",
+            "link": "https://finance.yahoo.com/markets/stocks/articles/figma-58-below-ipo-price-165733931.html",
+            "published_ts": 1798909053.0,
+            "published_iso": "2027-01-02T16:57:33+00:00",
+            "published": "01/03 00:57 HKT",
+            "tickers": [
+              "FIG",
+              "GOOGN",
+              "ANT",
+              "ADBE",
+              "PIPR"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          }
+        ],
+        "PIPR": [
+          {
+            "title": "Figma Is 58% Below Its IPO Price at 4.9 Times Sales. Buy the Dip?",
+            "publisher": "24/7 Wall St.",
+            "source": "24/7 Wall St.",
+            "feed": "Yahoo Finance Search",
+            "link": "https://finance.yahoo.com/markets/stocks/articles/figma-58-below-ipo-price-165733931.html",
+            "published_ts": 1798909053.0,
+            "published_iso": "2027-01-02T16:57:33+00:00",
+            "published": "01/03 00:57 HKT",
+            "tickers": [
+              "FIG",
+              "GOOGN",
+              "ANT",
+              "ADBE",
+              "PIPR"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          }
+        ],
+        "SPCX": [
+          {
+            "title": "Short Sellers Piled Into Anthropic Stock Before Its $44 Billion Jan. 5 Unlock",
+            "publisher": "24/7 Wall St.",
+            "source": "24/7 Wall St.",
+            "feed": "Yahoo Finance Search",
+            "link": "https://finance.yahoo.com/markets/stocks/articles/short-sellers-piled-anthropic-stock-162704650.html",
+            "published_ts": 1798907224.0,
+            "published_iso": "2027-01-02T16:27:04+00:00",
+            "published": "01/03 00:27 HKT",
+            "tickers": [
+              "ANT",
+              "SPCX",
+              "AMZN",
+              "GOOG"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          }
+        ],
+        "GOOG": [
+          {
+            "title": "Short Sellers Piled Into Anthropic Stock Before Its $44 Billion Jan. 5 Unlock",
+            "publisher": "24/7 Wall St.",
+            "source": "24/7 Wall St.",
+            "feed": "Yahoo Finance Search",
+            "link": "https://finance.yahoo.com/markets/stocks/articles/short-sellers-piled-anthropic-stock-162704650.html",
+            "published_ts": 1798907224.0,
+            "published_iso": "2027-01-02T16:27:04+00:00",
+            "published": "01/03 00:27 HKT",
+            "tickers": [
+              "ANT",
+              "SPCX",
+              "AMZN",
+              "GOOG"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          },
+          {
+            "title": "Goldman Sees Amazon’s AWS AI Sales Nearly Quintupling to $137 Billion by 2028",
+            "publisher": "24/7 Wall St.",
+            "source": "24/7 Wall St.",
+            "feed": "Yahoo Finance Search",
+            "link": "https://finance.yahoo.com/technology/ai/articles/goldman-sees-amazon-aws-ai-155737854.html",
+            "published_ts": 1798905457.0,
+            "published_iso": "2027-01-02T15:57:37+00:00",
+            "published": "01/02 23:57 HKT",
+            "tickers": [
+              "AMZN",
+              "GS",
+              "GOOG",
+              "MSFT"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          }
+        ],
+        "MXL": [
+          {
+            "title": "What MaxLinear (MXL) Bulls Got Right Before A 132% Jump - Simply Wall St",
+            "publisher": "Simply Wall St",
+            "source": "Simply Wall St",
+            "feed": "Google News",
+            "link": "https://news.google.com/rss/articles/CBMiwwFBVV95cUxQR0paLWs4cUZ3b1RwbnpPM0doWjB4bzlUcWtuSUQ2MmRULUxGLTc4LTdUcTJmM0RLaEJuRnNwX1JTVnFwWXYxTFBvOWNXOTRka1Jrb0t2d19lbU1ubllLZGhzRzRZb0h4RWcxaFlpcUdJbE9uWjE5UXRRNEVTcG1yRmdnVmVyYVRXSWVHajhiVGFuUUo0X0JuaW55bl9hOEdrbnRETU9TZm81RVR6WU5KaUVpU3A1dy14cHhuUGpqTXdmM3PSAcgBQVVfeXFMTWhlMjdsSWk2R3hOTkxpOUszanBqcm56SF80WGpoanhLRE9ocXE3eTFZSDlSUzhUMXhMcWE4dHZWTUQtLWRhcm5hMzFJNU9POHA1d1F5TmNZel9HVVg0TWFpODNneUh2c2dxMzFBdWd1WTJ6dzlYVGZUeEY2TWRmemhXUjhQb25kQkdjVlN6ZXV1cnN3S3BWT253bFduNkRGb0ZmRnU5QjM3OW5OWThIQXNBUkFRWkRVOUxCVGgxLXlFV1hiMnI5bU8?oc=5",
+            "published_ts": 1798906099.0,
+            "published_iso": "2027-01-02T16:08:19+00:00",
+            "published": "01/03 00:08 HKT",
+            "tickers": [
+              "MXL"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          }
+        ],
+        "BSX": [
+          {
+            "title": "Healthcare ranks as second-best S&P 500 sector in 2026, led by Moderna (BSX) - Seeking Alpha",
+            "publisher": "Seeking Alpha",
+            "source": "Seeking Alpha",
+            "feed": "Google News",
+            "link": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxPRFU4dndKNnJoQWg5QjlHbTRjMFZmNXVhTWJhSUl5bzJKY2xJc2oxUlJjcDlKZDBZb2xaTzFGaVU5T0g2X1dPaFM0RGItb0ZzWkZTZ29nTHp1UVdVb3Fnb2ljSVUwTjRub2xwUTJxc1BhZU9CQzc1dnU0cVpEU2JERVFEbGNkaWMxQWo5ekdtS1JtUWtpUFNZWWk0OGh0SGZtMjk4RUM3VWhIUQ?oc=5",
+            "published_ts": 1798905924.0,
+            "published_iso": "2027-01-02T16:05:24+00:00",
+            "published": "01/03 00:05 HKT",
+            "tickers": [
+              "BSX"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          }
+        ],
+        "GS": [
+          {
+            "title": "Goldman Sees Amazon’s AWS AI Sales Nearly Quintupling to $137 Billion by 2028",
+            "publisher": "24/7 Wall St.",
+            "source": "24/7 Wall St.",
+            "feed": "Yahoo Finance Search",
+            "link": "https://finance.yahoo.com/technology/ai/articles/goldman-sees-amazon-aws-ai-155737854.html",
+            "published_ts": 1798905457.0,
+            "published_iso": "2027-01-02T15:57:37+00:00",
+            "published": "01/02 23:57 HKT",
+            "tickers": [
+              "AMZN",
+              "GS",
+              "GOOG",
+              "MSFT"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          }
+        ],
+        "OXY": [
+          {
+            "title": "Barron’s Says Occidental Is an Acquisition Target With OXY Stock Down 20% Since March",
+            "publisher": "24/7 Wall St.",
+            "source": "24/7 Wall St.",
+            "feed": "Yahoo Finance Search",
+            "link": "https://finance.yahoo.com/markets/stocks/articles/barron-says-occidental-acquisition-target-153801209.html",
+            "published_ts": 1798904281.0,
+            "published_iso": "2027-01-02T15:38:01+00:00",
+            "published": "01/02 23:38 HKT",
+            "tickers": [
+              "OXY",
+              "XOM",
+              "CVX",
+              "DVN"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          }
+        ],
+        "XOM": [
+          {
+            "title": "Barron’s Says Occidental Is an Acquisition Target With OXY Stock Down 20% Since March",
+            "publisher": "24/7 Wall St.",
+            "source": "24/7 Wall St.",
+            "feed": "Yahoo Finance Search",
+            "link": "https://finance.yahoo.com/markets/stocks/articles/barron-says-occidental-acquisition-target-153801209.html",
+            "published_ts": 1798904281.0,
+            "published_iso": "2027-01-02T15:38:01+00:00",
+            "published": "01/02 23:38 HKT",
+            "tickers": [
+              "OXY",
+              "XOM",
+              "CVX",
+              "DVN"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          },
+          {
+            "title": "The U.S. Has 38% Less Emergency Oil to Hold Prices Down Than When the Spring 2026 Iran War Began",
+            "publisher": "24/7 Wall St.",
+            "source": "24/7 Wall St.",
+            "feed": "Yahoo Finance Search",
+            "link": "https://finance.yahoo.com/energy/articles/u-38-less-emergency-oil-120209233.html",
+            "published_ts": 1798891329.0,
+            "published_iso": "2027-01-02T12:02:09+00:00",
+            "published": "01/02 20:02 HKT",
+            "tickers": [
+              "XOM",
+              "CVX",
+              "USO"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          }
+        ],
+        "CVX": [
+          {
+            "title": "Barron’s Says Occidental Is an Acquisition Target With OXY Stock Down 20% Since March",
+            "publisher": "24/7 Wall St.",
+            "source": "24/7 Wall St.",
+            "feed": "Yahoo Finance Search",
+            "link": "https://finance.yahoo.com/markets/stocks/articles/barron-says-occidental-acquisition-target-153801209.html",
+            "published_ts": 1798904281.0,
+            "published_iso": "2027-01-02T15:38:01+00:00",
+            "published": "01/02 23:38 HKT",
+            "tickers": [
+              "OXY",
+              "XOM",
+              "CVX",
+              "DVN"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          },
+          {
+            "title": "The U.S. Has 38% Less Emergency Oil to Hold Prices Down Than When the Spring 2026 Iran War Began",
+            "publisher": "24/7 Wall St.",
+            "source": "24/7 Wall St.",
+            "feed": "Yahoo Finance Search",
+            "link": "https://finance.yahoo.com/energy/articles/u-38-less-emergency-oil-120209233.html",
+            "published_ts": 1798891329.0,
+            "published_iso": "2027-01-02T12:02:09+00:00",
+            "published": "01/02 20:02 HKT",
+            "tickers": [
+              "XOM",
+              "CVX",
+              "USO"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          },
+          {
+            "title": "If I Were Entering 2027 in My 60s, I’d Anchor It With These 3 Rock-Solid Dividend Stocks.",
+            "publisher": "Motley Fool",
+            "source": "Motley Fool",
+            "feed": "Yahoo Finance Search",
+            "link": "https://finance.yahoo.com/markets/stocks/articles/were-entering-2027-60s-d-225302075.html",
+            "published_ts": 1798843982.0,
+            "published_iso": "2027-01-01T22:53:02+00:00",
+            "published": "01/02 06:53 HKT",
+            "tickers": [
+              "CVX",
+              "KO",
+              "PM"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          }
+        ],
+        "DVN": [
+          {
+            "title": "Barron’s Says Occidental Is an Acquisition Target With OXY Stock Down 20% Since March",
+            "publisher": "24/7 Wall St.",
+            "source": "24/7 Wall St.",
+            "feed": "Yahoo Finance Search",
+            "link": "https://finance.yahoo.com/markets/stocks/articles/barron-says-occidental-acquisition-target-153801209.html",
+            "published_ts": 1798904281.0,
+            "published_iso": "2027-01-02T15:38:01+00:00",
+            "published": "01/02 23:38 HKT",
+            "tickers": [
+              "OXY",
+              "XOM",
+              "CVX",
+              "DVN"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          }
+        ],
+        "IBIT": [
+          {
+            "title": "iShares Bitcoin Trust ETF (IBIT): Financials, Ownership & News - MLQ.ai",
+            "publisher": "MLQ.ai",
+            "source": "MLQ.ai",
+            "feed": "Google News",
+            "link": "https://news.google.com/rss/articles/CBMiUkFVX3lxTE4zbnJJSXZKdUVvSm5abzNqc1pBRUxaUFhrdGVsc3NsbDdBQVB0NmU2eEZTRzdKcDRZU05kRUZzWGszeXRBeWlXTzM4UFFneXVKS0E?oc=5",
+            "published_ts": 1798903112.0,
+            "published_iso": "2027-01-02T15:18:32+00:00",
+            "published": "01/02 23:18 HKT",
+            "tickers": [
+              "IBIT"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          }
+        ],
+        "MU": [
+          {
+            "title": "MU Stock $680: Nine Straight Losses, First Since 2015 - FinanceFeeds",
+            "publisher": "FinanceFeeds",
+            "source": "FinanceFeeds",
+            "feed": "Google News",
+            "link": "https://news.google.com/rss/articles/CBMijgFBVV95cUxOakVQQzByMllYdWtIbGJTYy1kWGN2S09ubnlHZ09wZEhxM3FId2QxendJaXRvTDEtWEp4UnhLYmRFTnMwR29pbnQ0WnNpSEppdHBURk55SkoxVmF3YXlUR0xQM0xOUDVnN1BLTW5PcVFDU21QNTUteWdRWGxkT0VJWk9JdXgyS3Qyb0tNbXNR?oc=5",
+            "published_ts": 1798899148.0,
+            "published_iso": "2027-01-02T14:12:28+00:00",
+            "published": "01/02 22:12 HKT",
+            "tickers": [
+              "MU"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          }
+        ],
+        "CRS": [
+          {
+            "title": "Carpenter Technology (CRS) Stock May Be 22% Undervalued On Cash Flow - Yahoo Finance",
+            "publisher": "Yahoo Finance",
+            "source": "Yahoo Finance",
+            "feed": "Google News",
+            "link": "https://news.google.com/rss/articles/CBMioAFBVV95cUxOby02NWg5YWdnMFRpeUhuRjFYV1BKNUpoVWtyVC1pUGNvWXZEVVgxai1jeDZoeF9XQjJzZ3hhUVBXOWhnQnlvbmpTSjRMVjd3ekdrVGRZZTNiNjdiUUM1bHlIVDlQOWpfbWJnSkhHYVphZ0ZfODdRQWU1R3lxUUNGa0FXd2NvTDRkT0ZzN01CSTZ3bW5Lb0pyV191c3dUTjFr?oc=5",
+            "published_ts": 1798898783.0,
+            "published_iso": "2027-01-02T14:06:23+00:00",
+            "published": "01/02 22:06 HKT",
+            "tickers": [
+              "CRS"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          }
+        ],
+        "ZM": [
+          {
+            "title": "Zoom Communications (ZM) Could Be 9% Overvalued Following Its Earnings Beat - Simply Wall St",
+            "publisher": "Simply Wall St",
+            "source": "Simply Wall St",
+            "feed": "Google News",
+            "link": "https://news.google.com/rss/articles/CBMi0gFBVV95cUxNY0gxTlNmT1k5SWVST2xwcHFnOG9ib0pvV2dGOXhlWWVudXVtbDc0clBnLVRZajRIbm5MemFuZ1p2WC13N1RsRHlHN25NWlFWLTd1YVpLcGl2Z204Z0lpdTQzN1Rma05aSjB0WTJuaW16bjhrTFNHV2RTckhpcUd5ZjJQaDQwUDdWOHRrbU13Yl9LX1pUaW1oTWtCc2o2Szk5TnI4SHAya0JNYmlyclZTdFBfZERkZjRLODMxbF9uUHd5amY3eG1aSXlnTFJyVTREU0HSAdcBQVVfeXFMTk1jYnUwN1dpa2U2OVlpTWRzTzZGcTdxYTJyRnVRcU9XRTN2WEREMEY2dG1udnJYdWFpY3FoNUI1QU16aEhaV3MzVkRFNFBvUXVESEZWaEpqM2MzNl93S3BCY3R2ZEpZcnk3ZEdFLUFzN0JuRTltVjVLUFhwa21pVkRIYjQ0b215djZiSEVjR1ItZ04ybkJoRElkNHVqb3VxMFV6VDhhb1JtUk96ay1xUWM5N05TZW5GQVEweTVlcDBWRHB6NDFpcmxIVWFQSV9pbkEzeDdJZnc?oc=5",
+            "published_ts": 1798895261.0,
+            "published_iso": "2027-01-02T13:07:41+00:00",
+            "published": "01/02 21:07 HKT",
+            "tickers": [
+              "ZM"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          }
+        ],
+        "OSCR": [
+          {
+            "title": "Oscar Health (NYSE:OSCR): High Growth and Improving Fundamentals - ChartMill",
+            "publisher": "ChartMill",
+            "source": "ChartMill",
+            "feed": "Google News",
+            "link": "https://news.google.com/rss/articles/CBMisgFBVV95cUxNNjBwczRycUtRVWpOa0JGSWQ4b0tZVFJPUzQ4TjQ3ZkZudzh2Yi1MbktfWEZWcjduTWJEMTBKY1pNYWVNSzFfRTVJYVREb01EY2gySHZ6S2x5RDNZTXNCVUd0eVRxWWJSV0E5c1MxV3hxcWJRTmV0SVUzTC1sekhMV1JhUDJyVFVuS2lkWDhyVU0wSWRqMmxNX2VEWWZFc25PSE5pVGhCb3V0TG9BOXBXQ3h3?oc=5",
+            "published_ts": 1798892464.0,
+            "published_iso": "2027-01-02T12:21:04+00:00",
+            "published": "01/02 20:21 HKT",
+            "tickers": [
+              "OSCR"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          }
+        ],
+        "NPCE": [
+          {
+            "title": "NeuroPace’s Head Start Is Measured In Years Of Brain Recordings (NASDAQ:NPCE) - Seeking Alpha",
+            "publisher": "Seeking Alpha",
+            "source": "Seeking Alpha",
+            "feed": "Google News",
+            "link": "https://news.google.com/rss/articles/CBMioAFBVV95cUxPZU02MzYwTC1TaW4tQ3JvRF92dlRBaUdyZ1I4Y0hoNXlNUFIwTGZxQWFVekhUOThlLVBXSXFLNVIwMlVNekpIRGZwczUwU09lU1RvTS1vNTdiV2FJQU5oSjlQRGtzUjR0VHN5M1F2UlpTaHIwcnc5bklROXFjTVpHd19oQ3Rqb0FYMGphaDAxUVBQQTV5TjgyNDl1SFkya3BZ?oc=5",
+            "published_ts": 1798891370.0,
+            "published_iso": "2027-01-02T12:02:50+00:00",
+            "published": "01/02 20:02 HKT",
+            "tickers": [
+              "NPCE"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          }
+        ],
+        "TEN": [
+          {
+            "title": "Tsakos Energy Navigation (NYSE:TEN) Clears All Eight Growth Tests - ChartMill",
+            "publisher": "ChartMill",
+            "source": "ChartMill",
+            "feed": "Google News",
+            "link": "https://news.google.com/rss/articles/CBMiswFBVV95cUxPUEhaVm8yYThBZE1VR1lEb3RNVWdJdlhPZ3BrMThkSGxPdEFqLUpKTFBRVEdkNlNDUmoxRUYtSEFCUldmTVdTUmR6T2NFZXNYMWZNc1NsZVlPVzByXzBYaXBBc3RlZUZzTTBjYU1OSU43cHh5UTZFcjVxdzZqT19wRjZNcmk5d3hVYTVoZHNvUmcwZXhOSW42aldUMDNOZ1REcTN2RFJwM3RSWFlTcDl0MlljRQ?oc=5",
+            "published_ts": 1798891284.0,
+            "published_iso": "2027-01-02T12:01:24+00:00",
+            "published": "01/02 20:01 HKT",
+            "tickers": [
+              "TEN"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          }
+        ],
+        "PSX": [
+          {
+            "title": "Phillips 66 (NYSE:PSX) Passes the Minervini Trend Template With High-Growth Momentum, but Its Setup Rating Signals a Wait for a Better Entry - ChartMill",
+            "publisher": "ChartMill",
+            "source": "ChartMill",
+            "feed": "Google News",
+            "link": "https://news.google.com/rss/articles/CBMilgJBVV95cUxPaWRSb3ZOQVg5V2Y2RnVhbGEwUTRFcm9xTTk0b3NjTmtZUnlESnJsU2JVUHFjTXB0Q0V2bFZ4dDZ6YnpSMm12NHFXUjl1TE92VzdnSlo2bUNhU0o4cGsyWkdjeXdYTkwxemNmNHF6QjVwVV9UcHdMSkM3bU9pbTUzMDF0WC1SVWZIdEVfQUg0cUJTOXBKaTB0X2hpNkluVEMzZmhudEFXUjFORWRxU3NzTFdyYnZuY29GMktXZHl2cUs3UTBkY29fQ0Z6dUhNWWpZNXZHeVB4YzR3cGtDMWdmVlQtbWR4Ml9naHcyWGt0SVAwa2VHUW55U0k3WXVVbGVROGVnN2JCQWwyaHVKb3pxZGc5cnZjdw?oc=5",
+            "published_ts": 1798888864.0,
+            "published_iso": "2027-01-02T11:21:04+00:00",
+            "published": "01/02 19:21 HKT",
+            "tickers": [
+              "PSX"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          }
+        ],
+        "MPWR": [
+          {
+            "title": "Monolithic Power Systems (NASDAQ:MPWR) Combines Strong Growth With a Constructive Technical Setup - ChartMill",
+            "publisher": "ChartMill",
+            "source": "ChartMill",
+            "feed": "Google News",
+            "link": "https://news.google.com/rss/articles/CBMi3wFBVV95cUxPVk9xZm9OeFg1eEhqTzNNa0ZGV3pYVGxmVFExRnc5WWw0bGRjblRkTTh6dFRwbG8xTTRoVVhLM0RJRURTZDhERVhNVlVCZ3hrNng0M3N0eFEwTHQ2VjF6WlB2dlk0TEM0TDZXSjF6X2h6bE9FUkdQaFpuVGZYSm1jM0ZCZTVxRWlUdW05a3pWekljMS1naTE0Y1NqMlFodzV1NVlQY2wxY1dhSlFQeDQ0NkZSTGRDNzRpTV9nWlBlYkx0ZEt1MWZNR3lCMzVsb0FxU0RfZC10NktMMHVfUmlv?oc=5",
+            "published_ts": 1798886464.0,
+            "published_iso": "2027-01-02T10:41:04+00:00",
+            "published": "01/02 18:41 HKT",
+            "tickers": [
+              "MPWR"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          }
+        ],
+        "NG": [
+          {
+            "title": "NovaGold Corporation (NG) Stock Price, News, Quote & History - Yahoo! Finance Canada",
+            "publisher": "Yahoo! Finance Canada",
+            "source": "Yahoo! Finance Canada",
+            "feed": "Google News",
+            "link": "https://news.google.com/rss/articles/CBMiT0FVX3lxTE05V3Z5eXl6bEFaR2xTUmVod0RORmRzWFYtVjRrSkIzb2NmMloxTDdlVk5wLUMzOG5qWUNKNV9oTGR3N1dOTUJSZWdOZVRiYWM?oc=5",
+            "published_ts": 1798882330.0,
+            "published_iso": "2027-01-02T09:32:10+00:00",
+            "published": "01/02 17:32 HKT",
+            "tickers": [
+              "NG"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          }
+        ],
+        "TKO": [
+          {
+            "title": "TKO Group (NYSE:TKO): High Growth Momentum Meets a Breakout Setup - ChartMill",
+            "publisher": "ChartMill",
+            "source": "ChartMill",
+            "feed": "Google News",
+            "link": "https://news.google.com/rss/articles/CBMisgFBVV95cUxOWnJkUGNaajYwVE5oMnR1Yk1RNlY5cDlQaENYQjVEZllkOWpJeDdLWnMwVVNlUmdTUC1Ia1RmRjhONVhQU25YMjR6Qjg2Q0dCN1U4WVRtT3RxZXA3ejJoT0luemlHZC0zaDZQRWt4YTNteE9yLTR6ZUFlR3RhbXlNZU5PUU1FNlFqMHQzaVZXVEUxaTJ1T3NYeFNUb3ZxenN4QzFTbEQzUmNsaU5TOEttRmV3?oc=5",
+            "published_ts": 1798881046.0,
+            "published_iso": "2027-01-02T09:10:46+00:00",
+            "published": "01/02 17:10 HKT",
+            "tickers": [
+              "TKO"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          }
+        ],
+        "GEL": [
+          {
+            "title": "Genesis Energy (GEL) Stock May Look Rich Based On Earnings - Yahoo Finance",
+            "publisher": "Yahoo Finance",
+            "source": "Yahoo Finance",
+            "feed": "Google News",
+            "link": "https://news.google.com/rss/articles/CBMimAFBVV95cUxOTWJpQ09MTThhNTNVVVpONHNvbTQ2NjNMTlVUaUNXSmxoM09EeDBHVmp3c3dCZkJBSURqTjVaMW5xeXZrQTBZNFJyLW4tZ1V4cW5hdXQ1YjFKVlBvaXBxaWp0QTlMMlZOQWJjS0tXbXY0SVFoRG5waTVHTGs5ZDVoZXR3OGZxaE1PcFNCOW1fWUY2M0UwN2dFeA?oc=5",
+            "published_ts": 1798880748.0,
+            "published_iso": "2027-01-02T09:05:48+00:00",
+            "published": "01/02 17:05 HKT",
+            "tickers": [
+              "GEL"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          }
+        ],
+        "PTGX": [
+          {
+            "title": "Protagonist Therapeutics (PTGX) Stock Still Looks Reasonable Despite Its 7x Run - Yahoo Finance",
+            "publisher": "Yahoo Finance",
+            "source": "Yahoo Finance",
+            "feed": "Google News",
+            "link": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxPVzVaTUhRZUNyMVpkNE9rMW92VFh2MWZVbENFUEdTTGRBeDBGRnNTRXk1VWJMVHpsSWc4aWRrVnVoZ0lBOEVuZV9pcmVNaElEUzQwTEVpSTByT3RhcjRhcWp2TlB2Z1J2Q2dpRl9JanNxSEhHVURHZW5YSnVKSVdNQ3JXS1Bib0l2cjg4QURrMlZUYy1OYW1UX1BLWWUtMi1FcndSQTJuekNOQQ?oc=5",
+            "published_ts": 1798873549.0,
+            "published_iso": "2027-01-02T07:05:49+00:00",
+            "published": "01/02 15:05 HKT",
+            "tickers": [
+              "PTGX"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          }
+        ],
+        "DNN": [
+          {
+            "title": "Denison Mines Corp. (DNN) Stock Price, News, Quote & History - Yahoo! Finance Canada",
+            "publisher": "Yahoo! Finance Canada",
+            "source": "Yahoo! Finance Canada",
+            "feed": "Google News",
+            "link": "https://news.google.com/rss/articles/CBMiUEFVX3lxTE1ZUno5a0xFT1I2dU0xOUoteU4wUm5nLTNkNEVfdVlnVGpwOGNfX2JaOVE2TUJnSVhoSjg3MEhKZHJiTi1QZDE2UXIzRktfV1hX?oc=5",
+            "published_ts": 1798872143.0,
+            "published_iso": "2027-01-02T06:42:23+00:00",
+            "published": "01/02 14:42 HKT",
+            "tickers": [
+              "DNN"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          }
+        ],
+        "ONC": [
+          {
+            "title": "BeOne Medicines (ONC) Stock Could Be Above Fair Value On Earnings - Yahoo Finance",
+            "publisher": "Yahoo Finance",
+            "source": "Yahoo Finance",
+            "feed": "Google News",
+            "link": "https://news.google.com/rss/articles/CBMinAFBVV95cUxNN0xQbExRTzJnWEYtV2gtcGlHYVZOR2E0bjV6Z25VRzVsbTM5R081OFE3R3ZKWUs5VWIzWGFVODh3VWRlTE9nVW1sYkRPYTloczFuLVNMajVWNk96bVJ5Zld6cWliY3N2TkdCbE5FeWVCcXdZd1lsVi1IV2Jrd2k1UENHNThabkNhem4xeXdTWXpYSWZGSC1kR2dLSWQ?oc=5",
+            "published_ts": 1798863836.0,
+            "published_iso": "2027-01-02T04:23:56+00:00",
+            "published": "01/02 12:23 HKT",
+            "tickers": [
+              "ONC"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          }
+        ],
+        "PEP": [
+          {
+            "title": "PepsiCo (PEP), Why Is It Back In The Spotlight? - Yahoo Finance",
+            "publisher": "Yahoo Finance",
+            "source": "Yahoo Finance",
+            "feed": "Google News",
+            "link": "https://news.google.com/rss/articles/CBMimwFBVV95cUxNeUx1bm95NVNPTk5JaDZjbmFENTZyUF9Qc3VCNjRUa1VJbWNpMG9CSmhMYmlEYmI5bUZCNzhPZk5EQ2J0bVA2ZUtoVFFGSkNDdk9Pd3NlblN6S21HUjFDZl9HTVJPdzFMMjNJeGhjZ0hWOVpaS2JIZlhHNzFqR3M3bW1VR1RCcHZ2Qi02dVplZDBKQm1fZldzbHVOQQ?oc=5",
+            "published_ts": 1798852260.0,
+            "published_iso": "2027-01-02T01:11:00+00:00",
+            "published": "01/02 09:11 HKT",
+            "tickers": [
+              "PEP"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          }
+        ],
+        "MTXL": [
+          {
+            "title": "Eos Senolytix (MTXL) Earnings Date and Reports 2027 - MarketBeat",
+            "publisher": "MarketBeat",
+            "source": "MarketBeat",
+            "feed": "Google News",
+            "link": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE9nMms1LWRUM3owa2IzMjdza3lRdXdRWnVmUzYtOHJqRWhka3dHYnhIOEMxaHJWSVJOM1c2ZG1iME1fZEFWbUZaSThyMlFuM3lSU1ZjdW9fWjE0WllZdXpNLVUxT2pfZw?oc=5",
+            "published_ts": 1798851684.0,
+            "published_iso": "2027-01-02T01:01:24+00:00",
+            "published": "01/02 09:01 HKT",
+            "tickers": [
+              "MTXL"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          }
+        ],
+        "TJX": [
+          {
+            "title": "Why TJX Companies (TJX) Is Drawing Fresh Attention - Yahoo Finance",
+            "publisher": "Yahoo Finance",
+            "source": "Yahoo Finance",
+            "feed": "Google News",
+            "link": "https://news.google.com/rss/articles/CBMimgFBVV95cUxQQ2gzQmYxV2pZOTJ4Z2RVWVd4Zm1FOXg0ZGpTaU5YTTBfbWRIRS1IU2M5ZXQ5RDhVdi1RUERWWFY5SS1yOFFoZzJrZlI5R2dvT0RTOVFBTGlhZ0VYOGlFbTlITHBNdWdIWHR4dFcxTjF5bXFqbXVJRktiMElyOU15Sy1lVHB5SVRZaThNZG1PZVh4eFplbnhDNU9B?oc=5",
+            "published_ts": 1798845194.0,
+            "published_iso": "2027-01-01T23:13:14+00:00",
+            "published": "01/02 07:13 HKT",
+            "tickers": [
+              "TJX"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          },
+          {
+            "title": "TJX (TJX) Stock Looks Above Fair Value On Current Cash Flow - Yahoo Finance",
+            "publisher": "Yahoo Finance",
+            "source": "Yahoo Finance",
+            "feed": "Google News",
+            "link": "https://news.google.com/rss/articles/CBMilAFBVV95cUxQN25wQzkySTdpZ1ZMVnBSTnY5U1VQbjBTQkp0RTJaRzdCUWRoTDlGMzdsdGg5aTEyRC0yZXdoMHk5OXp6ZTdUaEhMYUU1UU1TakljVUppSzZaSVJqMjhpUmViOXkyR2VNZGFYZzJTdVRtRENEOXdEMUlNbnpBbndsZGlwUmdyQ0E5eEFNbkJ4WUZzbHRQ?oc=5",
+            "published_ts": 1798837651.0,
+            "published_iso": "2027-01-01T21:07:31+00:00",
+            "published": "01/02 05:07 HKT",
+            "tickers": [
+              "TJX"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          }
+        ],
+        "KO": [
+          {
+            "title": "If I Were Entering 2027 in My 60s, I’d Anchor It With These 3 Rock-Solid Dividend Stocks.",
+            "publisher": "Motley Fool",
+            "source": "Motley Fool",
+            "feed": "Yahoo Finance Search",
+            "link": "https://finance.yahoo.com/markets/stocks/articles/were-entering-2027-60s-d-225302075.html",
+            "published_ts": 1798843982.0,
+            "published_iso": "2027-01-01T22:53:02+00:00",
+            "published": "01/02 06:53 HKT",
+            "tickers": [
+              "CVX",
+              "KO",
+              "PM"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          }
+        ],
+        "PM": [
+          {
+            "title": "If I Were Entering 2027 in My 60s, I’d Anchor It With These 3 Rock-Solid Dividend Stocks.",
+            "publisher": "Motley Fool",
+            "source": "Motley Fool",
+            "feed": "Yahoo Finance Search",
+            "link": "https://finance.yahoo.com/markets/stocks/articles/were-entering-2027-60s-d-225302075.html",
+            "published_ts": 1798843982.0,
+            "published_iso": "2027-01-01T22:53:02+00:00",
+            "published": "01/02 06:53 HKT",
+            "tickers": [
+              "CVX",
+              "KO",
+              "PM"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          }
+        ],
+        "MSGE": [
+          {
+            "title": "Has Madison Square Garden Entertainment (MSGE) Stock Run Ahead Of Cash Flow? - Yahoo Finance",
+            "publisher": "Yahoo Finance",
+            "source": "Yahoo Finance",
+            "feed": "Google News",
+            "link": "https://news.google.com/rss/articles/CBMiqAFBVV95cUxQQ3VseWRqd0ZsME1Nb3Vrb3pCOGVGVHNmWHdjbUNUY2djRjFIcjl2enR2azN2Z0ZXdk80ZDZ4VUdKV3J3V09SYjlDU3JHWGM3blpuN1ZxaDA2ei1mZlpuaHNfTzZEaUhJUkQyWmdDSy1KRHl2SmU5cGlyYlVBLUZhUHJOWXFDQTQ1RGlqdXZ6VW1PWmVRWFBwNF9FZmQ0STNLcHNFbGV2TTk?oc=5",
+            "published_ts": 1798841145.0,
+            "published_iso": "2027-01-01T22:05:45+00:00",
+            "published": "01/02 06:05 HKT",
+            "tickers": [
+              "MSGE"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          }
+        ],
+        "AMD": [
+          {
+            "title": "AMD Stock Falls Tuesday as Trump Allows AI Chip Export Bill to Become Law - scanx.trade",
+            "publisher": "scanx.trade",
+            "source": "scanx.trade",
+            "feed": "Google News",
+            "link": "https://news.google.com/rss/articles/CBMiswFBVV95cUxPX0pKbS1QMkd3emNmNkFlWk0xemVaNUFJb1d1Y2tQcEFadnhqc0txQWpYck1FRWUtV2c3Y2diYjl1ZTA0ZXpnRWNTdmRRYUU3MktJM2YxRGg0blVZLXRHc3ZxVk9ySWt5ZnRUYVlOMEJYdXF4dmRLWjRaSWJiOXhqa3didFU5M2tVSThWT2pXSFpYR25OY2tOeDR1V0NWV2JreTMwOWlPd216M082VUJLUTlkNA?oc=5",
+            "published_ts": 1798840457.0,
+            "published_iso": "2027-01-01T21:54:17+00:00",
+            "published": "01/02 05:54 HKT",
+            "tickers": [
+              "AMD"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          }
+        ],
+        "ABVX": [
+          {
+            "title": "Abivax: Too Much Is Priced In Here, Without Proving Standard-Of-Care Status (NASDAQ:ABVX) - Seeking Alpha",
+            "publisher": "Seeking Alpha",
+            "source": "Seeking Alpha",
+            "feed": "Google News",
+            "link": "https://news.google.com/rss/articles/CBMiigJBVV95cUxPZWhIUkZZMnlFMEdPcHEwT3Z3N3E0Y0ZHZkJrU2R5eEpPcG1LTnBFY0VvRXEyaDE4YlNpMjhOX2x2RGFmaWVrRmlKUElxYlZZTTlRMG5IeDJYdVEtcWNONDVqb2kyWlZmYkV5SHk4S0VKRVpuSXhodkFJWmRWSUNIVm9RMlZqNnNTb0NHODJPZkpDMTJPTS1TaUdKUkpSYnE5eWdrZzdyUFo3TE9kRkE3TDVKSDZocEoxWVFla2JFVGZrSjdXZC0tWXI0ODl4WW8zWnFRV3BGOUtuZGxNV2E0ZkJEMHVBQ0o5VXJuaFdkajczX3lDMC1lbzR6Z3I3ZG1sVjJFTWtoMEVDUQ?oc=5",
+            "published_ts": 1798838238.0,
+            "published_iso": "2027-01-01T21:17:18+00:00",
+            "published": "01/02 05:17 HKT",
+            "tickers": [
+              "ABVX"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          }
+        ],
+        "CPB": [
+          {
+            "title": "Campbell's (CPB) Has The Market Looking Closer, What Is Behind It? - Simply Wall St",
+            "publisher": "Simply Wall St",
+            "source": "Simply Wall St",
+            "feed": "Google News",
+            "link": "https://news.google.com/rss/articles/CBMi1wFBVV95cUxNM0MwbXR5Xy1WTEpTRDNsOWtyTDhkZ3dsMWt3MzdEMUtYb1FIMTJPSzh6dDFYWkh4ck1UTWVHblg3ODEtWlRmeXNseHVQQUM1QTFfOWs2bHdSbVlzdmZjZ0pfd2R2aU1Oam9uS2FUUV81V1JrbUh6RUduNHVkUFJUdVN4UVBpVWs3WkZzUjhnS1l4bHVrVjhVTERScmdlOVZWc2pwWXpFVF9USEdvMFFyYVViTTRUQTY3TDhRVm85RHNNRDdpcmNubm5CcmtWVjZGdGtLTFZtb9IB3AFBVV95cUxQaDdpSVM0Z1RPTGpRel80dDF0QnFaSVo3a1g5aElMdTFZdUhYZDRtbkMwQ1ozVF90eXZmdm9YaVRwc3YxcEJpYmZIM3JjWHdYUFlzeC1za2t1cW9HdS0zY0JPNEZmWmhPbi1INzI5dWtYbnhqQlo4aUVkSDRsbVZDN0hjd01TMHl2SElPMGFNMlpOcldqeU9nRk85dGlLdURoQVlEdTZ0ZFZ5aGRtM1paMnczSlpIdFZ6aFUteTFQbFV0SEs0YUxGamUydDItaXh3MUtwTGlEUy1TVmg0?oc=5",
+            "published_ts": 1798838020.0,
+            "published_iso": "2027-01-01T21:13:40+00:00",
+            "published": "01/02 05:13 HKT",
+            "tickers": [
+              "CPB"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          }
+        ],
+        "PBT": [
+          {
+            "title": "PBT Land and Minerals (NYSE:PBT) Jumps as a Quiet Royalty Name Unveils a Big Repurchase - Kalkine Media",
+            "publisher": "Kalkine Media",
+            "source": "Kalkine Media",
+            "feed": "Google News",
+            "link": "https://news.google.com/rss/articles/CBMixgFBVV95cUxNcUFfNGkyRnljakctX3VRMUJqQ0hZWWRNalp4dTE1ejBfU2lYVi1oeHdibXY2MDFUemVQNW0zWk5Yel9EOVQ3MHRnZmpIajJBcFZnd3ctelptNmJ3b1hIcUpqSjFMRXhZS2ZlRThoS3ozZUpqM05nZHNJLVV6c1dKNEJUXzB5YVRkckRYZFhhQTBidzFjNk82enZncFRoZFNMNjB5Q2lUbVlmQ1Z5Njl3aU5QRWRLbXJXMm84cjZjRVIwNUc1Y2c?oc=5",
+            "published_ts": 1798835880.0,
+            "published_iso": "2027-01-01T20:38:00+00:00",
+            "published": "01/02 04:38 HKT",
+            "tickers": [
+              "PBT"
+            ],
+            "kind": "news",
+            "kind_zh": "新聞"
+          }
+        ]
+      },
+      "note_zh": "只保留過去 24 小時新聞。新聞提到的代號會在價量篩選前加入候選。"
+    },
+    "premarket": {
+      "status": "ok",
+      "kind": "premarket",
+      "kind_zh": "盤前",
+      "source": "StockAnalysis",
+      "session": "CLOSED",
+      "items": [
+        {
+          "symbol": "WNW",
+          "company": "Meiwu Technology Company Limited",
+          "price": 1.07,
+          "change_pct": 75.96,
+          "volume": 20492090,
+          "kind": "premarket",
+          "kind_zh": "盤前",
+          "source": "StockAnalysis",
+          "outside_yahoo_five": true,
+          "scanned_at": "2027-01-02T20:35:26.731972+00:00",
+          "time_label": "01/03 04:35 HKT"
+        },
+        {
+          "symbol": "VIVK",
+          "company": "Vivakor, Inc.",
+          "price": 0.97,
+          "change_pct": 73.52,
+          "volume": 41494603,
+          "kind": "premarket",
+          "kind_zh": "盤前",
+          "source": "StockAnalysis",
+          "outside_yahoo_five": true,
+          "scanned_at": "2027-01-02T20:35:26.731972+00:00",
+          "time_label": "01/03 04:35 HKT"
+        },
+        {
+          "symbol": "NAMI",
+          "company": "Jinxin Technology Holding Company",
+          "price": 0.79,
+          "change_pct": 71.12,
+          "volume": 43879778,
+          "kind": "premarket",
+          "kind_zh": "盤前",
+          "source": "StockAnalysis",
+          "outside_yahoo_five": true,
+          "scanned_at": "2027-01-02T20:35:26.731972+00:00",
+          "time_label": "01/03 04:35 HKT"
+        },
+        {
+          "symbol": "JEM",
+          "company": "707 Cayman Holdings Limited",
+          "price": 4.83,
+          "change_pct": 43.75,
+          "volume": 5330552,
+          "kind": "premarket",
+          "kind_zh": "盤前",
+          "source": "StockAnalysis",
+          "outside_yahoo_five": true,
+          "scanned_at": "2027-01-02T20:35:26.731972+00:00",
+          "time_label": "01/03 04:35 HKT"
+        },
+        {
+          "symbol": "TONX",
+          "company": "TON Strategy Company",
+          "price": 1.84,
+          "change_pct": 34.93,
+          "volume": 7794951,
+          "kind": "premarket",
+          "kind_zh": "盤前",
+          "source": "StockAnalysis",
+          "outside_yahoo_five": true,
+          "scanned_at": "2027-01-02T20:35:26.731972+00:00",
+          "time_label": "01/03 04:35 HKT"
+        },
+        {
+          "symbol": "POAS",
+          "company": "Phaos Technology Holdings (Cayman) Limited",
+          "price": 1.37,
+          "change_pct": 33.01,
+          "volume": 5412422,
+          "kind": "premarket",
+          "kind_zh": "盤前",
+          "source": "StockAnalysis",
+          "outside_yahoo_five": true,
+          "scanned_at": "2027-01-02T20:35:26.731972+00:00",
+          "time_label": "01/03 04:35 HKT"
+        },
+        {
+          "symbol": "DFLI",
+          "company": "Dragonfly Energy Holdings Corp.",
+          "price": 5.22,
+          "change_pct": 30.5,
+          "volume": 9982284,
+          "kind": "premarket",
+          "kind_zh": "盤前",
+          "source": "StockAnalysis",
+          "outside_yahoo_five": true,
+          "scanned_at": "2027-01-02T20:35:26.731972+00:00",
+          "time_label": "01/03 04:35 HKT"
+        },
+        {
+          "symbol": "VEEA",
+          "company": "Veea Inc.",
+          "price": 2.91,
+          "change_pct": 28.19,
+          "volume": 8203971,
+          "kind": "premarket",
+          "kind_zh": "盤前",
+          "source": "StockAnalysis",
+          "outside_yahoo_five": true,
+          "scanned_at": "2027-01-02T20:35:26.731972+00:00",
+          "time_label": "01/03 04:35 HKT"
+        },
+        {
+          "symbol": "LICN",
+          "company": "Lichen International Limited",
+          "price": 1.31,
+          "change_pct": 23.59,
+          "volume": 5625818,
+          "kind": "premarket",
+          "kind_zh": "盤前",
+          "source": "StockAnalysis",
+          "outside_yahoo_five": true,
+          "scanned_at": "2027-01-02T20:35:26.731972+00:00",
+          "time_label": "01/03 04:35 HKT"
+        },
+        {
+          "symbol": "OMSW",
+          "company": "Ohmyswift Limited",
+          "price": 1.87,
+          "change_pct": 20.18,
+          "volume": 3842424,
+          "kind": "premarket",
+          "kind_zh": "盤前",
+          "source": "StockAnalysis",
+          "outside_yahoo_five": true,
+          "scanned_at": "2027-01-02T20:35:26.731972+00:00",
+          "time_label": "01/03 04:35 HKT"
+        },
+        {
+          "symbol": "INAB",
+          "company": "IN8bio, Inc.",
+          "price": 0.2,
+          "change_pct": 19.48,
+          "volume": 37104407,
+          "kind": "premarket",
+          "kind_zh": "盤前",
+          "source": "StockAnalysis",
+          "outside_yahoo_five": true,
+          "scanned_at": "2027-01-02T20:35:26.731972+00:00",
+          "time_label": "01/03 04:35 HKT"
+        },
+        {
+          "symbol": "GUNN",
+          "company": "Gunnison Copper Corp.",
+          "price": 6.9,
+          "change_pct": 18.15,
+          "volume": 21144,
+          "kind": "premarket",
+          "kind_zh": "盤前",
+          "source": "StockAnalysis",
+          "outside_yahoo_five": true,
+          "scanned_at": "2027-01-02T20:35:26.731972+00:00",
+          "time_label": "01/03 04:35 HKT"
+        },
+        {
+          "symbol": "TGB",
+          "company": "Trekor Metals Limited",
+          "price": 6.79,
+          "change_pct": 17.27,
+          "volume": 581751,
+          "kind": "premarket",
+          "kind_zh": "盤前",
+          "source": "StockAnalysis",
+          "outside_yahoo_five": false,
+          "scanned_at": "2027-01-02T20:35:26.731972+00:00",
+          "time_label": "01/03 04:35 HKT"
+        },
+        {
+          "symbol": "COPR",
+          "company": "Idaho Copper Corporation",
+          "price": 0.71,
+          "change_pct": 16.77,
+          "volume": 17321885,
+          "kind": "premarket",
+          "kind_zh": "盤前",
+          "source": "StockAnalysis",
+          "outside_yahoo_five": true,
+          "scanned_at": "2027-01-02T20:35:26.731972+00:00",
+          "time_label": "01/03 04:35 HKT"
+        },
+        {
+          "symbol": "LOBO",
+          "company": "Lobo Technologies Ltd.",
+          "price": 0.9,
+          "change_pct": 16.55,
+          "volume": 2917,
+          "kind": "premarket",
+          "kind_zh": "盤前",
+          "source": "StockAnalysis",
+          "outside_yahoo_five": true,
+          "scanned_at": "2027-01-02T20:35:26.731972+00:00",
+          "time_label": "01/03 04:35 HKT"
+        },
+        {
+          "symbol": "OXBR",
+          "company": "Oxbridge Re Holdings Limited",
+          "price": 0.62,
+          "change_pct": 16.18,
+          "volume": 4247043,
+          "kind": "premarket",
+          "kind_zh": "盤前",
+          "source": "StockAnalysis",
+          "outside_yahoo_five": true,
+          "scanned_at": "2027-01-02T20:35:26.731972+00:00",
+          "time_label": "01/03 04:35 HKT"
+        },
+        {
+          "symbol": "TREO",
+          "company": "Tactical Resources Corp.",
+          "price": 3.75,
+          "change_pct": 16.1,
+          "volume": 684,
+          "kind": "premarket",
+          "kind_zh": "盤前",
+          "source": "StockAnalysis",
+          "outside_yahoo_five": true,
+          "scanned_at": "2027-01-02T20:35:26.731972+00:00",
+          "time_label": "01/03 04:35 HKT"
+        },
+        {
+          "symbol": "YMT",
+          "company": "Yimutian Inc.",
+          "price": 0.84,
+          "change_pct": 15.41,
+          "volume": 6354761,
+          "kind": "premarket",
+          "kind_zh": "盤前",
+          "source": "StockAnalysis",
+          "outside_yahoo_five": true,
+          "scanned_at": "2027-01-02T20:35:26.731972+00:00",
+          "time_label": "01/03 04:35 HKT"
+        },
+        {
+          "symbol": "RXST",
+          "company": "RxSight, Inc.",
+          "price": 8.0,
+          "change_pct": 15.27,
+          "volume": 491,
+          "kind": "premarket",
+          "kind_zh": "盤前",
+          "source": "StockAnalysis",
+          "outside_yahoo_five": true,
+          "scanned_at": "2027-01-02T20:35:26.731972+00:00",
+          "time_label": "01/03 04:35 HKT"
+        },
+        {
+          "symbol": "UONE",
+          "company": "Urban One, Inc.",
+          "price": 1.68,
+          "change_pct": 15.07,
+          "volume": 1155,
+          "kind": "premarket",
+          "kind_zh": "盤前",
+          "source": "StockAnalysis",
+          "outside_yahoo_five": true,
+          "scanned_at": "2027-01-02T20:35:26.731972+00:00",
+          "time_label": "01/03 04:35 HKT"
+        }
+      ],
+      "tickers": [
+        "WNW",
+        "VIVK",
+        "NAMI",
+        "JEM",
+        "TONX",
+        "POAS",
+        "DFLI",
+        "VEEA",
+        "LICN",
+        "OMSW",
+        "INAB",
+        "GUNN",
+        "TGB",
+        "COPR",
+        "LOBO",
+        "OXBR",
+        "TREO",
+        "YMT",
+        "RXST",
+        "UONE"
+      ],
+      "outside_yahoo_five": [
+        "WNW",
+        "VIVK",
+        "NAMI",
+        "JEM",
+        "TONX",
+        "POAS",
+        "DFLI",
+        "VEEA",
+        "LICN",
+        "OMSW",
+        "INAB",
+        "GUNN",
+        "COPR",
+        "LOBO",
+        "OXBR",
+        "TREO",
+        "YMT",
+        "RXST",
+        "UONE"
+      ],
+      "errors": [],
+      "note_zh": "盤前漲跌榜可找到不在 Yahoo 五大榜內的股票。"
+    },
+    "afterhours": {
+      "status": "ok",
+      "kind": "afterhours",
+      "kind_zh": "盤後",
+      "source": "StockAnalysis",
+      "items": [
+        {
+          "symbol": "WNW",
+          "company": "Meiwu Technology Company Limited",
+          "price": 7.52,
+          "change_pct": 43.24,
+          "volume": 5,
+          "kind": "afterhours",
+          "kind_zh": "盤後",
+          "source": "StockAnalysis",
+          "outside_yahoo_five": true,
+          "scanned_at": "2027-01-02T20:35:26.868746+00:00",
+          "time_label": "01/03 04:35 HKT"
+        },
+        {
+          "symbol": "WXM",
+          "company": "WF International Limited",
+          "price": 0.38,
+          "change_pct": 41.93,
+          "volume": 0,
+          "kind": "afterhours",
+          "kind_zh": "盤後",
+          "source": "StockAnalysis",
+          "outside_yahoo_five": true,
+          "scanned_at": "2027-01-02T20:35:26.868746+00:00",
+          "time_label": "01/03 04:35 HKT"
+        },
+        {
+          "symbol": "EHGO",
+          "company": "Eshallgo International Inc.",
+          "price": 2.85,
+          "change_pct": 26.67,
+          "volume": 2,
+          "kind": "afterhours",
+          "kind_zh": "盤後",
+          "source": "StockAnalysis",
+          "outside_yahoo_five": true,
+          "scanned_at": "2027-01-02T20:35:26.868746+00:00",
+          "time_label": "01/03 04:35 HKT"
+        },
+        {
+          "symbol": "CLIK",
+          "company": "Click Holdings Limited",
+          "price": 0.5,
+          "change_pct": 22.34,
+          "volume": 0,
+          "kind": "afterhours",
+          "kind_zh": "盤後",
+          "source": "StockAnalysis",
+          "outside_yahoo_five": true,
+          "scanned_at": "2027-01-02T20:35:26.868746+00:00",
+          "time_label": "01/03 04:35 HKT"
+        },
+        {
+          "symbol": "BLND",
+          "company": "Blend Labs, Inc.",
+          "price": 0.74,
+          "change_pct": 11.99,
+          "volume": 0,
+          "kind": "afterhours",
+          "kind_zh": "盤後",
+          "source": "StockAnalysis",
+          "outside_yahoo_five": false,
+          "scanned_at": "2027-01-02T20:35:26.868746+00:00",
+          "time_label": "01/03 04:35 HKT"
+        },
+        {
+          "symbol": "CTM",
+          "company": "Castellum, Inc.",
+          "price": 0.47,
+          "change_pct": 11.79,
+          "volume": 0,
+          "kind": "afterhours",
+          "kind_zh": "盤後",
+          "source": "StockAnalysis",
+          "outside_yahoo_five": true,
+          "scanned_at": "2027-01-02T20:35:26.868746+00:00",
+          "time_label": "01/03 04:35 HKT"
+        },
+        {
+          "symbol": "CYN",
+          "company": "Cyngn Inc.",
+          "price": 0.3,
+          "change_pct": 11.45,
+          "volume": 0,
+          "kind": "afterhours",
+          "kind_zh": "盤後",
+          "source": "StockAnalysis",
+          "outside_yahoo_five": true,
+          "scanned_at": "2027-01-02T20:35:26.868746+00:00",
+          "time_label": "01/03 04:35 HKT"
+        },
+        {
+          "symbol": "OWLS",
+          "company": "Obook Holdings Inc.",
+          "price": 0.49,
+          "change_pct": 10.96,
+          "volume": 0,
+          "kind": "afterhours",
+          "kind_zh": "盤後",
+          "source": "StockAnalysis",
+          "outside_yahoo_five": true,
+          "scanned_at": "2027-01-02T20:35:26.868746+00:00",
+          "time_label": "01/03 04:35 HKT"
+        },
+        {
+          "symbol": "UONEK",
+          "company": "Urban One, Inc.",
+          "price": 0.85,
+          "change_pct": 10.49,
+          "volume": 0,
+          "kind": "afterhours",
+          "kind_zh": "盤後",
+          "source": "StockAnalysis",
+          "outside_yahoo_five": true,
+          "scanned_at": "2027-01-02T20:35:26.868746+00:00",
+          "time_label": "01/03 04:35 HKT"
+        },
+        {
+          "symbol": "VS",
+          "company": "Versus Systems Inc.",
+          "price": 0.73,
+          "change_pct": 10.49,
+          "volume": 0,
+          "kind": "afterhours",
+          "kind_zh": "盤後",
+          "source": "StockAnalysis",
+          "outside_yahoo_five": true,
+          "scanned_at": "2027-01-02T20:35:26.868746+00:00",
+          "time_label": "01/03 04:35 HKT"
+        }
+      ],
+      "tickers": [
+        "WNW",
+        "WXM",
+        "EHGO",
+        "CLIK",
+        "BLND",
+        "CTM",
+        "CYN",
+        "OWLS",
+        "UONEK",
+        "VS"
+      ],
+      "errors": [],
+      "note_zh": "盤後漲跌榜來自最近一個盤後時段。"
+    },
+    "overnight": {
+      "status": "ok",
+      "kind": "overnight",
+      "kind_zh": "隔夜",
+      "source": "Futu OpenAPI",
+      "session": "CLOSED",
+      "scanned_at": "2027-01-02T20:35:26.868871+00:00",
+      "items": [
+        {
+          "symbol": "NAMI",
+          "code": "US.NAMI",
+          "name": "进馨科技",
+          "company": "进馨科技",
+          "price": 0.8501,
+          "overnight_price": 0.8501,
+          "change_pct": 83.329,
+          "overnight_change_ratio": 83.329,
+          "overnight_change_amount": 0.3864,
+          "volume": 3085102,
+          "overnight_volume": 3085102,
+          "turnover": 3306502.447,
+          "overnight_turnover": 3306502.447,
+          "kind": "overnight",
+          "kind_zh": "隔夜",
+          "source": "Futu OpenAPI",
+          "outside_yahoo_five": true,
+          "scanned_at": "2027-01-02T20:35:26.868871+00:00",
+          "time_label": "01/03 04:35 HKT"
+        },
+        {
+          "symbol": "VIVK",
+          "code": "US.VIVK",
+          "name": "Vivakor",
+          "company": "Vivakor",
+          "price": 0.9601,
+          "overnight_price": 0.9601,
+          "change_pct": 71.753,
+          "overnight_change_ratio": 71.753,
+          "overnight_change_amount": 0.4011,
+          "volume": 5639410,
+          "overnight_volume": 5639410,
+          "turnover": 5414166.927,
+          "overnight_turnover": 5414166.927,
+          "kind": "overnight",
+          "kind_zh": "隔夜",
+          "source": "Futu OpenAPI",
+          "outside_yahoo_five": true,
+          "scanned_at": "2027-01-02T20:35:26.868871+00:00",
+          "time_label": "01/03 04:35 HKT"
+        },
+        {
+          "symbol": "ORKT",
+          "code": "US.ORKT",
+          "name": "OrangeKloud Technology",
+          "company": "OrangeKloud Technology",
+          "price": 1.3,
+          "overnight_price": 1.3,
+          "change_pct": 60.99,
+          "overnight_change_ratio": 60.99,
+          "overnight_change_amount": 0.4925,
+          "volume": 1000517,
+          "overnight_volume": 1000517,
+          "turnover": 1394897.226,
+          "overnight_turnover": 1394897.226,
+          "kind": "overnight",
+          "kind_zh": "隔夜",
+          "source": "Futu OpenAPI",
+          "outside_yahoo_five": true,
+          "scanned_at": "2027-01-02T20:35:26.868871+00:00",
+          "time_label": "01/03 04:35 HKT"
+        },
+        {
+          "symbol": "POAS",
+          "code": "US.POAS",
+          "name": "Phaos Technology (Cayman)",
+          "company": "Phaos Technology (Cayman)",
+          "price": 1.55,
+          "overnight_price": 1.55,
+          "change_pct": 50.485,
+          "overnight_change_ratio": 50.485,
+          "overnight_change_amount": 0.52,
+          "volume": 946089,
+          "overnight_volume": 946089,
+          "turnover": 1617106.92,
+          "overnight_turnover": 1617106.92,
+          "kind": "overnight",
+          "kind_zh": "隔夜",
+          "source": "Futu OpenAPI",
+          "outside_yahoo_five": true,
+          "scanned_at": "2027-01-02T20:35:26.868871+00:00",
+          "time_label": "01/03 04:35 HKT"
+        },
+        {
+          "symbol": "YMT",
+          "code": "US.YMT",
+          "name": "一亩田",
+          "company": "一亩田",
+          "price": 1.02,
+          "overnight_price": 1.02,
+          "change_pct": 39.726,
+          "overnight_change_ratio": 39.726,
+          "overnight_change_amount": 0.29,
+          "volume": 1544399,
+          "overnight_volume": 1544399,
+          "turnover": 1875980.031,
+          "overnight_turnover": 1875980.031,
+          "kind": "overnight",
+          "kind_zh": "隔夜",
+          "source": "Futu OpenAPI",
+          "outside_yahoo_five": true,
+          "scanned_at": "2027-01-02T20:35:26.868871+00:00",
+          "time_label": "01/03 04:35 HKT"
+        },
+        {
+          "symbol": "VEEA",
+          "code": "US.VEEA",
+          "name": "Veea Inc",
+          "company": "Veea Inc",
+          "price": 3.01,
+          "overnight_price": 3.01,
+          "change_pct": 32.599,
+          "overnight_change_ratio": 32.599,
+          "overnight_change_amount": 0.74,
+          "volume": 483143,
+          "overnight_volume": 483143,
+          "turnover": 1458433.172,
+          "overnight_turnover": 1458433.172,
+          "kind": "overnight",
+          "kind_zh": "隔夜",
+          "source": "Futu OpenAPI",
+          "outside_yahoo_five": true,
+          "scanned_at": "2027-01-02T20:35:26.868871+00:00",
+          "time_label": "01/03 04:35 HKT"
+        },
+        {
+          "symbol": "DJTU",
+          "code": "US.DJTU",
+          "name": "2倍做多DJT ETF-T-Rex",
+          "company": "2倍做多DJT ETF-T-Rex",
+          "price": 0.2697,
+          "overnight_price": 0.2697,
+          "change_pct": 22.59,
+          "overnight_change_ratio": 22.59,
+          "overnight_change_amount": 0.0497,
+          "volume": 1743,
+          "overnight_volume": 1743,
+          "turnover": 414.519,
+          "overnight_turnover": 414.519,
+          "kind": "overnight",
+          "kind_zh": "隔夜",
+          "source": "Futu OpenAPI",
+          "outside_yahoo_five": true,
+          "scanned_at": "2027-01-02T20:35:26.868871+00:00",
+          "time_label": "01/03 04:35 HKT"
+        },
+        {
+          "symbol": "ETHK",
+          "code": "US.ETHK",
+          "name": "3X ETHER ETF",
+          "company": "3X ETHER ETF",
+          "price": 63.18,
+          "overnight_price": 63.18,
+          "change_pct": 17.983,
+          "overnight_change_ratio": 17.983,
+          "overnight_change_amount": 9.63,
+          "volume": 1330,
+          "overnight_volume": 1330,
+          "turnover": 83114.52,
+          "overnight_turnover": 83114.52,
+          "kind": "overnight",
+          "kind_zh": "隔夜",
+          "source": "Futu OpenAPI",
+          "outside_yahoo_five": true,
+          "scanned_at": "2027-01-02T20:35:26.868871+00:00",
+          "time_label": "01/03 04:35 HKT"
+        },
+        {
+          "symbol": "STLU",
+          "code": "US.STLU",
+          "name": "2x Stellar ETF",
+          "company": "2x Stellar ETF",
+          "price": 4.93,
+          "overnight_price": 4.93,
+          "change_pct": 17.942,
+          "overnight_change_ratio": 17.942,
+          "overnight_change_amount": 0.75,
+          "volume": 16,
+          "overnight_volume": 16,
+          "turnover": 78.21,
+          "overnight_turnover": 78.21,
+          "kind": "overnight",
+          "kind_zh": "隔夜",
+          "source": "Futu OpenAPI",
+          "outside_yahoo_five": true,
+          "scanned_at": "2027-01-02T20:35:26.868871+00:00",
+          "time_label": "01/03 04:35 HKT"
+        },
+        {
+          "symbol": "DC",
+          "code": "US.DC",
+          "name": "Dakota Gold",
+          "company": "Dakota Gold",
+          "price": 4.75,
+          "overnight_price": 4.75,
+          "change_pct": 17.866,
+          "overnight_change_ratio": 17.866,
+          "overnight_change_amount": 0.72,
+          "volume": 106,
+          "overnight_volume": 106,
+          "turnover": 425.77,
+          "overnight_turnover": 425.77,
+          "kind": "overnight",
+          "kind_zh": "隔夜",
+          "source": "Futu OpenAPI",
+          "outside_yahoo_five": true,
+          "scanned_at": "2027-01-02T20:35:26.868871+00:00",
+          "time_label": "01/03 04:35 HKT"
+        },
+        {
+          "symbol": "NUR",
+          "code": "US.NUR",
+          "name": "Nuran Wireless",
+          "company": "Nuran Wireless",
+          "price": 0.1648,
+          "overnight_price": 0.1648,
+          "change_pct": 17.798,
+          "overnight_change_ratio": 17.798,
+          "overnight_change_amount": 0.0249,
+          "volume": 172363,
+          "overnight_volume": 172363,
+          "turnover": 26056.445,
+          "overnight_turnover": 26056.445,
+          "kind": "overnight",
+          "kind_zh": "隔夜",
+          "source": "Futu OpenAPI",
+          "outside_yahoo_five": true,
+          "scanned_at": "2027-01-02T20:35:26.868871+00:00",
+          "time_label": "01/03 04:35 HKT"
+        },
+        {
+          "symbol": "ZECX",
+          "code": "US.ZECX",
+          "name": "2X ZCSH ETF",
+          "company": "2X ZCSH ETF",
+          "price": 38.5,
+          "overnight_price": 38.5,
+          "change_pct": 17.665,
+          "overnight_change_ratio": 17.665,
+          "overnight_change_amount": 5.78,
+          "volume": 1423,
+          "overnight_volume": 1423,
+          "turnover": 51049.122,
+          "overnight_turnover": 51049.122,
+          "kind": "overnight",
+          "kind_zh": "隔夜",
+          "source": "Futu OpenAPI",
+          "outside_yahoo_five": true,
+          "scanned_at": "2027-01-02T20:35:26.868871+00:00",
+          "time_label": "01/03 04:35 HKT"
+        },
+        {
+          "symbol": "TGB",
+          "code": "US.TGB",
+          "name": "Taseko Mines",
+          "company": "Taseko Mines",
+          "price": 6.79,
+          "overnight_price": 6.79,
+          "change_pct": 17.271,
+          "overnight_change_ratio": 17.271,
+          "overnight_change_amount": 1.0,
+          "volume": 61605,
+          "overnight_volume": 61605,
+          "turnover": 401653.494,
+          "overnight_turnover": 401653.494,
+          "kind": "overnight",
+          "kind_zh": "隔夜",
+          "source": "Futu OpenAPI",
+          "outside_yahoo_five": false,
+          "scanned_at": "2027-01-02T20:35:26.868871+00:00",
+          "time_label": "01/03 04:35 HKT"
+        },
+        {
+          "symbol": "NCI",
+          "code": "US.NCI",
+          "name": "思宏国际",
+          "company": "思宏国际",
+          "price": 2.0934,
+          "overnight_price": 2.0934,
+          "change_pct": 16.949,
+          "overnight_change_ratio": 16.949,
+          "overnight_change_amount": 0.3034,
+          "volume": 4,
+          "overnight_volume": 4,
+          "turnover": 7.553,
+          "overnight_turnover": 7.553,
+          "kind": "overnight",
+          "kind_zh": "隔夜",
+          "source": "Futu OpenAPI",
+          "outside_yahoo_five": true,
+          "scanned_at": "2027-01-02T20:35:26.868871+00:00",
+          "time_label": "01/03 04:35 HKT"
+        },
+        {
+          "symbol": "BITH",
+          "code": "US.BITH",
+          "name": "3X BITCOIN ETF",
+          "company": "3X BITCOIN ETF",
+          "price": 49.5,
+          "overnight_price": 49.5,
+          "change_pct": 16.734,
+          "overnight_change_ratio": 16.734,
+          "overnight_change_amount": 7.096,
+          "volume": 1040,
+          "overnight_volume": 1040,
+          "turnover": 51398.05,
+          "overnight_turnover": 51398.05,
+          "kind": "overnight",
+          "kind_zh": "隔夜",
+          "source": "Futu OpenAPI",
+          "outside_yahoo_five": true,
+          "scanned_at": "2027-01-02T20:35:26.868871+00:00",
+          "time_label": "01/03 04:35 HKT"
+        },
+        {
+          "symbol": "MSTP",
+          "code": "US.MSTP",
+          "name": "2倍做多MSTR ETF-GraniteShares",
+          "company": "2倍做多MSTR ETF-GraniteShares",
+          "price": 4.18,
+          "overnight_price": 4.18,
+          "change_pct": 15.495,
+          "overnight_change_ratio": 15.495,
+          "overnight_change_amount": 0.5608,
+          "volume": 172660,
+          "overnight_volume": 172660,
+          "turnover": 719312.14,
+          "overnight_turnover": 719312.14,
+          "kind": "overnight",
+          "kind_zh": "隔夜",
+          "source": "Futu OpenAPI",
+          "outside_yahoo_five": true,
+          "scanned_at": "2027-01-02T20:35:26.868871+00:00",
+          "time_label": "01/03 04:35 HKT"
+        },
+        {
+          "symbol": "CPXR",
+          "code": "US.CPXR",
+          "name": "2倍做多铜指数ETF-USCF",
+          "company": "2倍做多铜指数ETF-USCF",
+          "price": 18.51,
+          "overnight_price": 18.51,
+          "change_pct": 15.279,
+          "overnight_change_ratio": 15.279,
+          "overnight_change_amount": 2.4534,
+          "volume": 135,
+          "overnight_volume": 135,
+          "turnover": 2815.25,
+          "overnight_turnover": 2815.25,
+          "kind": "overnight",
+          "kind_zh": "隔夜",
+          "source": "Futu OpenAPI",
+          "outside_yahoo_five": true,
+          "scanned_at": "2027-01-02T20:35:26.868871+00:00",
+          "time_label": "01/03 04:35 HKT"
+        },
+        {
+          "symbol": "SOUL",
+          "code": "US.SOUL",
+          "name": "Soulpower Acquisition Corporation",
+          "company": "Soulpower Acquisition Corporation",
+          "price": 12.22,
+          "overnight_price": 12.22,
+          "change_pct": 14.957,
+          "overnight_change_ratio": 14.957,
+          "overnight_change_amount": 1.59,
+          "volume": 15,
+          "overnight_volume": 15,
+          "turnover": 183.3,
+          "overnight_turnover": 183.3,
+          "kind": "overnight",
+          "kind_zh": "隔夜",
+          "source": "Futu OpenAPI",
+          "outside_yahoo_five": true,
+          "scanned_at": "2027-01-02T20:35:26.868871+00:00",
+          "time_label": "01/03 04:35 HKT"
+        },
+        {
+          "symbol": "SNT",
+          "code": "US.SNT",
+          "name": "Senstar Technologies",
+          "company": "Senstar Technologies",
+          "price": 2.56,
+          "overnight_price": 2.56,
+          "change_pct": 14.798,
+          "overnight_change_ratio": 14.798,
+          "overnight_change_amount": 0.33,
+          "volume": 2,
+          "overnight_volume": 2,
+          "turnover": 5.12,
+          "overnight_turnover": 5.12,
+          "kind": "overnight",
+          "kind_zh": "隔夜",
+          "source": "Futu OpenAPI",
+          "outside_yahoo_five": true,
+          "scanned_at": "2027-01-02T20:35:26.868871+00:00",
+          "time_label": "01/03 04:35 HKT"
+        },
+        {
+          "symbol": "GUNN",
+          "code": "US.GUNN",
+          "name": "Gunnison Copper",
+          "company": "Gunnison Copper",
+          "price": 6.7,
+          "overnight_price": 6.7,
+          "change_pct": 14.726,
+          "overnight_change_ratio": 14.726,
+          "overnight_change_amount": 0.86,
+          "volume": 30,
+          "overnight_volume": 30,
+          "turnover": 195.95,
+          "overnight_turnover": 195.95,
+          "kind": "overnight",
+          "kind_zh": "隔夜",
+          "source": "Futu OpenAPI",
+          "outside_yahoo_five": true,
+          "scanned_at": "2027-01-02T20:35:26.868871+00:00",
+          "time_label": "01/03 04:35 HKT"
+        }
+      ],
+      "tickers": [
+        "NAMI",
+        "VIVK",
+        "ORKT",
+        "POAS",
+        "YMT",
+        "VEEA",
+        "DJTU",
+        "ETHK",
+        "STLU",
+        "DC",
+        "NUR",
+        "ZECX",
+        "TGB",
+        "NCI",
+        "BITH",
+        "MSTP",
+        "CPXR",
+        "SOUL",
+        "SNT",
+        "GUNN"
+      ],
+      "outside_yahoo_five": [
+        "NAMI",
+        "VIVK",
+        "ORKT",
+        "POAS",
+        "YMT",
+        "VEEA",
+        "DJTU",
+        "ETHK",
+        "STLU",
+        "DC",
+        "NUR",
+        "ZECX",
+        "NCI",
+        "BITH",
+        "MSTP",
+        "CPXR",
+        "SOUL",
+        "SNT",
+        "GUNN"
+      ],
+      "reason_zh": "",
+      "reason_en": "",
+      "note_zh": "隔夜盤漲跌榜來自富途美股夜盤排行。",
+      "note_en": "Overnight movers from Futu US overnight ranking."
+    },
+    "x_discussion": {
+      "status": "unavailable",
+      "kind": "x",
+      "kind_zh": "X討論",
+      "source": "X / Twitter public endpoints",
+      "items": [],
+      "tickers": [],
+      "probes": [
+        {
+          "name": "X API recent search",
+          "url": "https://api.x.com/2/tweets/search/recent?query=%24GME",
+          "ok": false,
+          "detail": "HTTP 401 Unauthorized，需要 X API 憑證",
+          "detail_en": "HTTP 401 Unauthorized; an X API credential is required",
+          "status_code": 401
+        },
+        {
+          "name": "X website search",
+          "url": "https://x.com/search?q=%24GME&f=live",
+          "ok": false,
+          "detail": "HTTP 403 Forbidden",
+          "detail_en": "HTTP 403 Forbidden",
+          "status_code": 403
+        },
+        {
+          "name": "Twitter syndication",
+          "url": "https://syndication.twitter.com/srv/timeline-profile/screen-name/DeItaone",
+          "ok": false,
+          "detail": "HTTP 429 Rate limit exceeded",
+          "detail_en": "HTTP 429 Rate limit exceeded",
+          "status_code": 429
+        },
+        {
+          "name": "Nitter",
+          "url": "https://nitter.net/search?f=tweets&q=%24GME",
+          "ok": false,
+          "detail": "Nitter 公開鏡像已下線",
+          "detail_en": "The public Nitter mirror is offline",
+          "status_code": 200
+        }
+      ],
+      "scanned_at": "2027-01-02T20:35:27.742549+00:00",
+      "reason_zh": "無法在沒有私人金鑰的情況下讀取 X 最新貼文。 實際阻擋：X API recent search：HTTP 401 Unauthorized，需要 X API 憑證；X website search：HTTP 403 Forbidden；Twitter syndication：HTTP 429 Rate limit exceeded；Nitter：Nitter 公開鏡像已下線。 因此頁面顯示「無法取得」，不會捏造貼文。",
+      "reason_en": "Latest X posts cannot be read without a private key. Blocked by: X API recent search: HTTP 401 Unauthorized; an X API credential is required; X website search: HTTP 403 Forbidden; Twitter syndication: HTTP 429 Rate limit exceeded; Nitter: The public Nitter mirror is offline. The page shows unavailable and does not invent posts.",
+      "note_zh": "無法在沒有私人金鑰的情況下讀取 X 最新貼文。 實際阻擋：X API recent search：HTTP 401 Unauthorized，需要 X API 憑證；X website search：HTTP 403 Forbidden；Twitter syndication：HTTP 429 Rate limit exceeded；Nitter：Nitter 公開鏡像已下線。 因此頁面顯示「無法取得」，不會捏造貼文。"
+    },
+    "display_sections": [
+      "news",
+      "premarket",
+      "afterhours",
+      "overnight"
+    ],
+    "discovered_tickers": [
+      "ABVX",
+      "ADBE",
+      "AMD",
+      "AMZN",
+      "ANT",
+      "ATO",
+      "BLSH",
+      "BSX",
+      "COIN",
+      "COP",
+      "CPB",
+      "CRCL",
+      "CRS",
+      "CVX",
+      "DNN",
+      "DVN",
+      "ETR",
+      "FIG",
+      "GD",
+      "GEL",
+      "GOOG",
+      "GOOGN",
+      "GS",
+      "IBIT",
+      "KO",
+      "META",
+      "MPWR",
+      "MSFT",
+      "MSGE",
+      "MTXL",
+      "MU",
+      "MXL",
+      "NEM",
+      "NG",
+      "NPCE",
+      "NVDA",
+      "ONC",
+      "OSCR",
+      "OXY",
+      "PBT",
+      "PEP",
+      "PIPR",
+      "PM",
+      "PSX",
+      "PTGX",
+      "RIVN",
+      "SKYD",
+      "SPCX",
+      "SRE",
+      "TEN",
+      "TER",
+      "TJX",
+      "TKO",
+      "TSLA",
+      "USO",
+      "VLO",
+      "XOM",
+      "ZM",
+      "WNW",
+      "VIVK",
+      "NAMI",
+      "JEM",
+      "TONX",
+      "POAS",
+      "DFLI",
+      "VEEA",
+      "LICN",
+      "OMSW",
+      "INAB",
+      "GUNN",
+      "TGB",
+      "COPR",
+      "LOBO",
+      "OXBR",
+      "TREO",
+      "YMT",
+      "RXST",
+      "UONE",
+      "WXM",
+      "EHGO",
+      "CLIK",
+      "BLND",
+      "CTM",
+      "CYN",
+      "OWLS",
+      "UONEK",
+      "VS",
+      "ORKT",
+      "DJTU",
+      "ETHK",
+      "STLU",
+      "DC",
+      "NUR",
+      "ZECX",
+      "NCI",
+      "BITH",
+      "MSTP",
+      "CPXR",
+      "SOUL",
+      "SNT"
+    ],
+    "candidate_tickers": [
+      "ABVX",
+      "ADBE",
+      "AMD",
+      "AMZN",
+      "ANT",
+      "ATO",
+      "BLSH",
+      "BSX",
+      "COIN",
+      "COP",
+      "CPB",
+      "CRCL",
+      "CRS",
+      "CVX",
+      "DNN",
+      "DVN",
+      "ETR",
+      "FIG",
+      "GD",
+      "GEL",
+      "GOOG",
+      "GOOGN",
+      "GS",
+      "IBIT",
+      "KO",
+      "META",
+      "MPWR",
+      "MSFT",
+      "MSGE",
+      "MTXL",
+      "MU",
+      "MXL",
+      "NEM",
+      "NG",
+      "NPCE",
+      "NVDA",
+      "ONC",
+      "OSCR",
+      "OXY",
+      "PBT",
+      "PEP",
+      "PIPR",
+      "PM",
+      "PSX",
+      "PTGX",
+      "RIVN",
+      "SKYD",
+      "SPCX",
+      "SRE",
+      "TEN",
+      "TER",
+      "TJX",
+      "TKO",
+      "TSLA",
+      "USO",
+      "VLO",
+      "XOM",
+      "ZM",
+      "WNW",
+      "VIVK",
+      "NAMI",
+      "JEM",
+      "TONX",
+      "POAS",
+      "DFLI",
+      "VEEA",
+      "LICN",
+      "OMSW",
+      "INAB",
+      "GUNN",
+      "TGB",
+      "COPR",
+      "LOBO",
+      "OXBR",
+      "TREO",
+      "YMT",
+      "RXST",
+      "UONE",
+      "WXM",
+      "EHGO",
+      "CLIK",
+      "BLND",
+      "CTM",
+      "CYN",
+      "OWLS",
+      "UONEK",
+      "VS",
+      "ORKT",
+      "DJTU",
+      "ETHK",
+      "STLU",
+      "DC",
+      "NUR",
+      "ZECX",
+      "NCI",
+      "BITH",
+      "MSTP",
+      "CPXR",
+      "SOUL",
+      "SNT"
+    ]
+  },
+  "candidate_sources": {
+    "yahoo_five_count": 185,
+    "fresh_tickers": [
+      "ABVX",
+      "ADBE",
+      "AMD",
+      "AMZN",
+      "ANT",
+      "ATO",
+      "BLSH",
+      "BSX",
+      "COIN",
+      "COP",
+      "CPB",
+      "CRCL",
+      "CRS",
+      "CVX",
+      "DNN",
+      "DVN",
+      "ETR",
+      "FIG",
+      "GD",
+      "GEL",
+      "GOOG",
+      "GOOGN",
+      "GS",
+      "IBIT",
+      "KO",
+      "META",
+      "MPWR",
+      "MSFT",
+      "MSGE",
+      "MTXL",
+      "MU",
+      "MXL",
+      "NEM",
+      "NG",
+      "NPCE",
+      "NVDA",
+      "ONC",
+      "OSCR",
+      "OXY",
+      "PBT",
+      "PEP",
+      "PIPR",
+      "PM",
+      "PSX",
+      "PTGX",
+      "RIVN",
+      "SKYD",
+      "SPCX",
+      "SRE",
+      "TEN",
+      "TER",
+      "TJX",
+      "TKO",
+      "TSLA",
+      "USO",
+      "VLO",
+      "XOM",
+      "ZM",
+      "WNW",
+      "VIVK",
+      "NAMI",
+      "JEM",
+      "TONX",
+      "POAS",
+      "DFLI",
+      "VEEA",
+      "LICN",
+      "OMSW",
+      "INAB",
+      "GUNN",
+      "TGB",
+      "COPR",
+      "LOBO",
+      "OXBR",
+      "TREO",
+      "YMT",
+      "RXST",
+      "UONE",
+      "WXM",
+      "EHGO",
+      "CLIK",
+      "BLND",
+      "CTM",
+      "CYN",
+      "OWLS",
+      "UONEK",
+      "VS",
+      "ORKT",
+      "DJTU",
+      "ETHK",
+      "STLU",
+      "DC",
+      "NUR",
+      "ZECX",
+      "NCI",
+      "BITH",
+      "MSTP",
+      "CPXR",
+      "SOUL",
+      "SNT"
+    ]
+  }
+}

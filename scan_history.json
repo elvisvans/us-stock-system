@@ -1,0 +1,1805 @@
+{
+  "updated_at": "2027-01-02T20:35:42.940261+00:00",
+  "runs": [
+    {
+      "scanned_at": "2027-01-02T20:35:42.940261+00:00",
+      "event": "workflow_dispatch",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T20:20:06.453855+00:00",
+      "event": "workflow_dispatch",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T20:04:32.408057+00:00",
+      "event": "workflow_dispatch",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T19:48:58.990807+00:00",
+      "event": "workflow_dispatch",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T19:33:25.463543+00:00",
+      "event": "workflow_dispatch",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T19:17:47.392567+00:00",
+      "event": "workflow_dispatch",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T19:07:48.362969+00:00",
+      "event": "workflow_dispatch",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T18:52:19.083634+00:00",
+      "event": "workflow_dispatch",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T18:36:52.199735+00:00",
+      "event": "workflow_dispatch",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T18:21:23.137320+00:00",
+      "event": "workflow_dispatch",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T18:05:54.583998+00:00",
+      "event": "workflow_dispatch",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T17:50:25.804362+00:00",
+      "event": "workflow_dispatch",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T17:34:51.265514+00:00",
+      "event": "workflow_dispatch",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T17:19:22.371508+00:00",
+      "event": "workflow_dispatch",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T17:03:52.598110+00:00",
+      "event": "workflow_dispatch",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T16:48:24.205850+00:00",
+      "event": "workflow_dispatch",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T16:32:56.626018+00:00",
+      "event": "workflow_dispatch",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T16:17:27.419831+00:00",
+      "event": "workflow_dispatch",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T16:01:58.888773+00:00",
+      "event": "workflow_dispatch",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T15:46:29.888381+00:00",
+      "event": "workflow_dispatch",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T15:31:00.410105+00:00",
+      "event": "workflow_dispatch",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T15:15:31.677475+00:00",
+      "event": "workflow_dispatch",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T15:00:03.427133+00:00",
+      "event": "workflow_dispatch",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T14:44:35.699763+00:00",
+      "event": "workflow_dispatch",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T14:29:07.108288+00:00",
+      "event": "workflow_dispatch",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T14:13:39.006535+00:00",
+      "event": "workflow_dispatch",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T13:58:12.460716+00:00",
+      "event": "workflow_dispatch",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T13:42:45.167737+00:00",
+      "event": "workflow_dispatch",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T13:27:15.177119+00:00",
+      "event": "workflow_dispatch",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T13:18:59.087963+00:00",
+      "event": "workflow_dispatch",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T13:03:20.581488+00:00",
+      "event": "workflow_dispatch",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T12:47:46.732960+00:00",
+      "event": "workflow_dispatch",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T12:32:09.136950+00:00",
+      "event": "workflow_dispatch",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T12:16:33.701225+00:00",
+      "event": "workflow_dispatch",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 23,
+      "vcp_buys": 5,
+      "smallcap_buys": 4,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "CNDT",
+        "XLC"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T12:00:52.142730+00:00",
+      "event": "workflow_dispatch",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T11:45:17.372145+00:00",
+      "event": "workflow_dispatch",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T11:29:37.495704+00:00",
+      "event": "workflow_dispatch",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T11:14:05.298807+00:00",
+      "event": "workflow_dispatch",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T10:58:29.454882+00:00",
+      "event": "workflow_dispatch",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T10:42:56.279794+00:00",
+      "event": "workflow_dispatch",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T10:27:18.297131+00:00",
+      "event": "workflow_dispatch",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T10:11:46.555989+00:00",
+      "event": "workflow_dispatch",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T09:56:01.357782+00:00",
+      "event": "workflow_dispatch",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T09:40:28.620732+00:00",
+      "event": "workflow_dispatch",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T09:24:54.349181+00:00",
+      "event": "workflow_dispatch",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T09:09:11.232967+00:00",
+      "event": "workflow_dispatch",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T08:53:36.293118+00:00",
+      "event": "workflow_dispatch",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T08:38:03.971729+00:00",
+      "event": "workflow_dispatch",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T08:22:29.069501+00:00",
+      "event": "workflow_dispatch",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T08:06:58.043986+00:00",
+      "event": "workflow_dispatch",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T07:51:25.009969+00:00",
+      "event": "workflow_dispatch",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T07:35:45.744372+00:00",
+      "event": "workflow_dispatch",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T07:27:49.587415+00:00",
+      "event": "workflow_dispatch",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T07:12:14.735484+00:00",
+      "event": "workflow_dispatch",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T06:56:42.645280+00:00",
+      "event": "workflow_dispatch",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T06:41:06.695686+00:00",
+      "event": "workflow_dispatch",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T06:25:29.484105+00:00",
+      "event": "workflow_dispatch",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T06:09:55.988389+00:00",
+      "event": "workflow_dispatch",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T05:54:21.649165+00:00",
+      "event": "workflow_dispatch",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T05:38:49.528362+00:00",
+      "event": "workflow_dispatch",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T05:23:14.452246+00:00",
+      "event": "workflow_dispatch",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T05:07:38.363671+00:00",
+      "event": "workflow_dispatch",
+      "session": "CLOSED",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T04:52:04.642927+00:00",
+      "event": "workflow_dispatch",
+      "session": "OVERNIGHT",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T04:36:29.878638+00:00",
+      "event": "workflow_dispatch",
+      "session": "OVERNIGHT",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T04:20:58.099617+00:00",
+      "event": "workflow_dispatch",
+      "session": "OVERNIGHT",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T04:05:26.023051+00:00",
+      "event": "workflow_dispatch",
+      "session": "OVERNIGHT",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T03:49:49.825385+00:00",
+      "event": "workflow_dispatch",
+      "session": "OVERNIGHT",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T03:34:13.221564+00:00",
+      "event": "workflow_dispatch",
+      "session": "OVERNIGHT",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T03:18:39.601052+00:00",
+      "event": "workflow_dispatch",
+      "session": "OVERNIGHT",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T03:03:06.747703+00:00",
+      "event": "workflow_dispatch",
+      "session": "OVERNIGHT",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T02:47:35.149611+00:00",
+      "event": "workflow_dispatch",
+      "session": "OVERNIGHT",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    },
+    {
+      "scanned_at": "2027-01-02T02:32:00.789914+00:00",
+      "event": "workflow_dispatch",
+      "session": "OVERNIGHT",
+      "data_as_of": "2026-12-31",
+      "spy_price": 723.41,
+      "spy_1d": -0.85,
+      "regime_light": "RED",
+      "regime_score": 12.8,
+      "stocks_scanned": 229,
+      "buy_ideas": 22,
+      "vcp_buys": 5,
+      "smallcap_buys": 3,
+      "top_sectors": [
+        "CIBR",
+        "XLC",
+        "IHI"
+      ],
+      "top_picks": [
+        "TRGP",
+        "SPOT",
+        "XLC",
+        "IHI"
+      ]
+    }
+  ]
+}
